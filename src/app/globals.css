@@ -43,7 +43,7 @@ a { color: inherit; }
 .account-panel p { color: var(--muted); }
 .form-stack { display: grid; gap: 0.85rem; }
 .form-stack label { display: grid; gap: 0.25rem; min-inline-size: 0; }
-.form-stack input:not([type='hidden']), .form-stack textarea {
+.form-stack input:not([type='hidden']), .form-stack textarea, .form-stack select {
   inline-size: 100%; min-block-size: 2.75rem; border: 1px solid #6f7c70;
   border-radius: 0.25rem; padding: 0.5rem; color: var(--ink); background: var(--surface); font: inherit;
 }

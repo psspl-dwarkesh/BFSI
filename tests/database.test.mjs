@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 
@@ -23,7 +23,7 @@ test('case intake SQL and access boundaries', async (t) => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   `);
-  for (const filename of ['20261203000100_case_intake.sql', '20261203000200_workspace_browser.sql']) {
+  for (const filename of (await readdir(new URL('../supabase/migrations/', import.meta.url))).filter((name) => name.endsWith('.sql')).sort()) {
     const migration = await readFile(new URL(`../supabase/migrations/${filename}`, import.meta.url), 'utf8');
     await db.exec(migration);
   }
@@ -86,7 +86,7 @@ test('case intake SQL and access boundaries', async (t) => {
     assert.deepEqual(detail.actions, []);
     assert.deepEqual(detail.activity.map(({ action, performedByViewer }) => [action, performedByViewer]), [['saveDraft', false], ['createCase', false]]);
     const intakeDetail = await run('authenticated', people.intake, 'select public.casefile_get_case($1,$2) as result', ['sample', reference]);
-    assert.deepEqual(intakeDetail.actions, ['saveDraft', 'submitIntake']);
+    assert.deepEqual(intakeDetail.actions, ['saveDraft', 'submitIntake', 'addEvidence']);
     assert.equal(intakeDetail.activity[0].performedByViewer, true);
     assert.equal((await write(people.intake, 'submitIntake', 'submit-first-draft', reference, 2)).stage, 'review_ready');
   });
@@ -118,6 +118,42 @@ test('case intake SQL and access boundaries', async (t) => {
     await assert.rejects(queue(people.outsider, 'sample'), { code: 'PT404' });
     await assert.rejects(queue(people.admin, 'sample'), { code: 'PT404' });
     await assert.rejects(run('authenticated', people.outsider, 'select public.casefile_get_case($1,$2) as result', ['sample', reference]), { code: 'PT404' });
+  });
+
+  await t.test('requests a replacement, preserves versions and verifies only the latest evidence', async () => {
+    const detail = (actor) => run('authenticated', actor, 'select public.casefile_get_case($1,$2) as result', ['sample', reference]);
+    const request = { slot: 'inventory', reason: 'Please supply the November inventory statement for review.' };
+    const requested = await write(people.analyst, 'requestEvidence', 'request-inventory-01', reference, 4, request);
+    assert.equal(requested.stage, 'needs_evidence');
+    assert.deepEqual(await write(people.analyst, 'requestEvidence', 'request-inventory-01', reference, 4, request), requested);
+    assert.equal((await queue(people.intake, 'sample', 25, 'needs_evidence')).length, 1);
+    await assert.rejects(write(people.intake, 'resubmitEvidence', 'resubmit-too-soon', reference, 5), { code: 'PT422' });
+    const document = { slot: 'inventory', title: 'October inventory', content: 'SAMPLE — October stock valuation INR 2200000. Fictional record.' };
+    await assert.rejects(write(people.otherIntake, 'addEvidence', 'wrong-intake-user', reference, 5, document), { code: 'PT403' });
+    await assert.rejects(write(people.outsider, 'addEvidence', 'wrong-tenant-user', reference, 5, document), { code: 'PT404' });
+    await assert.rejects(write(people.intake, 'addEvidence', 'wrong-evidence-slot', reference, 5, { ...document, slot: 'registration' }), { code: 'PT422' });
+    await write(people.intake, 'addEvidence', 'add-inventory-v1', reference, 5, document);
+    await write(people.intake, 'resubmitEvidence', 'resubmit-inventory', reference, 6);
+    await write(people.analyst, 'claimCase', 'reclaim-inventory', reference, 7);
+    const v1 = (await detail(people.analyst)).evidence[0];
+    await write(people.analyst, 'verifyEvidence', 'verify-inventory-1', reference, 8, { evidenceId: v1.id });
+    assert.ok((await detail(people.analyst)).evidence[0].verifiedAt);
+    await write(people.analyst, 'requestEvidence', 'request-inventory-02', reference, 9, request);
+    await assert.rejects(write(people.intake, 'resubmitEvidence', 'old-version-attempt', reference, 10), { code: 'PT422' });
+    await write(people.intake, 'addEvidence', 'add-inventory-v2', reference, 10, { ...document, title: 'November inventory' });
+    await write(people.intake, 'resubmitEvidence', 'resubmit-inventory-2', reference, 11);
+    await write(people.analyst, 'claimCase', 'reclaim-inventory-2', reference, 12);
+    const next = await detail(people.analyst);
+    assert.equal(next.evidence.length, 2);
+    assert.equal(next.evidence[0].revision, 2);
+    assert.equal(next.evidence[0].verifiedAt, null);
+    assert.ok(next.evidence[1].verifiedAt);
+    assert.equal(next.evidenceRequest, null);
+    await assert.rejects(write(people.analyst, 'verifyEvidence', 'verify-old-version', reference, 13, { evidenceId: v1.id }), { code: 'PT409' });
+    await assert.rejects(write(people.otherAnalyst, 'verifyEvidence', 'verify-other-owner', reference, 13, { evidenceId: next.evidence[0].id }), { code: 'PT403' });
+    await write(people.analyst, 'verifyEvidence', 'verify-inventory-2', reference, 13, { evidenceId: next.evidence[0].id });
+    await assert.rejects(run('authenticated', people.intake, 'select * from casefile.evidence_versions'), { code: '42501' });
+    await assert.rejects(run('authenticated', people.intake, 'select public.casefile_get_intake($1,$2) as result', ['sample', reference]), { code: '42501' });
   });
 
   await t.test('denies anonymous RPC, direct case reads and replay after removal', async () => {

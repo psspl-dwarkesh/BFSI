@@ -4,10 +4,12 @@ import { caseRef, readCase, workspaceSlug, type CaseDetail } from '@/features/ca
 import { decimalAmount, displayAmount, displayDate, nextSteps, stageLabels } from '@/features/cases/presentation';
 import { requireWorkspace } from '@/features/workspaces/access';
 import { CaseForm, ClaimForm } from '../case-form';
+import { Evidence } from '../evidence';
 import styles from '../../../workspace.module.css';
 
 const eventLabels: Record<CaseDetail['activity'][number]['action'], string> = {
   createCase: 'Draft created', saveDraft: 'Draft saved', submitIntake: 'Submitted for review', claimCase: 'Case claimed',
+  addEvidence: 'Document version added', requestEvidence: 'Evidence requested', verifyEvidence: 'Document verified', resubmitEvidence: 'Evidence resubmitted',
 };
 
 export default async function CasePage({ params }: { params: Promise<{ slug: string; caseRef: string }> }) {
@@ -27,10 +29,12 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
         <span className={styles.status} data-stage={item.stage}>{stageLabels[item.stage]}</span>
       </div>
       <div className={styles.caseLayout}>
+        <div>
         <section className={styles.panel} aria-labelledby="detail-heading">
           <h2 id="detail-heading">Case details</h2>
           <div className={styles.handoff}><p><strong>Next action</strong> · {nextSteps[item.stage]}</p>
             {item.dueAt && <p className={styles.muted}>Due {displayDate(item.dueAt)}</p>}
+            <a href="#evidence-heading">Open evidence checklist</a>
             {item.actions.includes('claimCase') && <ClaimForm key={item.version} slug={slug} reference={reference}
               version={item.version} retryKey={crypto.randomUUID()} />}
           </div>
@@ -41,6 +45,10 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
               <div><dt>Purpose</dt><dd>{item.purpose ?? 'Purpose pending'}</dd></div>
             </dl>}
         </section>
+        <div className={styles.evidenceSection}>
+          <Evidence key={item.version} slug={slug} item={item} retryKey={crypto.randomUUID()} />
+        </div>
+        </div>
         <aside className={styles.panel} aria-labelledby="activity-heading">
           <h2 id="activity-heading">Recent activity</h2>
           {item.activity.length ? <ol className={styles.activity}>

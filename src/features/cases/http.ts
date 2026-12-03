@@ -5,7 +5,9 @@ import { getSupabaseConfig } from '@/lib/supabase/config';
 
 export const workspaceSlug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/);
 export const caseRef = z.string().regex(/^LC-[1-9][0-9]{0,18}$/);
-const stage = z.enum(['draft', 'review_ready', 'in_review']);
+const stage = z.enum(['draft', 'review_ready', 'in_review', 'needs_evidence']);
+const evidenceSlot = z.enum(['registration', 'inventory']);
+const commandName = z.enum(['createCase', 'saveDraft', 'submitIntake', 'claimCase', 'addEvidence', 'requestEvidence', 'verifyEvidence', 'resubmitEvidence']);
 const key = z.string().regex(/^[A-Za-z0-9_-]{16,100}$/);
 const cursor = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
@@ -22,6 +24,14 @@ const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('saveDraft'), expectedVersion: version, payload: draft }),
   z.strictObject({ type: z.literal('submitIntake'), expectedVersion: version, payload: z.strictObject({}) }),
   z.strictObject({ type: z.literal('claimCase'), expectedVersion: version, payload: z.strictObject({}) }),
+  z.strictObject({ type: z.literal('addEvidence'), expectedVersion: version, payload: z.strictObject({
+    slot: evidenceSlot, title: z.string().trim().min(2).max(120), content: z.string().trim().min(20).max(4000),
+  }) }),
+  z.strictObject({ type: z.literal('requestEvidence'), expectedVersion: version, payload: z.strictObject({
+    slot: evidenceSlot, reason: z.string().trim().min(20).max(2000),
+  }) }),
+  z.strictObject({ type: z.literal('verifyEvidence'), expectedVersion: version, payload: z.strictObject({ evidenceId: z.uuid() }) }),
+  z.strictObject({ type: z.literal('resubmitEvidence'), expectedVersion: version, payload: z.strictObject({}) }),
 ]);
 const summary = z.object({
   caseRef,
@@ -36,9 +46,14 @@ const summary = z.object({
 const detail = summary.extend({
   purpose: z.string().nullable(),
   productCode: z.literal('working_capital'),
-  actions: z.enum(['saveDraft', 'submitIntake', 'claimCase']).array(),
+  actions: commandName.array(),
+  evidence: z.object({
+    id: z.uuid(), slot: evidenceSlot, revision: version, title: z.string(), content: z.string(),
+    createdAt: z.iso.datetime({ offset: true }), verifiedAt: z.iso.datetime({ offset: true }).nullable(),
+  }).array(),
+  evidenceRequest: z.object({ slot: evidenceSlot, reason: z.string(), createdAt: z.iso.datetime({ offset: true }) }).nullable(),
   activity: z.object({
-    id: z.uuid(), version, action: z.enum(['createCase', 'saveDraft', 'submitIntake', 'claimCase']),
+    id: z.uuid(), version, action: commandName,
     stage, createdAt: z.iso.datetime({ offset: true }), performedByViewer: z.boolean(),
   }).array(),
 });

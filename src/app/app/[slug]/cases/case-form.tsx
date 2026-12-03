@@ -65,7 +65,7 @@ export function ClaimForm({ slug, reference, version, retryKey }: { slug: string
   </form>;
 }
 
-function ActionFeedback({ state }: { state: ActionState }) {
+export function ActionFeedback({ state }: { state: ActionState }) {
   const router = useRouter();
   if (!state.message) return null;
   if (state.saved) return <p role="status">{state.message}</p>;

@@ -8,7 +8,7 @@ import styles from '../../workspace.module.css';
 
 type Query = { stage?: string | string[]; cursor?: string | string[] };
 const filters = [
-  ['', 'All cases'], ['draft', 'Drafts'], ['review_ready', 'Ready for review'], ['in_review', 'In review'],
+  ['', 'All cases'], ['draft', 'Drafts'], ['review_ready', 'Ready for review'], ['in_review', 'In review'], ['needs_evidence', 'Needs evidence'],
 ] as const;
 
 export default async function CasesPage({ params, searchParams }: {
