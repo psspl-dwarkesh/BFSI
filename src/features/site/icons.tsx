@@ -18,6 +18,15 @@ const PATHS: Record<string, string> = {
   chart: 'M4 4v16h16M8 16v-5M13 16V8M18 16v-9',
   home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
   switch: 'M4 8h13l-3-3M20 16H7l3 3',
+  logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+  plus: 'M12 5v14M5 12h14',
+  chevronRight: 'M9 18l6-6-6-6',
+  chevronDown: 'M6 9l6 6 6-6',
+  alertCircle: 'M12 8v4M12 16h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+  trendUp: 'M22 7l-9 9-4-4-6 6M17 7h5v5',
+  trendDown: 'M22 17l-9-9-4 4-6-6M17 17h5v-5',
+  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+  grid: 'M3 3h8v8H3V3Zm0 10h8v8H3v-8Zm10-10h8v8h-8V3Zm0 10h8v8h-8v-8Z',
 };
 
 export function Icon({ name, size = 20, className, strokeWidth = 1.6, style }: { name: keyof typeof PATHS | string; size?: number; className?: string; strokeWidth?: number; style?: React.CSSProperties }) {
