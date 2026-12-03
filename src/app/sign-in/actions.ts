@@ -20,7 +20,8 @@ export async function signIn(_previous: string, form: FormData) {
     return 'Sign-in is temporarily unavailable. Try again shortly.';
   }
   const destination = form.get('next');
-  redirect(typeof destination === 'string' && /^\/app(?:\/[a-z0-9][a-z0-9-]{0,62}(?:\/cases(?:\/(?:new|LC-[1-9][0-9]{0,18}))?)?)?$/.test(destination)
+  redirect(typeof destination === 'string'
+    && /^\/app(?:\/[a-z0-9][a-z0-9-]{0,62}(?:\/(?:home|reports|audit|cases(?:\/(?:new|LC-[1-9][0-9]{0,18}))?))?)?$/.test(destination)
     ? destination : '/app');
 }
 

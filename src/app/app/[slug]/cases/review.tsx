@@ -42,11 +42,18 @@ export function Review({ slug, item, retryKey }: { slug: string; item: CaseDetai
 
 function ReviewForm({ slug, item, retryKey, intent }: { slug: string; item: CaseDetail; retryKey: string; intent: string }) {
   const [state, action, pending] = useActionState(reviewAction.bind(null, slug, item.caseRef, item.version), { message: '' });
-  const [values, setValues] = useState({ outcome: item.assessmentDraft?.outcome ?? 'approve', reason: item.assessmentDraft?.reason ?? 'evidence_reviewed', rationale: item.assessmentDraft?.rationale ?? '' });
-  const [key, setKey] = useState(retryKey);
   const isDecision = intent === 'recordDecision';
+  const defaultOutcome = isDecision
+    ? (item.assessment?.outcome ?? 'approve')
+    : (item.assessmentDraft?.outcome ?? 'approve');
+  const defaultReason = isDecision
+    ? (item.assessment?.reason ?? 'evidence_reviewed')
+    : (item.assessmentDraft?.reason ?? 'evidence_reviewed');
+  const [values, setValues] = useState({ outcome: defaultOutcome, reason: defaultReason, rationale: item.assessmentDraft?.rationale ?? '' });
+  const [key, setKey] = useState(retryKey);
   const isReturn = intent === 'returnForReassessment';
   const fields = isDecision || intent === 'saveAssessmentDraft';
+  const fieldError = (field: string) => state.fields?.[`payload.${field}`]?.[0];
   const labels: Record<string, string> = {
     saveAssessmentDraft: 'Save assessment', submitAssessment: 'Submit recommendation', claimDecision: 'Claim decision', recordDecision: 'Record simulated decision', returnForReassessment: 'Return for reassessment',
   };
@@ -67,7 +74,10 @@ function ReviewForm({ slug, item, retryKey, intent }: { slug: string; item: Case
         {Object.entries(reviewReasons).filter(([reason]) => values.outcome === 'approve' ? reason === 'evidence_reviewed' : reason !== 'evidence_reviewed').map(([reason, label]) => <option key={reason} value={reason}>{label}</option>)}
       </select></label>
     </div>}
-    {(fields || isReturn) && <label>{isReturn ? 'Reassessment instructions' : 'Review rationale'}<textarea rows={4} name="rationale" required minLength={20} maxLength={2000} value={values.rationale} onChange={(event) => edit('rationale', event.target.value)} /></label>}
+    {(fields || isReturn) && <label>{isReturn ? 'Reassessment instructions' : 'Review rationale'}<textarea rows={4} name="rationale" required minLength={20} maxLength={2000} value={values.rationale}
+      aria-invalid={!!fieldError('rationale')} aria-describedby={fieldError('rationale') ? `${intent}-rationale-error` : undefined}
+      onChange={(event) => edit('rationale', event.target.value)} />
+      {fieldError('rationale') && <span id={`${intent}-rationale-error`} className="field-error">{fieldError('rationale')}</span>}</label>}
     {intent === 'submitAssessment' && <p className={styles.muted}>Submitting freezes the saved assessment and current evidence versions for an independent decision.</p>}
     <ActionFeedback state={state} />
     <button className="button" disabled={pending}>{pending ? 'Saving…' : labels[intent]}</button>

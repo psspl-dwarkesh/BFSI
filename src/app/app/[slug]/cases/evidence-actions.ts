@@ -23,7 +23,6 @@ export async function evidenceAction(slug: string, reference: string, version: n
     const { error } = await result.json();
     return { message: error.message, fields: error.fieldErrors, conflict: result.status === 409 };
   }
-  revalidatePath(`/app/${slug}/cases`);
-  revalidatePath(`/app/${slug}/cases/${reference}`);
+  revalidatePath(`/app/${slug}`, 'layout');
   return { message: 'Evidence update saved.', saved: true };
 }

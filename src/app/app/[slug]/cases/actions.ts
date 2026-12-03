@@ -39,8 +39,7 @@ export async function caseAction(slug: string, reference: string | null, version
     return { message: error.message, fields: error.fieldErrors, conflict: result.status === 409 };
   }
 
-  revalidatePath(`/app/${slug}/cases`);
+  revalidatePath(`/app/${slug}`, 'layout');
   if (reference === null) redirect(`/app/${slug}/cases/${result.caseRef}`);
-  revalidatePath(`/app/${slug}/cases/${reference}`);
   return { message: command === 'claimCase' ? 'Case claimed.' : command === 'submitIntake' ? 'Case submitted for review.' : 'Draft saved.', saved: true };
 }

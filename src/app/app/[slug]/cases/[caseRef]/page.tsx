@@ -14,6 +14,11 @@ const eventLabels: Record<CaseDetail['activity'][number]['action'], string> = {
   saveAssessmentDraft: 'Assessment draft saved', submitAssessment: 'Recommendation submitted', claimDecision: 'Decision claimed', returnForReassessment: 'Returned for reassessment', recordDecision: 'Simulated decision recorded',
 };
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; caseRef: string }> }) {
+  const { caseRef: reference } = await params;
+  return { title: `${caseRef.safeParse(reference).success ? reference : 'Case'} | Casefile` };
+}
+
 export default async function CasePage({ params }: { params: Promise<{ slug: string; caseRef: string }> }) {
   const { slug, caseRef: reference } = await params;
   if (!workspaceSlug.safeParse(slug).success || !caseRef.safeParse(reference).success) notFound();
@@ -26,7 +31,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
     <>
       <Link className={styles.back} href={queue}>← Case queue</Link>
       <div className={styles.heading}>
-        <div><p className={styles.context}>{membership.name} · {item.caseRef}</p><h1>{item.applicantName ?? 'Untitled case'}</h1>
+        <div><p className={styles.context}>{membership.name} · <span className={styles.caseRefToken}>{item.caseRef}</span></p><h1>{item.applicantName ?? 'Untitled case'}</h1>
           <p className={styles.muted}>Working capital · Updated {displayDate(item.updatedAt)}</p></div>
         <span className={styles.status} data-stage={item.stage}>{stageLabels[item.stage]}</span>
       </div>

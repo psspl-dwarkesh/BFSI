@@ -6,6 +6,8 @@ import { displayDate } from '@/features/cases/presentation';
 import { Icon } from '@/features/site/icons';
 import styles from '../../workspace.module.css';
 
+export const metadata = { title: 'Overview | Casefile' };
+
 export default async function OverviewPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { db, membership } = await requireWorkspace(slug, `/app/${slug}/home`);

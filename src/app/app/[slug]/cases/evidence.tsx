@@ -53,6 +53,7 @@ function EvidenceForm({ slug, item, retryKey, intent, label, evidenceId }: {
   const [values, setValues] = useState({ slot: item.evidenceRequest?.slot ?? 'registration', title: '', content: '', reason: '' });
   const editable = intent === 'addEvidence' || intent === 'requestEvidence';
   const options = item.evidenceRequest && intent === 'addEvidence' ? slots.filter((slot) => slot.code === item.evidenceRequest?.slot) : slots;
+  const fieldError = (field: string) => state.fields?.[`payload.${field}`]?.[0];
   function change(name: string, value: string) {
     setValues((previous) => ({ ...previous, [name]: value }));
     setKey(crypto.randomUUID());
@@ -65,12 +66,19 @@ function EvidenceForm({ slug, item, retryKey, intent, label, evidenceId }: {
       {options.map((slot) => <option key={slot.code} value={slot.code}>{slot.label}</option>)}
     </select></label>}
     {intent === 'addEvidence' && <>
-      <label>Document title<input name="title" required minLength={2} maxLength={120} value={values.title} onChange={(event) => change('title', event.target.value)} /></label>
+      <label>Document title<input name="title" required minLength={2} maxLength={120} value={values.title}
+        aria-invalid={!!fieldError('title')} aria-describedby={fieldError('title') ? `${intent}-title-error` : undefined}
+        onChange={(event) => change('title', event.target.value)} />
+        {fieldError('title') && <span id={`${intent}-title-error`} className="field-error">{fieldError('title')}</span>}</label>
       <label>Sample document text<textarea name="content" rows={5} required minLength={20} maxLength={4000} value={values.content}
-        onChange={(event) => change('content', event.target.value)} /></label>
+        aria-invalid={!!fieldError('content')} aria-describedby={fieldError('content') ? `${intent}-content-error` : undefined}
+        onChange={(event) => change('content', event.target.value)} />
+        {fieldError('content') && <span id={`${intent}-content-error`} className="field-error">{fieldError('content')}</span>}</label>
     </>}
     {intent === 'requestEvidence' && <label>What needs to be supplied?<textarea name="reason" required rows={3} minLength={20} maxLength={2000}
-      value={values.reason} onChange={(event) => change('reason', event.target.value)} /></label>}
+      value={values.reason} aria-invalid={!!fieldError('reason')} aria-describedby={fieldError('reason') ? `${intent}-reason-error` : undefined}
+      onChange={(event) => change('reason', event.target.value)} />
+      {fieldError('reason') && <span id={`${intent}-reason-error`} className="field-error">{fieldError('reason')}</span>}</label>}
     <ActionFeedback state={state} />
     <button className="button secondary" disabled={pending}>{pending ? 'Saving…' : label}</button>
   </form>;

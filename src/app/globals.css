@@ -94,3 +94,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+
+@media print {
+  body { background: #ffffff; color: #000000; }
+  .skip-link, button, .button, .btn { display: none !important; }
+}

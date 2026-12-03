@@ -6,6 +6,8 @@ import { requireWorkspace } from '@/features/workspaces/access';
 import { canReadCases, roleLabels } from '@/features/workspaces/read';
 import styles from '../../workspace.module.css';
 
+export const metadata = { title: 'Case queue | Casefile' };
+
 type Query = { stage?: string | string[]; cursor?: string | string[]; q?: string | string[] };
 const filters = [
   ['', 'All cases'], ['draft', 'Drafts'], ['review_ready', 'Ready for review'], ['in_review', 'In review'], ['needs_evidence', 'Needs evidence'],

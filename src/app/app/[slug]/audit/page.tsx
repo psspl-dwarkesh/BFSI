@@ -6,6 +6,8 @@ import { canReadCases } from '@/features/workspaces/read';
 import { displayDate } from '@/features/cases/presentation';
 import styles from '../../workspace.module.css';
 
+export const metadata = { title: 'Audit trail | Casefile' };
+
 const actions: Record<string, string> = {
   createCase: 'Created case', saveDraft: 'Saved draft', submitIntake: 'Submitted intake', claimCase: 'Claimed review',
   addEvidence: 'Added evidence', requestEvidence: 'Requested evidence', verifyEvidence: 'Verified evidence', resubmitEvidence: 'Resubmitted evidence',
@@ -19,7 +21,13 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
   const query = await searchParams;
   const filter = typeof query.case === 'string' ? query.case.trim().toUpperCase().slice(0,30) : '';
   const all = await readAudit(db, slug);
-  const rows = filter ? all.filter((row) => row.caseRef.includes(filter)) : all;
+  const filtered = filter ? all.filter((row) => row.caseRef.includes(filter)) : all;
+  const rows = [...filtered].sort((a, b) => {
+    const timeDiff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    if (timeDiff !== 0) return timeDiff;
+    const refDiff = b.caseRef.localeCompare(a.caseRef);
+    return refDiff !== 0 ? refDiff : b.version - a.version;
+  });
   return <><div className={styles.heading}><div><p className={styles.context}>Accountability</p><h1>Audit trail</h1>
     <p className={styles.muted}>Latest 100 workspace events. Personal identifiers and document text are excluded.</p></div></div>
     <form className={styles.search} method="get"><label htmlFor="audit-case">Case reference</label>

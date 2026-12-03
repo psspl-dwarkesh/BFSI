@@ -6,6 +6,8 @@ import { canReadCases } from '@/features/workspaces/read';
 import { displayDate, stageLabels } from '@/features/cases/presentation';
 import styles from '../../workspace.module.css';
 
+export const metadata = { title: 'Case reports | Casefile' };
+
 export default async function ReportsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { db, membership } = await requireWorkspace(slug, `/app/${slug}/reports`);
