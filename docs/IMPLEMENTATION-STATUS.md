@@ -20,12 +20,14 @@
 - The evidence Chrome walkthrough passed analyst request, intake text revision, resubmission, analyst reclaim and verification. The evidence view passed overflow checks at 390 and 1920 CSS pixels. Visual review moved the checklist ahead of history on phones and added a direct link from the next-action area.
 - Real Supabase Auth sign-in, workspace scope, anonymous public content, and the full production HTTP case/evidence workflow passed against the hosted project. A second migration run confirmed safe replay. The retained test record is named Live integration sample.
 - The first Vercel deployment reached Ready. Public content and sign-in returned HTTP 200, process health returned 200, and `/app` redirected to sign-in when unauthenticated.
+- GitHub [Application checks](https://github.com/psspl-dwarkesh/BFSI/actions/runs/47081388004) passed both the normal checks and Docker/Supabase integration jobs for commit `f595b2e`. The [hosted migration workflow](https://github.com/psspl-dwarkesh/BFSI/actions/runs/47081793168) also passed using the repository secret. The Git-triggered Vercel production deployment reached Ready.
+- The live Vercel endpoint passed the real HTTP/Auth/evidence workflow for retained synthetic case `LC-1043`. Supabase dashboard account identity was verified as `dwarkeshprakash@gmail.com`. Vercel CLI, installed plugin and approved Casefile-scoped MCP authorization are recorded in [agent setup](VERCEL-AGENT-SETUP.md).
 
 ## Current limits
 
 - Sign-in assumes existing test accounts. Invitations, recovery, membership administration and self-service demo provisioning are pending.
 - Case history shows up to 30 events and identifies the viewer's own actions. Broader audit views, binary file upload and private Storage delivery, assessment, decisions, exports and presentation mode remain specification work. Text evidence is readable by operational case viewers and is limited to 20 revisions per checklist item. Use synthetic data only.
 - Browser demo roles, public owner identity and final branding are pending. The landing sample is static and separate from tenant data.
-- Embedded PostgreSQL tests exercise the migration with a controlled Auth shim, and hosted Auth/PostgREST integration is now verified. The disposable Supabase CI job, actual concurrent connection checks and physical viewing tests remain open. See [H01 and H07](HARDENING-BACKLOG.md#research-and-hardening-backlog).
+- Embedded PostgreSQL tests exercise the migration with a controlled Auth shim, hosted Auth/PostgREST integration is verified, and disposable Supabase CI passed. Actual simultaneous-connection tests and physical viewing tests remain open. See [H01 and H07](HARDENING-BACKLOG.md#research-and-hardening-backlog).
 
 Use the [development setup](DEVELOPMENT-SETUP.md) to reproduce the first slice. Use the [H01–H10 backlog](HARDENING-BACKLOG.md) for the next handoff.
