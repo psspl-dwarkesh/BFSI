@@ -6,6 +6,7 @@ export default function Home() {
     <>
       <header className={styles.header}>
         <Link href="/" className={styles.wordmark}>Casefile</Link>
+        <Link href="/sign-in">Sign in</Link>
       </header>
       <main className={styles.main}>
         <section className={styles.hero} aria-labelledby="intro">

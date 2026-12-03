@@ -15,7 +15,7 @@ npm run build
 
 ## Connect a disposable Supabase project
 
-1. With Docker running, start Supabase from this repo with `npx supabase start`. Apply the migration with `npx supabase migration up` if the local CLI did not already apply it. Use `npx supabase status` to find the local API URL and public key. An isolated remote development project can also use the checked-in migration. Verify the target before applying it. [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
+1. With Docker running, start Supabase from this repo with `npx supabase start`. Apply pending migrations with `npx supabase migration up` if the local CLI did not already apply them. Use `npx supabase status` to find the local API URL and public key. An isolated remote development project can also use the checked-in migrations. Verify the target before applying them. [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
 2. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL` to the project API URL and `SUPABASE_PUBLISHABLE_KEY` to its publishable key. Restart the app. The public `anon` key is compatible with local stacks that use legacy keys. Keep elevated keys outside the app process.
 3. Create two confirmed synthetic Auth users through the local Studio, `intake@example.test` and `analyst@example.test`, each with a password chosen for that disposable environment. Then run the following in its SQL editor as the DB owner.
 
@@ -44,6 +44,15 @@ commit;
 ```
 
 Confirm one row per role. Sign in using Supabase Auth's password flow and hold each `access_token` only in local process memory. Use `Authorization: Bearer <access-token>` for every request. The server verifies the token with Auth and makes database requests as that user. [Password-based Auth](https://supabase.com/docs/guides/auth/passwords)
+
+## Open the browser workspace
+
+1. Go to `/sign-in` and sign in as intake. Open **Sample workspace**, select **New case**, enter the synthetic case details below and click **Create draft**.
+2. Open the draft, edit and save as needed, then click **Submit for review**. The review command uses the last saved version. The case and queue show **Ready for review**.
+3. Open a separate browser profile or private browser window and sign in as analyst. Filter the queue to **Ready for review**, open the case, and select **Claim case**.
+4. Refresh both sessions. The case shows **In review** and both can see the case history within the authorized workspace. An unrelated workspace member cannot open the link.
+
+The private browser paths use a Supabase HTTP-only cookie session. The bearer-token API remains available as a separate integration entry point. Recovery, invitations and public demo sign-up are future paths. Run production on HTTPS so secure authentication cookies work. When smoke-testing on the same machine, use localhost or a loopback address.
 
 ## Exercise the persisted slice
 

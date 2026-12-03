@@ -1,6 +1,7 @@
 import 'server-only';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { getSupabaseConfig } from '@/lib/supabase/config';
 
 export const workspaceSlug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/);
 export const caseRef = z.string().regex(/^LC-[1-9][0-9]{0,18}$/);
@@ -32,8 +33,18 @@ const summary = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
   dueAt: z.iso.datetime({ offset: true }).nullable(),
 });
-const detail = summary.extend({ purpose: z.string().nullable(), productCode: z.literal('working_capital') });
+const detail = summary.extend({
+  purpose: z.string().nullable(),
+  productCode: z.literal('working_capital'),
+  actions: z.enum(['saveDraft', 'submitIntake', 'claimCase']).array(),
+  activity: z.object({
+    id: z.uuid(), version, action: z.enum(['createCase', 'saveDraft', 'submitIntake', 'claimCase']),
+    stage, createdAt: z.iso.datetime({ offset: true }), performedByViewer: z.boolean(),
+  }).array(),
+});
 const written = z.object({ caseRef, version, stage, action: z.string(), eventId: z.uuid() });
+export type CaseSummary = z.infer<typeof summary>;
+export type CaseDetail = z.infer<typeof detail>;
 
 const noStore = { 'Cache-Control': 'private, no-store' };
 const maxBodyBytes = 16 * 1024;
@@ -62,9 +73,9 @@ async function authenticated(request: Request) {
   const bearer = /^Bearer ([A-Za-z0-9._-]+)$/i.exec(request.headers.get('authorization') ?? '');
   if (!bearer) return requiredSession();
 
-  const url = process.env.SUPABASE_URL;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) return unavailable();
+  const config = getSupabaseConfig();
+  if (!config) return unavailable();
+  const { url, publishableKey } = config;
 
   try {
     const token = bearer[1];
@@ -126,8 +137,11 @@ async function readJson(request: Request): Promise<unknown> {
 export async function listCases(request: Request, slug: string) {
   const db = await authenticated(request);
   if (db instanceof Response) return db;
+  const result = await queryCases(db, slug, new URL(request.url).searchParams);
+  return result instanceof Response ? result : json(result);
+}
 
-  const params = new URL(request.url).searchParams;
+export async function queryCases(db: SupabaseClient, slug: string, params: URLSearchParams) {
   const limitText = params.get('limit') ?? '25';
   const limit = Number(limitText);
   const requestedStage = stage.nullable().safeParse(params.get('stage'));
@@ -160,26 +174,36 @@ export async function listCases(request: Request, slug: string) {
   const nextCursor = last && parsed.data.length > limit
     ? Buffer.from(JSON.stringify({ updatedAt: last.updatedAt, caseRef: last.caseRef, stage: requestedStage.data })).toString('base64url')
     : null;
-  return json({ items, nextCursor, asOf: new Date().toISOString() });
+  return { items, nextCursor, asOf: new Date().toISOString() };
 }
 
 export async function getCase(request: Request, slug: string, reference: string) {
   const db = await authenticated(request);
   if (db instanceof Response) return db;
+  const result = await readCase(db, slug, reference);
+  return result instanceof Response ? result : json(result);
+}
+
+export async function readCase(db: SupabaseClient, slug: string, reference: string) {
   const { data, error } = await db.rpc('casefile_get_case', { p_slug: slug, p_case_ref: reference });
   if (error) return databaseFailure(error);
   const parsed = detail.safeParse(data);
-  return parsed.success ? json(parsed.data) : unavailable();
+  return parsed.success ? parsed.data : unavailable();
 }
 
 export async function writeCase(request: Request, slug: string, reference: string | null) {
   const db = await authenticated(request);
   if (db instanceof Response) return db;
 
-  const retryKey = key.safeParse(request.headers.get('idempotency-key'));
-  if (!retryKey.success) return failure(422, 'invalid_input', 'Send a valid Idempotency-Key.');
   const payload = await readJson(request);
   if (payload instanceof Response) return payload;
+  const result = await executeCase(db, slug, reference, request.headers.get('idempotency-key'), payload);
+  return result instanceof Response ? result : json(result, reference === null ? 201 : 200);
+}
+
+export async function executeCase(db: SupabaseClient, slug: string, reference: string | null, retry: unknown, payload: unknown) {
+  const retryKey = key.safeParse(retry);
+  if (!retryKey.success) return failure(422, 'invalid_input', 'Send a valid Idempotency-Key.');
 
   const input = reference === null
     ? z.strictObject({ payload: draft }).transform(({ payload }) => ({ type: 'createCase', expectedVersion: null, payload })).safeParse(payload)
@@ -199,5 +223,5 @@ export async function writeCase(request: Request, slug: string, reference: strin
   });
   if (error) return databaseFailure(error);
   const parsed = written.safeParse(data);
-  return parsed.success ? json(parsed.data, reference === null ? 201 : 200) : unavailable();
+  return parsed.success ? parsed.data : unavailable();
 }

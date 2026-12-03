@@ -5,6 +5,7 @@
 | Read | Use it to decide |
 | --- | --- |
 | [Development setup](DEVELOPMENT-SETUP.md) | How to run the application and exercise the intake API |
+| [Full development plan](FULL-DEVELOPMENT-PLAN.md) | Vertical slices, parallel work and release checkpoints |
 | [Implementation status](IMPLEMENTATION-STATUS.md) | What is runnable and what still lives in the specifications |
 | [Research and hardening backlog](HARDENING-BACKLOG.md) | Prioritized work and completion evidence for Claude |
 | [Research and decisions](RESEARCH.md) | What to adapt from ERP, MRE, DMS, AI Harness and primary documentation |

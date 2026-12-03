@@ -18,3 +18,38 @@ body {
 }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.brand-link { font-weight: 700; text-decoration: none; }
+.button {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--action);
+  border-radius: 0.25rem;
+  background: var(--action);
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+  justify-self: start;
+}
+.button:hover:not(:disabled) { text-decoration: underline; }
+.button.secondary { background: var(--surface); color: var(--action); }
+.button:disabled { background: #e8ebe4; border-color: #9aa59b; color: #45574a; cursor: default; }
+.account-page { max-inline-size: 40rem; margin-inline: auto; padding: 1.25rem clamp(1rem, 0.5rem + 2vw, 2rem) 4rem; }
+.account-panel { margin-block-start: clamp(1.5rem, 5vw, 3.5rem); background: var(--surface); border: 1px solid var(--line); padding: clamp(1rem, 2vw, 2rem); }
+.account-panel h1 { margin-block-start: 0; line-height: 1.2; }
+.account-panel p { color: var(--muted); }
+.form-stack { display: grid; gap: 0.85rem; }
+.form-stack label { display: grid; gap: 0.25rem; min-inline-size: 0; }
+.form-stack input:not([type='hidden']), .form-stack textarea {
+  inline-size: 100%; min-block-size: 2.75rem; border: 1px solid #6f7c70;
+  border-radius: 0.25rem; padding: 0.5rem; color: var(--ink); background: var(--surface); font: inherit;
+}
+.form-stack textarea { resize: vertical; }
+.form-error { background: #fbe9e6; color: #8b2d2a; padding: 0.65rem; margin: 0; }
+.form-error button { display: block; margin-block-start: 0.5rem; }
+.field-error { color: #8b2d2a; }
+.skip-link { position: absolute; inset-inline-start: 1rem; inset-block-start: 1rem; z-index: 1; transform: translateY(-200%); padding: 0.6rem; background: var(--surface); }
+.skip-link:focus { transform: none; }

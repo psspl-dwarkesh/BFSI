@@ -1,6 +1,7 @@
 # BFSI implementation instructions
 
 - Read the [current implementation status](docs/IMPLEMENTATION-STATUS.md) and [hardening backlog](docs/HARDENING-BACKLOG.md) before treating planned capabilities as shipped. Start with H01, the full Supabase integration check, and use [development setup](docs/DEVELOPMENT-SETUP.md) for the intake slice.
+- Use the [full development plan](docs/FULL-DEVELOPMENT-PLAN.md) to select the next vertical slice and its UI/UX and release evidence.
 - Start at [docs/README.md](docs/README.md). Read the [core requirement](docs/CORE-REQUIREMENT.md), [product](docs/PRODUCT.md) and [delivery plan](docs/DELIVERY.md) before choosing a slice.
 - Read the documents that own the slice. Website owns public routing and copy. Portal owns field and action behavior. Architecture and Supabase own write and permission rules. Design System, Brand and Responsive own the interface.
 - Casefile and the lending scenario are prototype assumptions. Use the agreed vocabulary, product boundary and synthetic fixture. Keep sample labels visible and reserve regulated integrations and real customer data for separately approved scope.

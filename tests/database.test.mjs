@@ -23,8 +23,10 @@ test('case intake SQL and access boundaries', async (t) => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   `);
-  const migration = await readFile(new URL('../supabase/migrations/20261203000100_case_intake.sql', import.meta.url), 'utf8');
-  await db.exec(migration);
+  for (const filename of ['20261203000100_case_intake.sql', '20261203000200_workspace_browser.sql']) {
+    const migration = await readFile(new URL(`../supabase/migrations/${filename}`, import.meta.url), 'utf8');
+    await db.exec(migration);
+  }
   await db.exec("insert into casefile.workspaces(slug, name) values ('sample', 'Sample A'), ('other', 'Sample B')");
 
   for (const [label, id] of Object.entries(people)) {
@@ -56,6 +58,14 @@ test('case intake SQL and access boundaries', async (t) => {
   const fields = { applicantName: 'Tamarind Office Supply', amountMinor: '180000000', purpose: 'Inventory financing for the next quarter.' };
   let reference;
 
+  await t.test('lists only active memberships, with no workspace RPC for anonymous clients', async () => {
+    const workspaces = 'select public.casefile_list_workspaces() as result';
+    assert.deepEqual(await run('authenticated', people.intake, workspaces), [{ name: 'Sample A', slug: 'sample', roles: ['intake'] }]);
+    assert.deepEqual(await run('authenticated', people.outsider, workspaces), [{ name: 'Sample B', slug: 'other', roles: ['intake'] }]);
+    assert.deepEqual(await run('authenticated', null, workspaces), []);
+    await assert.rejects(run('anon', null, workspaces), { code: '42501' });
+  });
+
   await t.test('creates one draft and replays an identical request', async () => {
     const first = await write(people.intake, 'createCase', 'create-first-draft');
     reference = first.caseRef;
@@ -73,6 +83,11 @@ test('case intake SQL and access boundaries', async (t) => {
     const detail = await run('authenticated', people.analyst, 'select public.casefile_get_case($1,$2) as result', ['sample', reference]);
     assert.equal(detail.amountMinor, fields.amountMinor);
     assert.equal(detail.purpose, fields.purpose);
+    assert.deepEqual(detail.actions, []);
+    assert.deepEqual(detail.activity.map(({ action, performedByViewer }) => [action, performedByViewer]), [['saveDraft', false], ['createCase', false]]);
+    const intakeDetail = await run('authenticated', people.intake, 'select public.casefile_get_case($1,$2) as result', ['sample', reference]);
+    assert.deepEqual(intakeDetail.actions, ['saveDraft', 'submitIntake']);
+    assert.equal(intakeDetail.activity[0].performedByViewer, true);
     assert.equal((await write(people.intake, 'submitIntake', 'submit-first-draft', reference, 2)).stage, 'review_ready');
   });
 
@@ -80,6 +95,8 @@ test('case intake SQL and access boundaries', async (t) => {
     const ready = await queue(people.analyst, 'sample', 25, 'review_ready');
     assert.equal(ready.length, 1);
     assert.ok(ready[0].dueAt);
+    const available = await run('authenticated', people.analyst, 'select public.casefile_get_case($1,$2) as result', ['sample', reference]);
+    assert.deepEqual(available.actions, ['claimCase']);
     await assert.rejects(write(people.intake, 'claimCase', 'intake-claim-attempt', reference, 3), { code: 'PT404' });
     const claimed = await write(people.analyst, 'claimCase', 'analyst-first-claim', reference, 3);
     assert.equal(claimed.version, 4);
@@ -107,6 +124,7 @@ test('case intake SQL and access boundaries', async (t) => {
     await assert.rejects(run('anon', null, 'select public.casefile_get_case($1,$2) as result', ['sample', reference]), { code: '42501' });
     await assert.rejects(run('authenticated', people.intake, 'select * from casefile.cases'), { code: '42501' });
     await db.query('update casefile.memberships set active = false where user_id = $1', [people.intake]);
+    assert.deepEqual(await run('authenticated', people.intake, 'select public.casefile_list_workspaces() as result'), []);
     await assert.rejects(write(people.intake, 'createCase', 'create-first-draft'), { code: 'PT404' });
   });
 });
