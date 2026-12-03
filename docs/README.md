@@ -4,6 +4,7 @@
 
 | Read | Use it to decide |
 | --- | --- |
+| [Initial requirement and plan](INITIAL-REQUIREMENT.md) | The brief, the design decisions, roles, stack and phased plan — read first |
 | [Development setup](DEVELOPMENT-SETUP.md) | How to run the application and exercise the intake API |
 | [Full development plan](FULL-DEVELOPMENT-PLAN.md) | Vertical slices, parallel work and release checkpoints |
 | [Evidence increment](EVIDENCE-INCREMENT.md) | Versioned sample text, verification and the replacement loop |

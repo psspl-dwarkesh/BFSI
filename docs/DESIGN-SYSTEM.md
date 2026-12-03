@@ -4,18 +4,24 @@ The file motif comes from indexing, page edges and dated evidence in the product
 
 ## Tokens
 
-| Role | Proposed token and value | Usage |
+The implemented source of truth is `src/app/tokens.css` ("one dark, two lights, one
+accent" — Emerald on cool slate). Components consume the semantic layer
+(`--fg-*`, `--bg-*`, `--line-*`, `--accent*`), never the raw ramps.
+
+| Role | Token and value | Usage |
 | --- | --- | --- |
-| Canvas and surface | `--canvas #F6F4ED`, `--surface #FFFFFF`, `--soft #EEEDE5` | Workspace canvas, papers, grouped background |
-| Ink and supporting text | `--ink #182821`, `--muted #4B5A52` | Readable type over light surfaces |
-| Dividers and outlines | `--line #D1D6CB`, `--control-line #6F7C70` | Quiet dividers and distinct interactive boundaries |
-| Main action | `--accent #214D3D`, `--accent-hover #183D30`, `--on-accent #FFFFFF` | Primary action and shown process stage |
-| Focus | `--focus #2258A2` | 2 px focus ring with 2 px separation. Use white ring on dark presentation if needed |
-| Semantic pairs | good `#21593E / #E6F2E9`, warning `#70410D / #F9ECD3`, negative `#8B2D2A / #FBE9E6`, info `#294575 / #EAF0FA`, neutral `#4B5A52 / #EEEDE5` | Foreground / background for text, icon and state fill. Check every composite with actual background |
-| Type | Instrument Serif for display, Inter for app and body, IBM Plex Mono for references where it helps scanning | Self-host variable WOFF2 where license permits. Budget two initial families. Portal body `0.9375rem/1.5`, supporting text `0.8125rem/1.4`, work heading `clamp(1.5rem, 1.25rem + 1vw, 2.25rem)`, hero `clamp(2.625rem, 1.95rem + 3vw, 5.5rem)` |
-| Space | `0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6rem` | Align contents to shared grid. Work forms cap around `42rem`, reading prose `62ch` |
-| Geometry | radii `0.25rem`, `0.5rem`, `0.75rem`; `1px` rules; short dialog shadow | Use capsules for statuses only. Keep the default portal row target `2.75rem` or taller |
-| Timing | `120ms` control feedback, `160ms` scene change, `220ms` panel | Standard ease-out, use opacity and small translations where needed. Honor reduced motion |
+| Canvas and surface | `--bg-page #f3f7f5`, `--bg-surface #fff`, `--bg-sunken #e8efeb` (slate ramp `slate-50…950`) | Page canvas, cards, grouped background. Darks `--slate-900 #16241e`, `--slate-950 #0c1611` for sidebar, hero console, CTA, footer |
+| Ink and supporting text | `--fg-default #16241e`, `--fg-muted #5a6c65`, `--fg-subtle #7a8c85` | Readable type over light surfaces; `--fg-on-inverse` / `--fg-inverse-muted` on dark |
+| Dividers and outlines | `--line-subtle`, `--line-default #dae4df`, `--line-strong #c5d3cd` | Quiet dividers and distinct interactive boundaries |
+| Main action (Emerald) | `--accent #0f7a52`, `--accent-hover #0b6344`, `--accent-soft #f0faf5`, `--accent-glow #34d399` (on dark) | Primary action, process stage, approval. Gradient `--grad-accent` on buttons |
+| Focus | 2 px ring at 2 px offset in `--accent`; `--ring` emerald glow for inputs | White ring on dark presentation if needed |
+| Semantic pairs | ok `#0f7a52 / #dcf1e6`, warn `#8a5a0f / #fbecc9`, risk `#a3302b / #f8dcda`, info `#24599a / #dce8f7`, neutral `#5a6c65 / #e8efeb` | Reserved for meaning, never decoration. Approve = emerald, decline = risk red |
+| Type | **Instrument Sans** (body + headings), **Instrument Serif** *italic accent* (`.serif-accent`), **IBM Plex Mono** (eyebrows, IDs, numbers). Self-hosted via Fontsource | Body `0.875rem/1.55`, display `--display-1/-2/-3` fluid `clamp()`, tabular-nums on all numbers, `font-feature-settings: "ss01","cv11"` |
+| Gradients | `--grad-accent` (buttons), `--grad-ink-text` (gradient-text headings), `--grad-hero` (soft radial glows), `--grad-band`/`--grad-console` (dark surfaces) | Central to the premium feel; used sparingly and purposefully |
+| Space | 4px grid `--space-1…12` | Align to the shared grid. Work forms cap `42rem`, reading prose `62ch` |
+| Geometry | radii `--radius-sm…2xl` (5–20px); 1px rules; shadows only for floating things | Capsules for statuses only. Portal row target `2.75rem`+ |
+| Timing | `--dur-fast 120ms`, `--dur-base 200ms`, `--dur-slow 320ms`; `--ease-out` | Opacity + small translations; honour `prefers-reduced-motion` |
+| Large screens | Fluid root `html { font-size: clamp(100%, 57.14% + 0.381vw, 114.29%) }` + `--content-max` steps up at 1800/2400px | UI scales up on TV/4K/presentation rather than only centring |
 
 Use tabular numerals for amounts and dates. Use a Unicode-capable text fallback for `₹`. Status color and icon always have a visible label. Format visually negative values with sign plus text context. Validate regular text at 4.5:1 and UI indicators and large text at applicable 3:1 minimums. Keyboard focus must remain visible through sticky headers and overlays. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
