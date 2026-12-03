@@ -15,6 +15,9 @@ const PATHS: Record<string, string> = {
   route: 'M6 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 11v2a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3',
   lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9Z',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  chart: 'M4 4v16h16M8 16v-5M13 16V8M18 16v-9',
+  home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
+  switch: 'M4 8h13l-3-3M20 16H7l3 3',
 };
 
 export function Icon({ name, size = 20, className, strokeWidth = 1.6, style }: { name: keyof typeof PATHS | string; size?: number; className?: string; strokeWidth?: number; style?: React.CSSProperties }) {
