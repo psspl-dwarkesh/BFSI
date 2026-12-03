@@ -1,0 +1,54 @@
+/* Lending-flow concept diagram — hand-authored inline SVG, single emerald accent.
+   Themes via local vars; .onDark repaints it for the login brand panel. */
+
+.figure {
+  --flow-card: var(--bg-surface);
+  --flow-line: var(--line-default);
+  --flow-ink: var(--fg-default);
+  --flow-muted: var(--fg-muted);
+  --flow-accent: var(--accent);
+  --flow-accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+  --flow-num: var(--fg-subtle);
+  inline-size: 100%; block-size: auto; display: block;
+  font-family: var(--font-sans);
+}
+.figure.onDark {
+  --flow-card: rgba(255, 255, 255, 0.04);
+  --flow-line: rgba(255, 255, 255, 0.14);
+  --flow-ink: #eaf3ee;
+  --flow-muted: rgba(234, 243, 238, 0.66);
+  --flow-accent: var(--emerald-glow);
+  --flow-accent-soft: rgba(52, 211, 153, 0.16);
+  --flow-num: rgba(234, 243, 238, 0.4);
+}
+
+.card { fill: var(--flow-card); stroke: var(--flow-line); }
+.iconRing { fill: var(--flow-accent-soft); stroke: var(--flow-accent); }
+.icon { stroke: var(--flow-accent); }
+.label { fill: var(--flow-ink); font-weight: 600; }
+.role { fill: var(--flow-muted); }
+.num { fill: var(--flow-num); font-family: var(--font-mono); letter-spacing: 0.1em; }
+.title { fill: var(--flow-muted); font-family: var(--font-mono); letter-spacing: 0.14em; }
+
+.edge { stroke: var(--flow-line); }
+.edgeFlow {
+  stroke: var(--flow-accent);
+  stroke-dasharray: 5 9;
+  animation: dash 1.1s linear infinite;
+}
+.packet { fill: var(--flow-accent); animation: slide 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.packet2 { animation-delay: 1.3s; }
+
+.return { stroke: var(--flow-accent); stroke-dasharray: 4 7; opacity: 0.55; animation: dashReturn 18s linear infinite; }
+.returnLabel { fill: var(--flow-muted); font-family: var(--font-mono); letter-spacing: 0.08em; }
+.returnPill { fill: var(--flow-card); stroke: var(--flow-line); }
+
+@keyframes dash { to { stroke-dashoffset: -14; } }
+@keyframes dashReturn { to { stroke-dashoffset: -220; } }
+@keyframes slide { 0% { opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translateX(48px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .edgeFlow, .packet, .return { animation: none; }
+  .edgeFlow { stroke-dasharray: none; }
+  .packet { opacity: 1; }
+}

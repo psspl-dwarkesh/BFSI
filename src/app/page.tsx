@@ -3,6 +3,7 @@ import { readPublicSite } from '@/features/site/read';
 import { PublicHeader } from '@/features/site/public-header';
 import { PublicFooter } from '@/features/site/public-footer';
 import { CaseConsole } from '@/features/site/case-console';
+import { FlowDiagram } from '@/features/site/flow-diagram';
 import { Icon, ArrowIcon, CheckIcon } from '@/features/site/icons';
 import { steps, roles, controls } from '@/features/site/content';
 import styles from '@/features/site/marketing.module.css';
@@ -33,6 +34,18 @@ export default async function Home() {
               </dl>
             </div>
             <CaseConsole />
+          </div>
+        </section>
+
+        {/* Flow diagram */}
+        <section className={styles.section} aria-labelledby="flow-heading">
+          <div className={styles.sectionHead}>
+            <p className={styles.kicker}>The flow</p>
+            <h2 id="flow-heading">One application, five desks, one unbroken record.</h2>
+            <p>Each handoff is written down. When a document is missing the case returns to an earlier desk — and that return is recorded too.</p>
+          </div>
+          <div className={styles.flowFrame}>
+            <FlowDiagram />
           </div>
         </section>
 

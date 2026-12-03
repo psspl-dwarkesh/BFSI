@@ -57,6 +57,14 @@
 .heroMeta dt { font-family: var(--font-mono); font-size: 1.6rem; color: var(--fg-default); font-weight: 500; }
 .heroMeta dd { margin: 0; font-size: var(--text-xs); color: var(--fg-subtle); text-transform: uppercase; letter-spacing: 0.08em; }
 
+/* Flow diagram frame */
+.flowFrame {
+  margin-block-start: 2.5rem; padding: clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--bg-surface); border: 1px solid var(--line-default); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm); overflow-x: auto;
+}
+.flowFrame svg { min-inline-size: 36rem; }
+
 .btnPrimary, .btnGhost, .btnOnAccent {
   display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 3rem; padding: 0 1.4rem;
   border-radius: var(--radius-lg); font-weight: 600; font-size: var(--text-lg);
@@ -290,3 +298,12 @@
 .rolePickGo { flex: none; color: var(--accent); }
 .authAlt { font-size: var(--text-md); color: var(--fg-muted); }
 .authAlt a { color: var(--accent); font-weight: 520; }
+
+.authStack { display: grid; gap: 1.5rem; inline-size: 100%; max-inline-size: 30rem; }
+.authStack .rolePicker { grid-template-columns: 1fr; max-inline-size: none; }
+.authDivider { display: flex; align-items: center; gap: 0.9rem; color: var(--fg-subtle); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+.authDivider::before, .authDivider::after { content: ''; flex: 1; block-size: 1px; background: var(--line-default); }
+.authDivider span { white-space: nowrap; }
+.authHint { margin: 0.9rem 0 0; font-size: var(--text-xs); color: var(--fg-subtle); line-height: 1.5; }
+.authArt { display: grid; gap: 0.65rem; padding: 1.1rem 1.1rem 1.25rem; border-radius: var(--radius-lg); background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
+.authArt > p { margin: 0; font-family: var(--font-mono); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-inverse-muted); }
