@@ -1,11 +1,23 @@
 :root {
   --canvas: #f6f4ed;
   --surface: #fff;
+  --soft: #eeede5;
   --ink: #182821;
   --muted: #4b5a52;
   --line: #d1d6cb;
+  --control-line: #6f7c70;
   --action: #214d3d;
+  --accent: #214d3d;
+  --accent-hover: #183d30;
+  --on-accent: #fff;
   --focus: #2258a2;
+  --good-ink: #21593e; --good-bg: #e6f2e9;
+  --warn-ink: #70410d; --warn-bg: #f9ecd3;
+  --bad-ink: #8b2d2a; --bad-bg: #fbe9e6;
+  --info-ink: #294575; --info-bg: #eaf0fa;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', monospace;
 }
 
 * { box-sizing: border-box; }
@@ -14,7 +26,9 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--ink);
-  font: 1rem/1.5 system-ui, sans-serif;
+  font: 1rem/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
