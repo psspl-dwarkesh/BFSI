@@ -243,3 +243,50 @@
 .prose p + p { margin-block-start: 1rem; }
 .twoCol { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: start; }
 @media (min-width: 60rem) { .twoCol { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Split-screen auth / role picker ---------- */
+.authPage { min-block-size: 100dvh; display: grid; }
+@media (min-width: 60rem) { .authPage { grid-template-columns: 1.05fr 1fr; } }
+
+.authBrand {
+  position: relative; overflow: clip; background: var(--grad-ink); color: var(--fg-on-inverse);
+  padding: clamp(1.75rem, 4vw, 3.5rem); display: flex; flex-direction: column; gap: 1.5rem;
+}
+.authBrand::before {
+  content: ''; position: absolute; inset: 0; opacity: 0.5; pointer-events: none;
+  background:
+    radial-gradient(40rem 22rem at 90% 8%, rgba(52,211,153,0.16), transparent 60%),
+    radial-gradient(28rem 20rem at 0% 100%, rgba(52,211,153,0.08), transparent 60%);
+}
+.authBrand > * { position: relative; z-index: 1; }
+.authHome { align-self: flex-start; }
+.authTagline { margin-block-start: auto; }
+.authTagline h1 { margin: 0; font-size: var(--display-3); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; max-inline-size: 16ch; }
+.authTagline p { margin: 1rem 0 0; color: var(--fg-inverse-muted); max-inline-size: 42ch; }
+.authFacts { display: flex; flex-wrap: wrap; gap: 1.25rem 2rem; margin-block-start: 0.5rem; list-style: none; padding: 0; }
+.authFacts li { display: grid; gap: 0.1rem; }
+.authFacts b { font-family: var(--font-mono); font-size: 1.4rem; font-weight: 500; color: var(--emerald-glow); }
+.authFacts span { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-inverse-muted); }
+
+.authMain { padding: clamp(1.75rem, 4vw, 3.5rem); display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; background: var(--bg-page); }
+.authMainHead h2 { margin: 0; font-size: var(--display-3); font-weight: 700; letter-spacing: -0.02em; }
+.authMainHead p { margin: 0.5rem 0 0; color: var(--fg-muted); max-inline-size: 46ch; }
+.demoBanner { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.85rem 1rem; background: var(--warn-soft); border: 1px solid var(--warn-line); border-radius: var(--radius-md); color: var(--warn); font-size: var(--text-sm); max-inline-size: 42rem; }
+
+.rolePicker { display: grid; gap: 0.85rem; max-inline-size: 42rem; }
+@media (min-width: 40rem) { .rolePicker { grid-template-columns: repeat(2, 1fr); } }
+.rolePick {
+  display: flex; align-items: center; gap: 0.85rem; text-align: start;
+  padding: 1.05rem 1.1rem; background: var(--bg-surface); border: 1px solid var(--line-default);
+  border-radius: var(--radius-lg); cursor: pointer; box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+}
+.rolePick:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--accent); }
+.rolePick:disabled { opacity: 0.6; cursor: default; }
+.rolePickIcon { inline-size: 2.4rem; block-size: 2.4rem; flex: none; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+.rolePickText { flex: 1; min-inline-size: 0; display: grid; gap: 0.2rem; }
+.rolePickText strong { font-size: var(--text-lg); font-weight: 620; }
+.rolePickText span { color: var(--fg-muted); font-size: var(--text-sm); }
+.rolePickGo { flex: none; color: var(--accent); }
+.authAlt { font-size: var(--text-md); color: var(--fg-muted); }
+.authAlt a { color: var(--accent); font-weight: 520; }
