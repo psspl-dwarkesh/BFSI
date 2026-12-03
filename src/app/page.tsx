@@ -12,14 +12,14 @@ export default async function Home() {
     <>
       <header className={styles.header}>
         <Link href="/" className={styles.wordmark}>{site.brand}</Link>
-        <Link href="/sign-in">{site.signInLabel}</Link>
+        <nav className={styles.siteNav}><Link href="/demo">Open portal</Link><Link href="/sign-in">{site.signInLabel}</Link></nav>
       </header>
       <main className={styles.main}>
         <section className={styles.hero} aria-labelledby="intro">
           <div className={styles.copy}>
             <h1 id="intro">{site.headline}</h1>
             <p>{site.description}</p>
-            <a className={styles.action} href="#sample">{site.actionLabel}</a>
+            <Link className={styles.action} href="/demo">{site.actionLabel}</Link>
           </div>
           <article id="sample" tabIndex={-1} className={styles.file} aria-labelledby="sample-heading">
             <div className={styles.fileHeader}><span>{sample.reference}</span><span>{sample.notice}</span></div>

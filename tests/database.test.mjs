@@ -10,6 +10,8 @@ const people = {
   outsider: '10000000-0000-4000-8000-000000000004',
   admin: '10000000-0000-4000-8000-000000000005',
   otherIntake: '10000000-0000-4000-8000-000000000006',
+  approver: '10000000-0000-4000-8000-000000000007',
+  auditor: '10000000-0000-4000-8000-000000000008',
 };
 
 test('case intake SQL and access boundaries', async (t) => {
@@ -135,7 +137,7 @@ test('case intake SQL and access boundaries', async (t) => {
     assert.deepEqual(await write(people.analyst, 'requestEvidence', 'request-inventory-01', reference, 4, request), requested);
     assert.equal((await queue(people.intake, 'sample', 25, 'needs_evidence')).length, 1);
     await assert.rejects(write(people.intake, 'resubmitEvidence', 'resubmit-too-soon', reference, 5), { code: 'PT422' });
-    const document = { slot: 'inventory', title: 'October inventory', content: 'SAMPLE — October stock valuation INR 2200000. Fictional record.' };
+    const document = { slot: 'inventory', title: 'October inventory', content: 'SAMPLE â€” October stock valuation INR 2200000. Fictional record.' };
     await assert.rejects(write(people.otherIntake, 'addEvidence', 'wrong-intake-user', reference, 5, document), { code: 'PT403' });
     await assert.rejects(write(people.outsider, 'addEvidence', 'wrong-tenant-user', reference, 5, document), { code: 'PT404' });
     await assert.rejects(write(people.intake, 'addEvidence', 'wrong-evidence-slot', reference, 5, { ...document, slot: 'registration' }), { code: 'PT422' });
@@ -161,6 +163,57 @@ test('case intake SQL and access boundaries', async (t) => {
     await write(people.analyst, 'verifyEvidence', 'verify-inventory-2', reference, 13, { evidenceId: next.evidence[0].id });
     await assert.rejects(run('authenticated', people.intake, 'select * from casefile.evidence_versions'), { code: '42501' });
     await assert.rejects(run('authenticated', people.intake, 'select public.casefile_get_intake($1,$2) as result', ['sample', reference]), { code: '42501' });
+  });
+
+
+  await t.test('freezes evidence, requires independent decisions, preserves returns and locks final outcomes', async () => {
+    let current = await write(people.intake, 'createCase', 'decision-case-create', null, null, fields);
+    const ref = current.caseRef;
+    let step = 0;
+    async function command(actor, action, payload = {}) {
+      current = await write(actor, action, `decision-step-${String(++step).padStart(5,'0')}`, ref, current.version, payload);
+      return current;
+    }
+    const detail = () => run('authenticated', people.analyst, 'select public.casefile_get_case($1,$2) as result', ['sample', ref]);
+    for (const slot of ['registration','inventory']) {
+      await command(people.intake, 'addEvidence', { slot, title: `Sample ${slot}`, content: 'SAMPLE DOCUMENT. Fictional company details for credit review.' });
+    }
+    await command(people.intake, 'submitIntake');
+    await command(people.analyst, 'claimCase');
+    const approval = { outcome: 'approve', reason: 'evidence_reviewed', rationale: 'The current evidence is sufficient for this simulated recommendation.' };
+    await command(people.analyst, 'saveAssessmentDraft', approval);
+    await assert.rejects(write(people.analyst, 'submitAssessment', 'unverified-assessment', ref, current.version), { code: 'PT422' });
+    for (const document of (await detail()).evidence) await command(people.analyst, 'verifyEvidence', { evidenceId: document.id });
+    await command(people.analyst, 'submitAssessment');
+    assert.equal(current.stage, 'decision_ready');
+    const first = (await detail()).assessment;
+    assert.equal(first.evidence.length, 2);
+    assert.ok(first.evidence.every(document => document.verifiedAt));
+    await db.query("insert into casefile.membership_roles select workspace_id,user_id,'approver' from casefile.memberships where user_id=$1",[people.analyst]);
+    await assert.rejects(write(people.analyst, 'claimDecision', 'self-approval-attempt', ref, current.version), { code: 'PT403' });
+    await command(people.approver, 'claimDecision');
+    await command(people.approver, 'returnForReassessment', { rationale: 'Please reassess the purpose and explain the recommendation in more detail.' });
+    assert.equal(current.stage, 'review_ready');
+    assert.ok((await detail()).activity.find(event => event.action==='returnForReassessment').note.includes('reassess'));
+    await command(people.analyst, 'claimCase');
+    await command(people.analyst, 'saveAssessmentDraft', { outcome: 'decline', reason: 'review_outcome', rationale: 'Following reassessment, this fictional request is declined for the demonstration.' });
+    await command(people.analyst, 'submitAssessment');
+    assert.equal((await detail()).assessment.revision, 2);
+    await command(people.approver, 'claimDecision');
+    await assert.rejects(write(people.approver, 'recordDecision', 'invalid-approval-outcome', ref, current.version, { outcome: 'approved', reason: 'evidence_reviewed', rationale: 'Attempting to approve an assessment that recommends a decline.' }), { code: 'PT422' });
+    const expected = current.version;
+    const decision = { outcome: 'declined', reason: 'review_outcome', rationale: 'The independent review confirms the simulated decline recommendation.' };
+    const recorded = await write(people.approver, 'recordDecision', 'final-decision-retry', ref, expected, decision);
+    assert.equal(recorded.stage, 'declined');
+    assert.deepEqual(await write(people.approver, 'recordDecision', 'final-decision-retry', ref, expected, decision), recorded);
+    await assert.rejects(write(people.approver, 'recordDecision', 'another-final-decision', ref, expected, decision), { code: 'PT409' });
+    assert.equal((await detail()).decision.outcome,'declined');
+    const preserved = await db.query('select count(*)::int as amount from casefile.assessments where case_ref=$1',[ref]);
+    assert.equal(preserved.rows[0].amount,2);
+    const audit = await run('authenticated', people.auditor, 'select public.casefile_audit($1) as result',['sample']);
+    assert.ok(audit.some(event=>event.caseRef===ref && event.action==='recordDecision'));
+    assert.ok(audit.every(event=>!('rationale' in event) && !('actor_id' in event)));
+    await assert.rejects(run('authenticated', people.outsider, 'select public.casefile_audit($1) as result',['sample']),{code:'PT404'});
   });
 
   await t.test('denies anonymous RPC, direct case reads and replay after removal', async () => {

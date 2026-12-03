@@ -46,9 +46,59 @@ export async function seedDemo(client) {
   }
 }
 
+export async function seedCases(client) {
+  const users = await client.query("select id,email from auth.users where email like '%@casefile.example.test' and raw_user_meta_data->>'casefile_demo'='true'");
+  const actors = Object.fromEntries(users.rows.map((user) => [user.email.split('@')[0], user.id]));
+  if (!actors.intake || !actors.analyst || !actors.approver) throw new Error('Seed role accounts before cases.');
+  const examples = [
+    { key: 'draft', name: 'Marigold Packaging', amount: '85000000', target: 'draft' },
+    { key: 'review', name: 'Tamarind Office Supply', amount: '180000000', target: 'review_ready' },
+    { key: 'decision', name: 'Northshore Textiles', amount: '320000000', target: 'decision_ready' },
+    { key: 'approved', name: 'Cobalt Logistics', amount: '120000000', target: 'approved' },
+  ];
+  await client.query('begin');
+  try {
+    await client.query("select pg_advisory_xact_lock(hashtext('casefile-demo-cases'))");
+    for (const example of examples) {
+      let reference = null;
+      let version = null;
+      let step = 0;
+      async function command(role, type, fields = {}) {
+        await client.query("select set_config('request.jwt.claim.sub',$1,true)",[actors[role]]);
+        const response = await client.query('select public.casefile_write_case($1,$2,$3,$4,$5,$6::jsonb) as result',[
+          'sample',type,reference,version,`seed-portal-v1-${example.key}-${++step}`,JSON.stringify(fields),
+        ]);
+        reference = response.rows[0].result.caseRef;
+        version = response.rows[0].result.version;
+      }
+      await command('intake','createCase',{applicantName:example.name,amountMinor:example.amount,purpose:'Seasonal working capital for a fictional business. Demonstration only.'});
+      if (example.target === 'draft') continue;
+      for (const slot of ['registration','inventory']) await command('intake','addEvidence',{
+        slot,title:slot==='registration'?'Sample business registration':'November inventory statement',
+        content:`SAMPLE DOCUMENT — ${example.name}. Fictional ${slot} record for the Casefile demonstration. No actual identity or financial information.`,
+      });
+      await command('intake','submitIntake');
+      if (example.target === 'review_ready') continue;
+      await command('analyst','claimCase');
+      const evidence = await client.query('select id from casefile.evidence_versions where case_ref=$1 and workspace_id=(select id from casefile.workspaces where slug=$2) order by slot',[''+reference,'sample']);
+      for (const document of evidence.rows) await command('analyst','verifyEvidence',{evidenceId:document.id});
+      await command('analyst','saveAssessmentDraft',{outcome:'approve',reason:'evidence_reviewed',rationale:'Both current sample documents have been reviewed. The fictional request is recommended for simulated approval.'});
+      await command('analyst','submitAssessment');
+      if (example.target === 'decision_ready') continue;
+      await command('approver','claimDecision');
+      await command('approver','recordDecision',{outcome:'approved',reason:'evidence_reviewed',rationale:'Independent review confirms the fictional assessment. This demonstration approval has no financial effect.'});
+    }
+    await client.query('commit');
+    console.log('Portal sample cases are ready across draft, review, decision and completed stages.');
+  } catch (error) {
+    await client.query('rollback');
+    throw error;
+  }
+}
+
 if (process.argv[1]?.endsWith('db-seed.mjs')) {
   let client;
-  try { client = await connectDatabase(); await seedDemo(client); }
+  try { client = await connectDatabase(); await seedDemo(client); await seedCases(client); }
   catch(error) { console.error('Demo seed failed.',error.code ?? error.name); process.exitCode=1; }
   finally { await client?.end(); }
 }

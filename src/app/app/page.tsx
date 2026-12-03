@@ -12,7 +12,7 @@ export default async function WorkspacesPage() {
       <h1>Workspaces</h1>
       {workspaces.length ? <ul className={styles.workspaceList}>
         {workspaces.map((workspace) => <li key={workspace.slug}>
-          <Link href={`/app/${workspace.slug}/cases`}>{workspace.name}</Link>
+          <Link href={`/app/${workspace.slug}/home`}>{workspace.name}</Link>
           <p>{workspace.roles.map((role) => roleLabels[role]).join(' · ')}</p>
         </li>)}
       </ul> : <section className={styles.empty}>

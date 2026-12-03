@@ -5,11 +5,13 @@ import { decimalAmount, displayAmount, displayDate, nextSteps, stageLabels } fro
 import { requireWorkspace } from '@/features/workspaces/access';
 import { CaseForm, ClaimForm } from '../case-form';
 import { Evidence } from '../evidence';
+import { Review } from '../review';
 import styles from '../../../workspace.module.css';
 
 const eventLabels: Record<CaseDetail['activity'][number]['action'], string> = {
   createCase: 'Draft created', saveDraft: 'Draft saved', submitIntake: 'Submitted for review', claimCase: 'Case claimed',
   addEvidence: 'Document version added', requestEvidence: 'Evidence requested', verifyEvidence: 'Document verified', resubmitEvidence: 'Evidence resubmitted',
+  saveAssessmentDraft: 'Assessment draft saved', submitAssessment: 'Recommendation submitted', claimDecision: 'Decision claimed', returnForReassessment: 'Returned for reassessment', recordDecision: 'Simulated decision recorded',
 };
 
 export default async function CasePage({ params }: { params: Promise<{ slug: string; caseRef: string }> }) {
@@ -48,6 +50,9 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
         <div className={styles.evidenceSection}>
           <Evidence key={item.version} slug={slug} item={item} retryKey={crypto.randomUUID()} />
         </div>
+        <div className={styles.evidenceSection}>
+          <Review key={item.version} slug={slug} item={item} retryKey={crypto.randomUUID()} />
+        </div>
         </div>
         <aside className={styles.panel} aria-labelledby="activity-heading">
           <h2 id="activity-heading">Recent activity</h2>
@@ -55,6 +60,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
             {item.activity.map((event) => <li key={event.id}>
               <strong>{eventLabels[event.action]}</strong>
               <span><time dateTime={event.createdAt}>{displayDate(event.createdAt)}</time>{event.performedByViewer && ' · You'}</span>
+              {event.note && <p>{event.note}</p>}
             </li>)}
           </ol> : <p className={styles.muted}>No activity recorded yet.</p>}
         </aside>

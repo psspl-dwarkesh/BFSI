@@ -1,6 +1,7 @@
 .header, .main { max-inline-size: 84rem; margin-inline: auto; }
 .header { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem); }
 .wordmark { font-weight: 700; text-decoration: none; }
+.siteNav { display: flex; gap: 1rem; align-items: center; }
 .main { padding: 0 clamp(1rem, 4vw, 3rem) clamp(2rem, 8vw, 7rem); }
 .hero {
   display: grid;

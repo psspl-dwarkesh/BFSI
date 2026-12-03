@@ -5,14 +5,17 @@ import { getSupabaseConfig } from '@/lib/supabase/config';
 
 export const workspaceSlug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/);
 export const caseRef = z.string().regex(/^LC-[1-9][0-9]{0,18}$/);
-const stage = z.enum(['draft', 'review_ready', 'in_review', 'needs_evidence']);
+const stage = z.enum(['draft', 'review_ready', 'in_review', 'needs_evidence', 'decision_ready', 'approved', 'declined']);
 const evidenceSlot = z.enum(['registration', 'inventory']);
-const commandName = z.enum(['createCase', 'saveDraft', 'submitIntake', 'claimCase', 'addEvidence', 'requestEvidence', 'verifyEvidence', 'resubmitEvidence']);
+const commandName = z.enum(['createCase', 'saveDraft', 'submitIntake', 'claimCase', 'addEvidence', 'requestEvidence', 'verifyEvidence', 'resubmitEvidence', 'saveAssessmentDraft', 'submitAssessment', 'claimDecision', 'returnForReassessment', 'recordDecision']);
+const reviewReason = z.enum(['evidence_reviewed', 'insufficient_evidence', 'request_outside_sample_policy', 'review_outcome']);
+const reviewFields = z.object({ outcome: z.enum(['approve', 'decline']), reason: reviewReason, rationale: z.string().trim().min(20).max(2000) });
 const key = z.string().regex(/^[A-Za-z0-9_-]{16,100}$/);
 const cursor = z.object({
   updatedAt: z.iso.datetime({ offset: true }),
   caseRef,
   stage: stage.nullable(),
+  search: z.string().max(100).default(''),
 });
 const draft = z.strictObject({
   applicantName: z.string().trim().min(2).max(120).nullish(),
@@ -32,6 +35,11 @@ const command = z.discriminatedUnion('type', [
   }) }),
   z.strictObject({ type: z.literal('verifyEvidence'), expectedVersion: version, payload: z.strictObject({ evidenceId: z.uuid() }) }),
   z.strictObject({ type: z.literal('resubmitEvidence'), expectedVersion: version, payload: z.strictObject({}) }),
+  z.strictObject({ type: z.literal('saveAssessmentDraft'), expectedVersion: version, payload: reviewFields.strict() }),
+  z.strictObject({ type: z.literal('submitAssessment'), expectedVersion: version, payload: z.strictObject({}) }),
+  z.strictObject({ type: z.literal('claimDecision'), expectedVersion: version, payload: z.strictObject({}) }),
+  z.strictObject({ type: z.literal('returnForReassessment'), expectedVersion: version, payload: z.strictObject({ rationale: z.string().trim().min(20).max(2000) }) }),
+  z.strictObject({ type: z.literal('recordDecision'), expectedVersion: version, payload: z.strictObject({ outcome: z.enum(['approved', 'declined']), reason: reviewReason, rationale: z.string().trim().min(20).max(2000) }) }),
 ]);
 const summary = z.object({
   caseRef,
@@ -47,6 +55,11 @@ const detail = summary.extend({
   purpose: z.string().nullable(),
   productCode: z.literal('working_capital'),
   actions: commandName.array(),
+  assessmentDraft: reviewFields.nullable(),
+  assessment: reviewFields.extend({ revision: version, createdAt: z.iso.datetime({ offset: true }), evidence: z.object({
+    id: z.uuid(), slot: evidenceSlot, title: z.string(), revision: version, verifiedAt: z.iso.datetime({ offset: true }).nullable(),
+  }).array() }).nullable(),
+  decision: z.object({ outcome: z.enum(['approved', 'declined']), reason: reviewReason, rationale: z.string(), createdAt: z.iso.datetime({ offset: true }) }).nullable(),
   evidence: z.object({
     id: z.uuid(), slot: evidenceSlot, revision: version, title: z.string(), content: z.string(),
     createdAt: z.iso.datetime({ offset: true }), verifiedAt: z.iso.datetime({ offset: true }).nullable(),
@@ -54,7 +67,7 @@ const detail = summary.extend({
   evidenceRequest: z.object({ slot: evidenceSlot, reason: z.string(), createdAt: z.iso.datetime({ offset: true }) }).nullable(),
   activity: z.object({
     id: z.uuid(), version, action: commandName,
-    stage, createdAt: z.iso.datetime({ offset: true }), performedByViewer: z.boolean(),
+    stage, createdAt: z.iso.datetime({ offset: true }), performedByViewer: z.boolean(), note: z.string().nullable(),
   }).array(),
 });
 const written = z.object({ caseRef, version, stage, action: z.string(), eventId: z.uuid() });
@@ -160,7 +173,8 @@ export async function queryCases(db: SupabaseClient, slug: string, params: URLSe
   const limitText = params.get('limit') ?? '25';
   const limit = Number(limitText);
   const requestedStage = stage.nullable().safeParse(params.get('stage'));
-  if (!requestedStage.success || !/^[1-9][0-9]{0,2}$/.test(limitText) || limit > 100) {
+  const search = (params.get('q') ?? '').trim();
+  if (!requestedStage.success || search.length > 100 || !/^[1-9][0-9]{0,2}$/.test(limitText) || limit > 100) {
     return failure(422, 'invalid_input', 'Use a valid stage and a limit from 1 to 100.');
   }
 
@@ -170,7 +184,7 @@ export async function queryCases(db: SupabaseClient, slug: string, params: URLSe
     try {
       if (token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) throw new Error();
       after = cursor.parse(JSON.parse(Buffer.from(token, 'base64url').toString('utf8')));
-      if (after.stage !== requestedStage.data) throw new Error();
+      if (after.stage !== requestedStage.data || after.search !== search) throw new Error();
     } catch {
       return failure(422, 'invalid_cursor', 'Reload the queue to restart pagination.');
     }
@@ -179,6 +193,7 @@ export async function queryCases(db: SupabaseClient, slug: string, params: URLSe
   const { data, error } = await db.rpc('casefile_list_cases', {
     p_slug: slug, p_limit: limit + 1, p_stage: requestedStage.data,
     p_after_time: after?.updatedAt ?? null, p_after_ref: after?.caseRef ?? null,
+    p_search: search,
   });
   if (error) return databaseFailure(error);
   const parsed = summary.array().safeParse(data);
@@ -187,7 +202,7 @@ export async function queryCases(db: SupabaseClient, slug: string, params: URLSe
   const items = parsed.data.slice(0, limit);
   const last = items.at(-1);
   const nextCursor = last && parsed.data.length > limit
-    ? Buffer.from(JSON.stringify({ updatedAt: last.updatedAt, caseRef: last.caseRef, stage: requestedStage.data })).toString('base64url')
+    ? Buffer.from(JSON.stringify({ updatedAt: last.updatedAt, caseRef: last.caseRef, stage: requestedStage.data, search })).toString('base64url')
     : null;
   return { items, nextCursor, asOf: new Date().toISOString() };
 }

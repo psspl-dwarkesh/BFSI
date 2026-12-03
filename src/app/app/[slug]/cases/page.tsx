@@ -6,9 +6,10 @@ import { requireWorkspace } from '@/features/workspaces/access';
 import { canReadCases, roleLabels } from '@/features/workspaces/read';
 import styles from '../../workspace.module.css';
 
-type Query = { stage?: string | string[]; cursor?: string | string[] };
+type Query = { stage?: string | string[]; cursor?: string | string[]; q?: string | string[] };
 const filters = [
   ['', 'All cases'], ['draft', 'Drafts'], ['review_ready', 'Ready for review'], ['in_review', 'In review'], ['needs_evidence', 'Needs evidence'],
+  ['decision_ready', 'Decisions'], ['approved', 'Approved'], ['declined', 'Declined'],
 ] as const;
 
 export default async function CasesPage({ params, searchParams }: {
@@ -28,9 +29,12 @@ export default async function CasesPage({ params, searchParams }: {
   const stage = typeof query.stage === 'string' ? query.stage : '';
   const selected = filters.some(([value]) => value === stage) ? stage : '';
   const cursor = typeof query.cursor === 'string' ? query.cursor : '';
+  const search = typeof query.q === 'string' ? query.q.trim().slice(0,100) : '';
+  const filterUrl = (value: string) => `${path}?${new URLSearchParams({ ...(value && { stage: value }), ...(search && { q: search }) })}`;
   const request = new URLSearchParams();
   if (selected) request.set('stage', selected);
   if (cursor) request.set('cursor', cursor);
+  if (search) request.set('q', search);
   const result = await queryCases(db, slug, request);
   if (result instanceof Response && result.status === 404) notFound();
   if (result instanceof Response && result.status === 422) return <section className={styles.empty}>
@@ -47,8 +51,13 @@ export default async function CasesPage({ params, searchParams }: {
           <h1>Case queue</h1><p className={styles.muted}>Open a case to see who has the next action.</p></div>
         {canCreate && <Link className="button" href={`${path}/new`}>New case</Link>}
       </div>
+      <form className={styles.search} method="get"><label htmlFor="case-search">Find a case</label>
+        <input id="case-search" name="q" placeholder="Name or case reference" defaultValue={search} maxLength={100} />
+        {selected && <input type="hidden" name="stage" value={selected} />}<button className="button secondary">Search</button>
+        {search && <Link href={path}>Clear</Link>}
+      </form>
       <nav aria-label="Filter case queue" className={styles.filters}>
-        {filters.map(([value, label]) => <Link href={value ? `${path}?stage=${value}` : path}
+        {filters.map(([value, label]) => <Link href={filterUrl(value)}
           key={value} aria-current={selected === value ? 'page' : undefined}>{label}</Link>)}
       </nav>
       {result.items.length ? <ul className={styles.queue} aria-label="Cases">
@@ -63,9 +72,9 @@ export default async function CasesPage({ params, searchParams }: {
           : <p>{canCreate ? 'Create a case to begin intake.' : 'Intake cases will appear here as they are created.'}</p>}
       </section>}
       <div className={styles.actions}>
-        {cursor && <Link className="button secondary" href={selected ? `${path}?stage=${selected}` : path}>First page</Link>}
+        {cursor && <Link className="button secondary" href={filterUrl(selected)}>First page</Link>}
         {result.nextCursor && <Link className="button secondary" href={`${path}?${new URLSearchParams({
-          ...(selected && { stage: selected }), cursor: result.nextCursor,
+          ...(selected && { stage: selected }), ...(search && { q: search }), cursor: result.nextCursor,
         })}`}>Next page</Link>}
       </div>
     </>
