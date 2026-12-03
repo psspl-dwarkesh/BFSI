@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { Instrument_Serif, Inter, IBM_Plex_Mono } from 'next/font/google';
+import '@fontsource-variable/instrument-sans';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import './globals.css';
 
-const display = Instrument_Serif({ weight: '400', subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-display', display: 'swap' });
-const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
-const mono = IBM_Plex_Mono({ weight: ['400', '500'], subsets: ['latin'], variable: '--font-mono', display: 'swap' });
-
 export const metadata: Metadata = {
-  title: 'Casefile | Lending operations demo',
-  description: 'A sample lending case from intake to credit review.',
+  title: 'Casefile | Lending decisions with a record',
+  description: 'Review lending cases, resolve evidence gaps, and record who made each decision — from one shared case file.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}><body>{children}</body></html>;
+  return <html lang="en"><body>{children}</body></html>;
 }

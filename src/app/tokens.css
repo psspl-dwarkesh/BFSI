@@ -1,0 +1,156 @@
+/* ============================================================
+   Casefile design tokens — "one dark, two lights, one accent"
+   Emerald (credit / approval) on cool slate. BFSI lending.
+   Raw ramps -> semantic tokens. Components consume semantics.
+   ============================================================ */
+
+:root {
+  /* ---- Slate ramp (cool steel-green neutrals, hue ~165) ---- */
+  --slate-0:   #ffffff;
+  --slate-50:  #f3f7f5;  /* page canvas */
+  --slate-100: #e8efeb;
+  --slate-200: #dae4df;
+  --slate-300: #c5d3cd;
+  --slate-400: #a3b4ad;
+  --slate-500: #7a8c85;
+  --slate-600: #5a6c65;
+  --slate-700: #42514b;
+  --slate-800: #2a3732;
+  --slate-900: #16241e;  /* ink */
+  --slate-950: #0c1611;  /* deepest dark */
+
+  /* ---- Emerald ramp (brand accent = approval / credit / money) ---- */
+  --emerald-50:  #f0faf5;
+  --emerald-100: #e0f3ea;
+  --emerald-200: #c2e7d4;
+  --emerald-300: #93d7b4;
+  --emerald-400: #52bd8f;
+  --emerald-500: #229d6e;
+  --emerald-600: #0f7a52;  /* primary accent */
+  --emerald-700: #0b6344;
+  --emerald-800: #094f37;
+  --emerald-900: #07402d;
+  --emerald-glow: #34d399; /* accent on dark surfaces */
+
+  /* ---- Status (reserved for meaning, never decoration) ---- */
+  --ok:        #0f7a52; --ok-strong:   #229d6e; --ok-soft:   #dcf1e6; --ok-line:   #b7e2cd;
+  --warn:      #8a5a0f; --warn-strong: #c48416; --warn-soft: #fbecc9; --warn-line: #f0d9a3;
+  --risk:      #a3302b; --risk-strong: #c9443d; --risk-soft: #f8dcda; --risk-line: #f0c3bf;
+  --info:      #24599a; --info-strong: #3a76c0; --info-soft: #dce8f7; --info-line: #c2d7ef;
+  --neutral:   #5a6c65; --neutral-soft: #e8efeb; --neutral-line: #dae4df;
+
+  /* ---- Data-viz series (ordered for adjacent contrast, >=3:1 on white) ---- */
+  --viz-1: #0f7a52; --viz-2: #2b6b86; --viz-3: #c48416; --viz-4: #7461c2; --viz-5: #52bd8f; --viz-6: #c9443d;
+
+  /* ---- Semantic colour tokens (what components use) ---- */
+  --bg-page:      var(--slate-50);
+  --bg-surface:   var(--slate-0);
+  --bg-surface-2: #fafcfb;
+  --bg-sunken:    var(--slate-100);
+  --bg-hover:     #eef4f1;
+  --bg-selected:  var(--emerald-50);
+  --bg-inverse:   var(--slate-900);
+
+  --fg-default: var(--slate-900);
+  --fg-muted:   var(--slate-600);
+  --fg-subtle:  var(--slate-500);
+  --fg-on-accent:  #ffffff;
+  --fg-on-inverse: #e7efeb;
+  --fg-inverse-muted: #9cb0a8;
+
+  --accent:       var(--emerald-600);
+  --accent-hover: var(--emerald-700);
+  --accent-ink:   #ffffff;
+  --accent-soft:  var(--emerald-50);
+  --accent-line:  var(--emerald-200);
+  --accent-glow:  var(--emerald-glow);
+
+  --line-subtle:  #e6ede9;
+  --line-default: var(--slate-200);
+  --line-strong:  var(--slate-300);
+
+  /* ---- Gradients (central to the premium feel) ---- */
+  --grad-accent:       linear-gradient(135deg, #159062 0%, #0b5f44 100%);
+  --grad-accent-hover: linear-gradient(135deg, #0f7a52 0%, #094f37 100%);
+  --grad-ink:          linear-gradient(158deg, #1d3029 0%, #0c1611 100%);
+  --grad-ink-text:     linear-gradient(150deg, #16241e 0%, #0f7a52 120%);
+  --grad-hero:
+    radial-gradient(70rem 34rem at 82% -8%, #d3efe0 0%, rgba(211,239,224,0) 60%),
+    radial-gradient(52rem 30rem at -6% 10%, #e4f1ea 0%, rgba(228,241,234,0) 58%),
+    var(--bg-page);
+  --grad-band:
+    radial-gradient(600px 260px at 88% 0%, rgba(52,211,153,0.22), transparent 60%),
+    var(--grad-ink);
+  --grad-console:
+    radial-gradient(320px 170px at 100% -20%, rgba(52,211,153,0.20), transparent 60%),
+    linear-gradient(162deg, #16281f, #0c1611);
+
+  /* ---- Elevation (borders at rest; shadows only for floating things) ---- */
+  --shadow-sm: 0 1px 2px rgba(12,22,17,0.06), 0 1px 1px rgba(12,22,17,0.03);
+  --shadow-md: 0 4px 12px -2px rgba(12,22,17,0.10), 0 2px 4px -2px rgba(12,22,17,0.06);
+  --shadow-lg: 0 18px 40px -12px rgba(12,22,17,0.22), 0 8px 16px -10px rgba(12,22,17,0.14);
+  --shadow-xl: 0 30px 64px -20px rgba(12,22,17,0.35);
+  --ring:      0 0 0 3px rgba(15,122,82,0.28);
+  --ring-risk: 0 0 0 3px rgba(201,68,61,0.22);
+  --focus:     0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
+
+  /* ---- Typography ---- */
+  --font-sans:  "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-mono:  "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, "Cascadia Mono", monospace;
+
+  --text-2xs: 0.71875rem;
+  --text-xs:  0.75rem;
+  --text-sm:  0.8125rem;
+  --text-md:  0.875rem;   /* UI body */
+  --text-lg:  1rem;
+  --text-xl:  1.125rem;
+  --text-2xl: 1.375rem;
+  --text-3xl: 1.75rem;
+  --text-4xl: 2.25rem;
+  --display-1: clamp(2.75rem, 1.5rem + 3.7vw, 5.75rem);
+  --display-2: clamp(2rem, 1.3rem + 2.1vw, 3.6rem);
+  --display-3: clamp(1.5rem, 1.15rem + 1vw, 2.25rem);
+  --lede:      clamp(1rem, 0.92rem + 0.35vw, 1.2rem);
+
+  --w-regular: 420; --w-medium: 520; --w-semibold: 620; --w-bold: 700;
+  --lh-tight: 1.08; --lh-snug: 1.28; --lh-body: 1.55;
+
+  /* ---- Spacing (4px grid) ---- */
+  --space-1: 0.25rem; --space-2: 0.5rem;  --space-3: 0.75rem; --space-4: 1rem;
+  --space-5: 1.25rem; --space-6: 1.5rem;  --space-7: 2rem;    --space-8: 2.5rem;
+  --space-9: 3rem;    --space-10: 4rem;   --space-11: 5rem;   --space-12: 6rem;
+
+  /* ---- Shape ---- */
+  --radius-xs: 0.1875rem; --radius-sm: 0.3125rem; --radius-md: 0.4375rem;
+  --radius-lg: 0.625rem;  --radius-xl: 0.875rem;  --radius-2xl: 1.25rem; --radius-full: 999px;
+
+  /* ---- Motion ---- */
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 320ms; --dur-slower: 560ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* ---- Legacy aliases (portal + forms built on the old names) ---- */
+  --canvas: var(--bg-page);
+  --surface: var(--bg-surface);
+  --ink: var(--fg-default);
+  --muted: var(--fg-muted);
+  --line: var(--line-default);
+  --action: var(--accent);
+  --focus-ring: var(--accent);
+
+  /* ---- Layout ---- */
+  --content-max: 1480px;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --sidebar-w: 15.5rem;
+  --topbar-h: 3.5rem;
+  --bar-h: 4rem;
+}
+
+/* Fluid root: 16px up to ~1800px, ramps toward 18px on large screens/TV,
+   so 4K / presentation displays scale UP rather than just centering. */
+html { font-size: clamp(100%, 57.14% + 0.381vw, 114.29%); }
+
+@media (min-width: 1800px) { :root { --content-max: 1680px; } }
+@media (min-width: 2400px) { :root { --content-max: 2000px; --gutter: clamp(2.5rem, 4vw, 4rem); } }

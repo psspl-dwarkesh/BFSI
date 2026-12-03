@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { PublicHeader } from '@/features/site/public-header';
 import { PublicFooter } from '@/features/site/public-footer';
 import { ArrowIcon } from '@/features/site/icons';
-import { BRAND, steps, sampleCase } from '@/features/site/content';
+import { steps, sampleCase } from '@/features/site/content';
 import styles from '@/features/site/marketing.module.css';
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function WorkflowPage() {
   return (
     <div className={styles.page}>
-      <PublicHeader brand={BRAND} />
+      <PublicHeader />
       <main>
         <section className={styles.pageHero} aria-labelledby="wf-title">
           <div className={styles.gridlines} aria-hidden="true" />
@@ -56,7 +56,7 @@ export default function WorkflowPage() {
           </p>
         </section>
       </main>
-      <PublicFooter brand={BRAND} />
+      <PublicFooter />
     </div>
   );
 }

@@ -4,17 +4,17 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { nav } from './content';
+import { Wordmark } from './brand';
 import styles from './marketing.module.css';
 
-export function PublicHeader({ brand }: { brand: string }) {
+export function PublicHeader() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   return (
     <header className={styles.siteHeader}>
       <div className={styles.headerInner}>
-        <Link href="/" className={styles.wordmark} onClick={() => setOpen(false)}>
-          <span className={styles.mark} aria-hidden="true" />
-          {brand}
+        <Link href="/" className={styles.wordmark} onClick={() => setOpen(false)} aria-label="Casefile home">
+          <Wordmark />
         </Link>
         <button
           type="button"

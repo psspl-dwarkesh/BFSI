@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { PublicHeader } from '@/features/site/public-header';
 import { PublicFooter } from '@/features/site/public-footer';
 import { ArrowIcon, CheckIcon } from '@/features/site/icons';
-import { BRAND, controls, sampleCase } from '@/features/site/content';
+import { controls, sampleCase } from '@/features/site/content';
 import styles from '@/features/site/marketing.module.css';
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ const trace = [
 export default function TrustPage() {
   return (
     <div className={styles.page}>
-      <PublicHeader brand={BRAND} />
+      <PublicHeader />
       <main>
         <section className={styles.pageHero} aria-labelledby="trust-title">
           <div className={styles.pageHeroInner}>
@@ -71,7 +71,7 @@ export default function TrustPage() {
           </div>
         </section>
       </main>
-      <PublicFooter brand={BRAND} />
+      <PublicFooter />
     </div>
   );
 }

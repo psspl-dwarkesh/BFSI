@@ -76,6 +76,7 @@ export const steps: Step[] = [
 export type Role = {
   id: string;
   name: string;
+  icon: string;
   tagline: string;
   queue: string;
   context: string;
@@ -86,6 +87,7 @@ export const roles: Role[] = [
   {
     id: 'analyst',
     name: 'Credit analyst',
+    icon: 'scale',
     tagline: 'Resolve outdated evidence · Submit recommendation',
     queue: 'Cases assigned for review',
     context: 'The current checklist, every document revision, and the verification state of each one.',
@@ -94,6 +96,7 @@ export const roles: Role[] = [
   {
     id: 'intake',
     name: 'Intake officer',
+    icon: 'file',
     tagline: 'Open applications · Supply requested evidence',
     queue: 'Your drafts and cases needing evidence',
     context: 'What the request is for and which documents a reviewer has asked to see.',
@@ -102,6 +105,7 @@ export const roles: Role[] = [
   {
     id: 'approver',
     name: 'Approver',
+    icon: 'stamp',
     tagline: 'Review recommendations · Record a decision',
     queue: 'Cases waiting for an independent decision',
     context: 'A frozen recommendation and the snapshot of evidence behind it.',
@@ -110,6 +114,7 @@ export const roles: Role[] = [
   {
     id: 'auditor',
     name: 'Auditor',
+    icon: 'eye',
     tagline: 'Inspect activity · Follow the pipeline',
     queue: 'Workspace-wide reports and the audit trail',
     context: 'Who did what and when, without personal identifiers or document text.',

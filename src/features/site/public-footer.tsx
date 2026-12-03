@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Wordmark } from './brand';
 import styles from './marketing.module.css';
 
 const columns = [
@@ -6,12 +7,12 @@ const columns = [
   { heading: 'Enter', links: [['/demo', 'Open the portal'], ['/sign-in', 'Sign in']] },
 ] as const;
 
-export function PublicFooter({ brand }: { brand: string }) {
+export function PublicFooter() {
   return (
     <footer className={styles.siteFooter}>
       <div className={styles.footerInner}>
         <div className={styles.footerBrand}>
-          <span className={styles.wordmark}><span className={styles.mark} aria-hidden="true" />{brand}</span>
+          <Wordmark tone="inverse" sub="Lending decisions" />
           <p>A synthetic demonstration of lending case review. Every record is fictional and every decision is simulated.</p>
         </div>
         <nav className={styles.footerNav} aria-label="Footer">

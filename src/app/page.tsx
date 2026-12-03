@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { readPublicSite } from '@/features/site/read';
-import { displayAmount } from '@/features/cases/presentation';
 import { PublicHeader } from '@/features/site/public-header';
 import { PublicFooter } from '@/features/site/public-footer';
-import { ArrowIcon, CheckIcon } from '@/features/site/icons';
+import { CaseConsole } from '@/features/site/case-console';
+import { Icon, ArrowIcon, CheckIcon } from '@/features/site/icons';
 import { steps, roles, controls } from '@/features/site/content';
 import styles from '@/features/site/marketing.module.css';
 
@@ -11,18 +11,16 @@ export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const site = await readPublicSite();
-  const sample = site.sample;
   return (
     <div className={styles.page}>
-      <PublicHeader brand={site.brand} />
+      <PublicHeader />
       <main>
         {/* Hero */}
         <section className={styles.hero} aria-labelledby="intro">
-          <div className={styles.gridlines} aria-hidden="true" />
           <div className={styles.heroInner}>
             <div>
-              <p className={styles.eyebrow}>Lending operations · Synthetic demo</p>
-              <h1 id="intro" className={styles.heroTitle}>Every decision has a&nbsp;<em>record</em>.</h1>
+              <p className={`${styles.kicker} ${styles.heroEyebrow}`}>Lending operations · Synthetic demo</p>
+              <h1 id="intro" className={styles.heroTitle}>Every decision has a <span className="serif-accent">record</span>.</h1>
               <p className={styles.heroLede}>{site.description}</p>
               <div className={styles.heroActions}>
                 <Link className={styles.btnPrimary} href="/demo">Explore the sample case<ArrowIcon /></Link>
@@ -34,24 +32,7 @@ export default async function Home() {
                 <div><dt>100%</dt><dd>Audited actions</dd></div>
               </dl>
             </div>
-
-            <article className={styles.caseFile} aria-labelledby="sample-heading">
-              <span className={styles.caseTab}>{sample.notice}</span>
-              <div className={styles.caseFileHead}>
-                <span className={styles.caseRef}>{sample.reference}</span>
-                <span className={styles.pill}>{sample.stage}</span>
-              </div>
-              <h2 id="sample-heading" className={styles.caseName}>{sample.name}</h2>
-              <dl className={styles.caseRows}>
-                <div><dt>{sample.productLabel}</dt><dd>{sample.product}</dd></div>
-                <div><dt>{sample.amountLabel}</dt><dd data-mono="">{displayAmount(sample.amountMinor)}</dd></div>
-                <div><dt>{sample.stageLabel}</dt><dd>{sample.stage}</dd></div>
-              </dl>
-              <p className={styles.caseNext}>
-                <span aria-hidden="true">▸</span>
-                <span><strong>{sample.nextActionLabel}</strong> · {sample.nextAction}</span>
-              </p>
-            </article>
+            <CaseConsole />
           </div>
         </section>
 
@@ -60,7 +41,7 @@ export default async function Home() {
           <div className={styles.sectionHead}>
             <p className={styles.kicker}>The lifecycle</p>
             <h2 id="story-heading">One file, from first draft to a decision someone signed.</h2>
-            <p>Follow case {sample.reference} through four stages. Each one names the person responsible, the artifact they leave behind, and the rule that keeps the next step honest.</p>
+            <p>Follow case LC-1042 through four stages. Each names the person responsible, the artifact they leave behind, and the rule that keeps the next step honest.</p>
           </div>
           <ol className={styles.story}>
             {steps.map((step) => (
@@ -92,7 +73,7 @@ export default async function Home() {
           <div className={styles.roleGrid}>
             {roles.map((role) => (
               <article key={role.id} className={styles.roleCard}>
-                <h3 className={styles.roleName}>{role.name}</h3>
+                <h3 className={styles.roleName}><Icon name={role.icon} size={22} className={styles.roleIcon} />{role.name}</h3>
                 <p className={styles.roleTagline}>{role.tagline}</p>
                 <dl>
                   <div><dt>Queue</dt><dd>{role.queue}</dd></div>
@@ -129,14 +110,14 @@ export default async function Home() {
         {/* Final CTA */}
         <section className={styles.finalCta} aria-labelledby="cta-heading">
           <div className={styles.finalInner}>
-            <p className={styles.kicker} style={{ color: 'color-mix(in srgb, var(--on-accent) 80%, transparent)' }}>Try it yourself</p>
+            <p className={styles.kicker}>Try it yourself</p>
             <h2 id="cta-heading">Walk the sample case from intake to a signed decision.</h2>
             <p>No credentials needed. Pick a desk, follow the work, and see the record it leaves behind.</p>
             <Link className={styles.btnOnAccent} href="/demo">Explore the sample case<ArrowIcon /></Link>
           </div>
         </section>
       </main>
-      <PublicFooter brand={site.brand} />
+      <PublicFooter />
     </div>
   );
 }
