@@ -1,0 +1,20 @@
+:root {
+  --canvas: #f6f4ed;
+  --surface: #fff;
+  --ink: #182821;
+  --muted: #4b5a52;
+  --line: #d1d6cb;
+  --action: #214d3d;
+  --focus: #2258a2;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }

@@ -1,0 +1,203 @@
+import 'server-only';
+import { createClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+
+export const workspaceSlug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/);
+export const caseRef = z.string().regex(/^LC-[1-9][0-9]{0,18}$/);
+const stage = z.enum(['draft', 'review_ready', 'in_review']);
+const key = z.string().regex(/^[A-Za-z0-9_-]{16,100}$/);
+const cursor = z.object({
+  updatedAt: z.iso.datetime({ offset: true }),
+  caseRef,
+  stage: stage.nullable(),
+});
+const draft = z.strictObject({
+  applicantName: z.string().trim().min(2).max(120).nullish(),
+  amountMinor: z.string().regex(/^([1-9][0-9]{0,8}|1000000000)$/).nullish(),
+  purpose: z.string().trim().min(10).max(1000).nullish(),
+});
+const version = z.number().int().min(1).max(2147483647);
+const command = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('saveDraft'), expectedVersion: version, payload: draft }),
+  z.strictObject({ type: z.literal('submitIntake'), expectedVersion: version, payload: z.strictObject({}) }),
+  z.strictObject({ type: z.literal('claimCase'), expectedVersion: version, payload: z.strictObject({}) }),
+]);
+const summary = z.object({
+  caseRef,
+  applicantName: z.string().nullable(),
+  amountMinor: z.string().nullable(),
+  currency: z.literal('INR'),
+  stage,
+  version,
+  updatedAt: z.iso.datetime({ offset: true }),
+  dueAt: z.iso.datetime({ offset: true }).nullable(),
+});
+const detail = summary.extend({ purpose: z.string().nullable(), productCode: z.literal('working_capital') });
+const written = z.object({ caseRef, version, stage, action: z.string(), eventId: z.uuid() });
+
+const noStore = { 'Cache-Control': 'private, no-store' };
+const maxBodyBytes = 16 * 1024;
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, { status, headers: noStore });
+}
+
+function failure(status: number, code: string, message: string, fieldErrors?: Record<string, string[]>) {
+  return json({ error: { code, message, requestId: crypto.randomUUID(), ...(fieldErrors && { fieldErrors }) } }, status);
+}
+
+export function notFound() {
+  return failure(404, 'not_found', 'Workspace or case not found.');
+}
+
+function unavailable() {
+  return failure(503, 'dependency_unavailable', 'The workspace is temporarily unavailable.');
+}
+
+function requiredSession() {
+  return failure(401, 'authentication_required', 'A valid sign-in is required.');
+}
+
+async function authenticated(request: Request) {
+  const bearer = /^Bearer ([A-Za-z0-9._-]+)$/i.exec(request.headers.get('authorization') ?? '');
+  if (!bearer) return requiredSession();
+
+  const url = process.env.SUPABASE_URL;
+  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !publishableKey) return unavailable();
+
+  try {
+    const token = bearer[1];
+    const db = createClient(url, publishableKey, {
+      accessToken: async () => token,
+    });
+    const verifier = createClient(url, publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { data, error } = await verifier.auth.getUser(token);
+    if (error && (!error.status || error.status >= 500)) return unavailable();
+    if (error?.status === 429) return failure(429, 'rate_limited', 'Too many requests. Try again shortly.');
+    if (error || !data.user) return requiredSession();
+    return db;
+  } catch {
+    return unavailable();
+  }
+}
+
+function databaseFailure(error: { code: string; message: string }) {
+  switch (error.code) {
+    case 'PT404': return notFound();
+    case 'PT403': return failure(403, 'forbidden', error.message);
+    case 'PT409': return failure(409, 'conflict', error.message);
+    case 'PT422': return failure(422, 'invalid_input', error.message);
+    default: return unavailable();
+  }
+}
+
+async function readJson(request: Request): Promise<unknown> {
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return failure(415, 'unsupported_media_type', 'Send a JSON request body.');
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) return failure(400, 'invalid_json', 'Send a valid JSON object.');
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let length = 0;
+    let body = '';
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      length += chunk.value.byteLength;
+      if (length > maxBodyBytes) {
+        await reader.cancel();
+        return failure(413, 'request_too_large', 'The JSON request exceeds 16 KiB.');
+      }
+      body += decoder.decode(chunk.value, { stream: true });
+    }
+    return JSON.parse(body + decoder.decode());
+  } catch {
+    return failure(400, 'invalid_json', 'Send a valid JSON object.');
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export async function listCases(request: Request, slug: string) {
+  const db = await authenticated(request);
+  if (db instanceof Response) return db;
+
+  const params = new URL(request.url).searchParams;
+  const limitText = params.get('limit') ?? '25';
+  const limit = Number(limitText);
+  const requestedStage = stage.nullable().safeParse(params.get('stage'));
+  if (!requestedStage.success || !/^[1-9][0-9]{0,2}$/.test(limitText) || limit > 100) {
+    return failure(422, 'invalid_input', 'Use a valid stage and a limit from 1 to 100.');
+  }
+
+  let after: z.infer<typeof cursor> | undefined;
+  const token = params.get('cursor');
+  if (token !== null) {
+    try {
+      if (token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) throw new Error();
+      after = cursor.parse(JSON.parse(Buffer.from(token, 'base64url').toString('utf8')));
+      if (after.stage !== requestedStage.data) throw new Error();
+    } catch {
+      return failure(422, 'invalid_cursor', 'Reload the queue to restart pagination.');
+    }
+  }
+
+  const { data, error } = await db.rpc('casefile_list_cases', {
+    p_slug: slug, p_limit: limit + 1, p_stage: requestedStage.data,
+    p_after_time: after?.updatedAt ?? null, p_after_ref: after?.caseRef ?? null,
+  });
+  if (error) return databaseFailure(error);
+  const parsed = summary.array().safeParse(data);
+  if (!parsed.success) return unavailable();
+
+  const items = parsed.data.slice(0, limit);
+  const last = items.at(-1);
+  const nextCursor = last && parsed.data.length > limit
+    ? Buffer.from(JSON.stringify({ updatedAt: last.updatedAt, caseRef: last.caseRef, stage: requestedStage.data })).toString('base64url')
+    : null;
+  return json({ items, nextCursor, asOf: new Date().toISOString() });
+}
+
+export async function getCase(request: Request, slug: string, reference: string) {
+  const db = await authenticated(request);
+  if (db instanceof Response) return db;
+  const { data, error } = await db.rpc('casefile_get_case', { p_slug: slug, p_case_ref: reference });
+  if (error) return databaseFailure(error);
+  const parsed = detail.safeParse(data);
+  return parsed.success ? json(parsed.data) : unavailable();
+}
+
+export async function writeCase(request: Request, slug: string, reference: string | null) {
+  const db = await authenticated(request);
+  if (db instanceof Response) return db;
+
+  const retryKey = key.safeParse(request.headers.get('idempotency-key'));
+  if (!retryKey.success) return failure(422, 'invalid_input', 'Send a valid Idempotency-Key.');
+  const payload = await readJson(request);
+  if (payload instanceof Response) return payload;
+
+  const input = reference === null
+    ? z.strictObject({ payload: draft }).transform(({ payload }) => ({ type: 'createCase', expectedVersion: null, payload })).safeParse(payload)
+    : command.safeParse(payload);
+  if (!input.success) {
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of input.error.issues) {
+      const field = issue.path.map(String).join('.') || 'request';
+      (fieldErrors[field] ??= []).push(issue.message);
+    }
+    return failure(422, 'invalid_input', 'Check the case fields and try again.', fieldErrors);
+  }
+
+  const { data, error } = await db.rpc('casefile_write_case', {
+    p_slug: slug, p_command: input.data.type, p_case_ref: reference,
+    p_expected_version: input.data.expectedVersion, p_retry_key: retryKey.data, p_fields: input.data.payload,
+  });
+  if (error) return databaseFailure(error);
+  const parsed = written.safeParse(data);
+  return parsed.success ? json(parsed.data, reference === null ? 201 : 200) : unavailable();
+}
