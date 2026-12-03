@@ -1,0 +1,56 @@
+name: Application checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Start disposable Supabase
+        run: npx --yes supabase@3.5.0 start
+      - name: Write local integration configuration
+        shell: bash
+        run: |
+          npx --yes supabase@3.5.0 status -o env > .env.supabase.local
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          const config=Object.fromEntries(readFileSync('.env.supabase.local','utf8').split('\n').filter(line=>line.includes('=')).map(line=>{
+            const index=line.indexOf('=');return [line.slice(0,index),line.slice(index+1).replace(/^"|"$/g,'')];
+          }));
+          writeFileSync('.env.local',`SUPABASE_URL=${config.API_URL}\nSUPABASE_PUBLISHABLE_KEY=${config.ANON_KEY}\nDATABASE_URL=${config.DB_URL}\n`);
+          JS
+      - run: npm run db:seed
+      - run: npm run build
+      - run: npm run test:live
+      - name: Stop disposable Supabase
+        if: always()
+        run: npx --yes supabase@3.5.0 stop --no-backup

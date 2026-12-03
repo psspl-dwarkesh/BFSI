@@ -7,6 +7,9 @@
 | [Development setup](DEVELOPMENT-SETUP.md) | How to run the application and exercise the intake API |
 | [Full development plan](FULL-DEVELOPMENT-PLAN.md) | Vertical slices, parallel work and release checkpoints |
 | [Evidence increment](EVIDENCE-INCREMENT.md) | Versioned sample text, verification and the replacement loop |
+| [Database connection](DATABASE-CONNECTION.md) | Portable setup with a password prompt and connection template |
+| [Deployment](DEPLOYMENT.md) | GitHub checks, disposable Supabase integration and Vercel releases |
+| [Vercel agent setup](VERCEL-AGENT-SETUP.md) | CLI, plugin and shared MCP status |
 | [Implementation status](IMPLEMENTATION-STATUS.md) | What is runnable and what still lives in the specifications |
 | [Research and hardening backlog](HARDENING-BACKLOG.md) | Prioritized work and completion evidence for Claude |
 | [Research and decisions](RESEARCH.md) | What to adapt from ERP, MRE, DMS, AI Harness and primary documentation |

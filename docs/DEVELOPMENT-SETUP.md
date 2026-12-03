@@ -15,6 +15,8 @@ npm run build
 
 ## Connect a disposable Supabase project
 
+For the supplied hosted project, the simpler path is `npm run db:setup`, `npm run db:seed`, then `npm run db:check`. The setup command asks only for the password and uses the known project settings. See [database connection](DATABASE-CONNECTION.md) for the URI template and local login file. The manual instructions below also work with a separate development project.
+
 1. With Docker running, start Supabase from this repo with `npx supabase start`. Apply pending migrations with `npx supabase migration up` if the local CLI did not already apply them. Use `npx supabase status` to find the local API URL and public key. An isolated remote development project can also use the checked-in migrations. Verify the target before applying them. [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
 2. Copy `.env.example` to `.env.local`. Set `SUPABASE_URL` to the project API URL and `SUPABASE_PUBLISHABLE_KEY` to its publishable key. Restart the app. The public `anon` key is compatible with local stacks that use legacy keys. Keep elevated keys outside the app process.
 3. Create two confirmed synthetic Auth users through the local Studio, `intake@example.test` and `analyst@example.test`, each with a password chosen for that disposable environment. Then run the following in its SQL editor as the DB owner.

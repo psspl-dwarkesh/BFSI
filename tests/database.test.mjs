@@ -58,6 +58,13 @@ test('case intake SQL and access boundaries', async (t) => {
   const fields = { applicantName: 'Tamarind Office Supply', amountMinor: '180000000', purpose: 'Inventory financing for the next quarter.' };
   let reference;
 
+  await t.test('publishes only the explicit public projection to anonymous visitors', async () => {
+    const content = await run('anon', null, 'select public.casefile_public_site() as result');
+    assert.equal(content.brand, 'Casefile');
+    assert.equal(content.sample.name, 'Tamarind Office Supply');
+    await assert.rejects(run('anon', null, 'select * from casefile.public_site'), { code: '42501' });
+  });
+
   await t.test('lists only active memberships, with no workspace RPC for anonymous clients', async () => {
     const workspaces = 'select public.casefile_list_workspaces() as result';
     assert.deepEqual(await run('authenticated', people.intake, workspaces), [{ name: 'Sample A', slug: 'sample', roles: ['intake'] }]);
