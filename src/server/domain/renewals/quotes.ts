@@ -9,7 +9,7 @@ import type { Line } from '../../core/types.ts';
 import { RENEWAL_STATUS_LABELS } from '../../core/types.ts';
 import { maybeLiveConfig } from '../../config.ts';
 import type { Bilingual, QuoteInput, QuoteLine, QuoteOutput } from '../../engines/types.ts';
-import { DEFAULT_ADDON_CATALOGUE, FREQUENCY_TERMS, QUOTE_RULES_REF, buildQuote, type QuoteExtras } from '../../engines/quote.ts';
+import { DEFAULT_ADDON_CATALOGUE, FREQUENCY_TERMS, addOnName, QUOTE_RULES_REF, buildQuote, type QuoteExtras } from '../../engines/quote.ts';
 import { ADD_ON_LABELS } from '../../engines/product-rules.ts';
 import { formatINR } from '../../core/money.ts';
 import { addSignal } from '../c2r.ts';
@@ -55,7 +55,7 @@ export function toQuoteView(q: StoredQuote, now: Date): QuoteView {
     premiumPaise: q.premium_paise, taxPaise: q.tax_paise, totalPaise: q.total_paise, lastYearTotalPaise: q.last_year_paise,
     changePercent: o.changePercent, instalmentPaise: o.instalmentPaise, amountDueNowPaise: amountDueNow(q),
     chosen: { sumInsuredPaise: o.sumInsuredPaise, deductiblePaise: o.deductiblePaise, addOns: o.addOns, tenureYears: o.tenureYears, frequency: o.frequency },
-    alternatives: o.alternatives, addOnMenu: o.addOnMenu ?? [], seniorCap: q.senior_cap, ncbPercent: o.ncbPercent, idvPaise: o.idvPaise,
+    alternatives: o.alternatives ?? [], addOnMenu: o.addOnMenu ?? [], seniorCap: q.senior_cap, ncbPercent: o.ncbPercent, idvPaise: o.idvPaise,
     referralRequired: q.referral_required, referralReasons: q.referral_reasons,
   };
 }
@@ -66,7 +66,7 @@ async function addOnCatalogue(ctx: Ctx): Promise<{ body: AddOnCatalogue; ref: st
 }
 
 function labelFor(code: string, catalogue: AddOnCatalogue): Bilingual {
-  return catalogue[code]?.label ?? DEFAULT_ADDON_CATALOGUE[code]?.label ?? ADD_ON_LABELS[code]?.label ?? { en: code.replace(/_/g, ' '), hi: code.replace(/_/g, ' ') };
+  return catalogue[code]?.label ?? DEFAULT_ADDON_CATALOGUE[code]?.label ?? ADD_ON_LABELS[code]?.label ?? addOnName(code);
 }
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -83,8 +83,16 @@ export async function engineInput(ctx: Ctx, r: RenewalRow, options: QuoteOptions
     tenureYears: 1,
     frequency: (r.premium_mode in FREQUENCY_TERMS ? r.premium_mode : 'annual') as Frequency,
   };
-  const base: ResolvedOptions = prior
-    ? { sumInsuredPaise: prior.options.sumInsuredPaise, deductiblePaise: prior.options.deductiblePaise, addOns: prior.options.addOns, tenureYears: prior.options.tenureYears, frequency: prior.options.frequency }
+  // Older stored quotes may lack some choices: each missing one falls back to the policy's own value.
+  const p = prior?.options;
+  const base: ResolvedOptions = p
+    ? {
+      sumInsuredPaise: p.sumInsuredPaise !== undefined ? p.sumInsuredPaise : defaults.sumInsuredPaise,
+      deductiblePaise: p.deductiblePaise ?? defaults.deductiblePaise,
+      addOns: Array.isArray(p.addOns) ? p.addOns : defaults.addOns,
+      tenureYears: p.tenureYears ?? defaults.tenureYears,
+      frequency: p.frequency ?? defaults.frequency,
+    }
     : defaults;
   const resolved: ResolvedOptions = {
     sumInsuredPaise: options.sumInsuredPaise ?? base.sumInsuredPaise,

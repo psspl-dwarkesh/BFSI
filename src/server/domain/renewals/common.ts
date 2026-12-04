@@ -325,7 +325,9 @@ export async function quoteById(ctx: Ctx, quoteId: string): Promise<StoredQuote>
 }
 
 export function quoteIsCurrent(q: StoredQuote | null, now: Date): boolean {
-  return q !== null && Date.parse(q.expires_at) > now.getTime();
+  // A quote stored before the explainer existed (no alternatives list) cannot be shown or paid line by line:
+  // treat it as stale so the journey refreshes it with the same choices.
+  return q !== null && Array.isArray(q.options.alternatives) && Date.parse(q.expires_at) > now.getTime();
 }
 
 /** First instalment when paying by instalments, otherwise the whole premium. */

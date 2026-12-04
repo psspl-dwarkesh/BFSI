@@ -116,6 +116,21 @@ export const DEFAULT_ADDON_CATALOGUE: Record<string, AddOnEntry> = {
 
 // ------------------------------------------------------------------ helpers
 
+/** Names for add-on codes held on older policies that are not in the priced catalogue (label only, never price). */
+const ADD_ON_NAMES: Record<string, Bilingual> = {
+  opd: { en: 'OPD cover', hi: 'ओपीडी कवर' },
+  maternity: { en: 'Maternity cover', hi: 'मातृत्व कवर' },
+  critical_illness: { en: 'Critical illness cover', hi: 'गंभीर बीमारी कवर' },
+  zero_dep: { en: 'Zero depreciation', hi: 'ज़ीरो डेप्रिसिएशन' },
+  roadside: { en: 'Roadside assistance', hi: 'रोडसाइड असिस्टेंस' },
+};
+
+export function addOnName(code: string): Bilingual {
+  if (ADD_ON_NAMES[code]) return ADD_ON_NAMES[code];
+  const text = code.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  return { en: text, hi: text };
+}
+
 const inr = (paise: number) => formatINR(Math.abs(paise));
 
 function pct(value: number): string {
@@ -222,7 +237,7 @@ function addOnLines(input: QuoteInput, o: Resolved, rateBasePaise: number, lastR
   const lines: QuoteLine[] = [];
   for (const code of codes) {
     const entry = catalogueEntry(input, code);
-    const label = entry?.label ?? { en: code.replace(/_/g, ' '), hi: code.replace(/_/g, ' ') };
+    const label = entry?.label ?? addOnName(code);
     const lastPaise = last[code] ?? 0;
     const selected = o.addOns.includes(code);
     let thisPaise = 0;
@@ -627,7 +642,7 @@ function alternatives(input: QuoteInput & QuoteExtras, o: Resolved, current: Cal
   if (priced.length) {
     const [code] = priced[0];
     const alt = calculate(input, { ...o, addOns: o.addOns.filter((c) => c !== code) });
-    const label = catalogueEntry(input, code)?.label ?? { en: code.replace(/_/g, ' '), hi: code.replace(/_/g, ' ') };
+    const label = catalogueEntry(input, code)?.label ?? addOnName(code);
     const save = current.totalPaise - alt.totalPaise;
     result.push({
       kind: 'drop_addon',

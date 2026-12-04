@@ -43,7 +43,7 @@ export function ChannelsPanel({ data }: { data: MessagingHealth }) {
             Apply migration 20261206000200_messaging.sql. Until then external messages stay queued and nothing is sent.
           </Alert>
         ) : null}
-        {!anyConfigured ? (
+        {!anyConfigured && !data.migrationPending ? (
           <Alert tone="info" icon="info" title="No delivery provider is configured">
             WhatsApp, SMS and email messages are recorded as failed with the reason, and customers still see them in the app.
           </Alert>

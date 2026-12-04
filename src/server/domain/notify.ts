@@ -143,9 +143,11 @@ export async function scheduleDispatch(): Promise<void> {
 type OutboxRow = {
   id: string; party_id: string | null; user_id: string | null; channel: DeliveryChannel | 'app' | 'letter'; category: string;
   subject: string | null; body: string; language: string; template_key: string; attempts: number; queued_at: string;
+  /** The lease this dispatcher holds (next_attempt_at as written when the row was claimed). */
+  lease: string | null;
 };
 
-const OUTBOX_COLUMNS = 'c.id, c.party_id, c.user_id, c.channel, c.category, c.subject, c.body, c.language, c.template_key, c.attempts, c.queued_at::text';
+const OUTBOX_COLUMNS = 'c.id, c.party_id, c.user_id, c.channel, c.category, c.subject, c.body, c.language, c.template_key, c.attempts, c.queued_at::text, c.next_attempt_at::text as lease';
 const LEASE = "interval '3 minutes'";
 
 type Recipient = {
@@ -197,6 +199,7 @@ async function runDispatch(limit: number): Promise<DispatchSummary> {
     const row = work.shift()!;
     try {
       const out = await deliverOne(row, cfg, toggles);
+      if (!out) continue; // the lease ran out and another dispatcher took the row
       summary[out.result] += 1;
       if (out.fallback) { summary.fellBack += 1; work.push(out.fallback); }
     } catch (error) {
@@ -271,8 +274,14 @@ async function send(row: OutboxRow, r: Recipient, cfg: MessagingConfig): Promise
 
 type DeliverResult = { result: 'sent' | 'deferred' | 'retrying' | 'failed'; fallback?: OutboxRow };
 
-async function deliverOne(row: OutboxRow, cfg: MessagingConfig, toggles: FailureToggles): Promise<DeliverResult> {
+async function deliverOne(row: OutboxRow, cfg: MessagingConfig, toggles: FailureToggles): Promise<DeliverResult | null> {
   const db = readDb();
+  // A batch is worked through one send at a time, so a late row's lease may have run out and another dispatcher
+  // may have claimed it. Renew the lease only if it is still ours; otherwise leave the row to that dispatcher.
+  const renewed = await db.maybe<{ id: string }>(
+    `update insure.communications set next_attempt_at = now() + ${LEASE}
+      where id = $1 and status = 'queued' and next_attempt_at is not distinct from $2::timestamptz returning id`, [row.id, row.lease]);
+  if (!renewed) return null;
   if (Date.parse(row.queued_at) < Date.now() - MAX_QUEUE_AGE_MS) {
     await failAndFallBack(row, null, cfg, toggles, 'Not delivered within 72 hours', false);
     return { result: 'failed' };
@@ -334,7 +343,7 @@ async function failAndFallBack(row: Pick<OutboxRow, 'id' | 'party_id' | 'channel
                 o.category, 'queued', o.sent_at, o.id, case when $3 then now() + ${LEASE} else null end
            from insure.communications o
           where o.id = $1 and not exists (select 1 from insure.communications f where f.fallback_of = o.id)
-         returning id, party_id, user_id, channel, category, subject, body, language, template_key, attempts, queued_at::text`,
+         returning id, party_id, user_id, channel, category, subject, body, language, template_key, attempts, queued_at::text, next_attempt_at::text as lease`,
         [row.id, next.channel, leased]);
     }
     emit(ctx, fallback ? 'communication.fallback' : 'communication.failed', { partyId: row.party_id },

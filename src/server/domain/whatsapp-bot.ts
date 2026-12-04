@@ -17,7 +17,7 @@ import { customerClaim, customerClaims, customerRenewals } from '../read/custome
 import { createDraft, saveDraft, submitClaim } from './claims/intake.ts';
 import { askAssistant, customerStatusLabel, requestHuman } from './assistant.ts';
 import { applyDeliveryReceipt } from './notify.ts';
-import { mapProviderStatus, maskNumber, messagingConfig, mobileMatchKey, scrub, sendWhatsApp } from '../adapters/messaging.ts';
+import { mapProviderStatus, maskNumber, messagingConfig, mobileMatchKey, scrub, sendWhatsApp, toE164Digits } from '../adapters/messaging.ts';
 
 export type Lang = 'en' | 'hi';
 export type RunResult<T> = { ok: true; data: T } | { ok: false; error: string; code: string };
@@ -326,18 +326,26 @@ async function handleMessage(m: WaMessage, deps: { run: RunAs; baseUrl: string }
   const from = m.from!.replace(/\D/g, '');
   const key = numberKey(from);
   const match = mobileMatchKey(from);
-  const party = match ? await db.maybe<{ party_id: string; name: string; language: string; user_id: string | null }>(
-    `select p.id as party_id, p.name, p.language, u.id as user_id
+  // The last ten digits narrow the search; the full international number must then match, so a number abroad that
+  // shares an Indian mobile's last ten digits is never taken for that customer. Only a customer login with the
+  // policyholder role can be acted as, and a number on more than one such account is not acted on at all.
+  const countryCode = messagingConfig().countryCode;
+  const candidates = match ? (await db.query<{ party_id: string; name: string; language: string; mobile: string | null; user_id: string | null }>(
+    `select p.id as party_id, p.name, p.language, p.mobile, u.id as user_id
        from insure.parties p
        left join lateral (
          select u.id from insure.users u join insure.role_assignments r on r.user_id = u.id and r.role = 'policyholder' and r.status = 'active'
-          where u.party_id = p.id and u.active order by u.created_at limit 1) u on true
+          where u.party_id = p.id and u.active and u.kind = 'customer' order by u.created_at limit 1) u on true
       where right(regexp_replace(coalesce(p.mobile, ''), '\\D', '', 'g'), 10) = $1
-      order by (u.id is null), p.created_at limit 1`, [match]) : null;
+      order by (u.id is null), p.created_at limit 10`, [match])).filter((p) => toE164Digits(p.mobile, countryCode) === from) : [];
+  const linked = candidates.filter((p) => p.user_id);
+  const party = linked.length > 1 ? { ...linked[0], user_id: null } : (linked[0] ?? candidates[0] ?? null);
+  // Recorded against the session (and so the 24-hour reply window) only when the number belongs to one party.
+  const partyRef = linked.length === 1 ? linked[0].party_id : !linked.length && candidates.length === 1 ? candidates[0].party_id : null;
 
   const fresh = await db.maybe<{ message_id: string }>(
     `insert into insure.whatsapp_inbound(message_id, number_key, party_id, kind) values ($1, $2, $3, $4)
-     on conflict (message_id) do nothing returning message_id`, [m.id, key, party?.party_id ?? null, m.type ?? 'unknown']);
+     on conflict (message_id) do nothing returning message_id`, [m.id, key, partyRef, m.type ?? 'unknown']);
   if (!fresh) return; // a retry of a message already handled
 
   const session = await db.one<{ state: State; data: SessionData; window_count: number; prev_at: string | null }>(
@@ -354,7 +362,7 @@ async function handleMessage(m: WaMessage, deps: { run: RunAs; baseUrl: string }
        window_started_at = case when s.window_started_at is null or s.window_started_at < now() - make_interval(mins => $4::int) then now() else s.window_started_at end,
        window_count = case when s.window_started_at is null or s.window_started_at < now() - make_interval(mins => $4::int) then 1 else s.window_count + 1 end
      returning s.state, s.data, s.window_count, (select updated_at::text from prev) as prev_at`,
-    [key, party?.party_id ?? null, party?.user_id ?? null, RATE_LIMIT.windowMinutes]);
+    [key, partyRef, party?.user_id ?? null, RATE_LIMIT.windowMinutes]);
 
   const lang: Lang = party?.language === 'hi' ? 'hi' : 'en';
   if (session.window_count > RATE_LIMIT.maxMessages) {
@@ -363,8 +371,10 @@ async function handleMessage(m: WaMessage, deps: { run: RunAs; baseUrl: string }
   }
   const site = deps.baseUrl;
   if (!party) { await reply(from, T.en.unknown(site) + '\n\n' + T.hi.unknown(site)); return; }
-  const actor = party.user_id ? await loadActor(party.user_id) : null;
-  if (!actor || !hasRole(actor, 'policyholder') || actor.partyId !== party.party_id) { await reply(from, T[lang].notLinked(site)); return; }
+  const login = party.user_id ? await loadActor(party.user_id) : null;
+  if (!login || login.userKind !== 'customer' || !hasRole(login, 'policyholder') || login.partyId !== party.party_id) { await reply(from, T[lang].notLinked(site)); return; }
+  // Act with the policyholder role only, whatever else this login holds.
+  const actor: UserActor = { ...login, roles: ['policyholder'], breakGlassUntil: null, authorityLimitPaise: 0 };
 
   const text = messageText(m)?.trim() ?? '';
   if (!text) { await reply(from, T[lang].media(site)); return; }
