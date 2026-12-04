@@ -33,7 +33,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/c/renew', label: 'Renew', icon: 'refresh' },
       { href: '/c/network', label: 'Find a hospital or garage', icon: 'map-pin' },
       { href: '/c/payments', label: 'Payments & mandates', icon: 'bank' },
-      { href: '/c/assistant', label: 'Assistant', icon: 'message' },
+      { href: '/c/assistant', label: 'Assistant', icon: 'sparkle' },
     ] },
     { label: 'Account', links: [
       { href: '/c/grievances', label: 'Complaints', icon: 'gavel' },
@@ -95,7 +95,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
   admin: () => [
     { label: 'Overview', links: [
       { href: '/admin', label: 'Dashboard', icon: 'home' },
-      { href: '/admin/assistant', label: 'Data assistant', icon: 'message' },
+      { href: '/admin/assistant', label: 'AI Analyst', icon: 'sparkle' },
     ] },
     { label: 'People', links: [
       { href: '/admin/users', label: 'Users & roles', icon: 'users', roles: ['user_admin', 'security_admin'] },

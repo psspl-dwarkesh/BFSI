@@ -9,7 +9,7 @@ import { Card, CardBody, CardHeader, PageHeader } from '@/ui';
 import { AdminAssistant } from './AdminAssistant';
 import './admin-assistant.css';
 
-export const metadata: Metadata = { title: 'Data assistant' };
+export const metadata: Metadata = { title: 'AI Analyst' };
 export const dynamic = 'force-dynamic';
 
 export default async function AdminAssistantPage() {
@@ -30,7 +30,7 @@ export default async function AdminAssistantPage() {
   return (
     <div className="pg">
       <PageHeader
-        title="Data assistant"
+        title="AI Analyst"
         subtitle="Ask about users, rules, models, partners and audit. Answers come from live records."
         meta={actor.roles.map((r) => ROLE_LABELS[r]).join(', ')}
       />
