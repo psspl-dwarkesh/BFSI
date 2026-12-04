@@ -2,14 +2,14 @@
 
 // Data assistant chat (control console). Each question goes to a server action that returns a typed answer
 // (text, optional figures, table and link, follow-up chips). The conversation lives in client state only.
-import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Button } from '@/ui/Button';
-import { Card, CardBody, CardHeader } from '@/ui/Card';
+import { Card } from '@/ui/Card';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
 import { Icon } from '@/ui/Icon';
 import { cx } from '@/ui/cx';
-import type { AnswerCell, AssistantAnswer, AssistantArea } from '@/server/read/admin-assistant-intents';
+import type { AnswerCell, AssistantAnswer } from '@/server/read/admin-assistant-intents';
 import { askAdminAssistant } from './actions';
 
 type Msg =
@@ -20,9 +20,7 @@ type Msg =
 const timeFmt = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit' });
 const timeOf = (at?: number) => (at ? timeFmt.format(at) : null);
 
-export type StarterGroup = { area: AssistantArea; label: string; questions: string[] };
-
-export function AdminAssistant({ opening, starters, userInitials, children }: { opening: AssistantAnswer; starters: StarterGroup[]; userInitials: string; children?: ReactNode }) {
+export function AdminAssistant({ opening, userInitials }: { opening: AssistantAnswer; userInitials: string }) {
   const nextId = useRef(1);
   const [messages, setMessages] = useState<Msg[]>([{ id: 0, role: 'assistant', answer: opening }]);
   const [input, setInput] = useState('');
@@ -76,7 +74,7 @@ export function AdminAssistant({ opening, starters, userInitials, children }: { 
         <header className="aa-head">
           <span className="aa-avatar aa-avatar--bot aa-avatar--lg" aria-hidden="true"><Icon name="sparkle" size={20} /></span>
           <div className="aa-head__text">
-            <h2 id="aa-chat-title" className="aa-head__title">AI Analyst</h2>
+            <h1 id="aa-chat-title" className="aa-head__title">AI Analyst</h1>
             <p className="aa-head__status"><span className="aa-live" aria-hidden="true" />Live records, read only</p>
           </div>
           <Button variant="ghost" size="sm" icon="refresh" onClick={startOver} disabled={pending || messages.length <= 1}>New chat</Button>
@@ -158,30 +156,6 @@ export function AdminAssistant({ opening, starters, userInitials, children }: { 
         </form>
       </Card>
 
-      <aside className="aa-side" aria-label="Questions and help">
-        <Card>
-          <CardHeader title="Starter questions" subtitle="Only areas your role can open are listed." icon="sparkle" />
-          <CardBody>
-            {starters.length ? (
-              <div className="aa-groups">
-                {starters.map((g) => (
-                  <section key={g.area} className="aa-group" aria-labelledby={`aa-group-${g.area}`}>
-                    <h3 id={`aa-group-${g.area}`} className="aa-group__title">{g.label}</h3>
-                    <div className="aa-chips">
-                      {g.questions.map((q) => (
-                        <button key={q} type="button" className="aa-chip" onClick={() => ask(q)} disabled={pending}>{q}</button>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            ) : (
-              <p className="pg-muted">Your roles do not open any data area of the control console yet.</p>
-            )}
-          </CardBody>
-        </Card>
-        {children}
-      </aside>
     </div>
   );
 }

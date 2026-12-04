@@ -2,10 +2,8 @@
 // an answer read from live records. A fixed set of read-only questions matched by keyword rules; it changes
 // nothing. Answers only cover the areas the asker's roles can open (same gates as each admin page).
 import type { Metadata } from 'next';
-import { ROLE_LABELS } from '@/server/core/types';
 import { requirePortal } from '@/server/portal';
-import { AREA_LABELS, areasFor, openers, startersFor, type AssistantAnswer } from '@/server/read/admin-assistant-intents';
-import { Card, CardBody, CardHeader, PageHeader } from '@/ui';
+import { AREA_LABELS, areasFor, openers, type AssistantAnswer } from '@/server/read/admin-assistant-intents';
 import { AdminAssistant } from './AdminAssistant';
 import './admin-assistant.css';
 
@@ -32,23 +30,7 @@ export default async function AdminAssistantPage() {
       suggestions: [],
     };
 
-  return (
-    <div className="pg">
-      <PageHeader
-        title="AI Analyst"
-        subtitle="Ask about users, rules, models, partners and audit. Answers come from live records."
-        meta={actor.roles.map((r) => ROLE_LABELS[r]).join(', ')}
-      />
-      <AdminAssistant opening={opening} starters={startersFor(areas)} userInitials={initialsOf(actor.name)}>
-        <Card tone="muted">
-          <CardHeader title="How it works" icon="info" level={3} />
-          <CardBody className="aa-how">
-            <p>Answers are read from the live database at the moment you ask. Nothing is changed.</p>
-            <p>Questions are matched to a fixed set of lookups, so phrasing like the starter questions works best. Type &quot;help&quot; to see them all.</p>
-            <p>You only get answers for the areas your role can open. Lists stop at 20 rows; open the linked page for the full record.</p>
-          </CardBody>
-        </Card>
-      </AdminAssistant>
-    </div>
-  );
+  // The chat takes the whole page: its own header carries the title, and the opening message offers the
+  // questions this role can ask.
+  return <AdminAssistant opening={opening} userInitials={initialsOf(actor.name)} />;
 }
