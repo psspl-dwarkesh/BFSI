@@ -23,8 +23,7 @@ export default async function CasesPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Investigation casefiles" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Investigation casefiles" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Open cases" value={String(open)} icon="search" tone={open ? 'warning' : 'neutral'} />

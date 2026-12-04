@@ -50,7 +50,6 @@ export default async function OpsFraudPage() {
           columns={columns}
         />
       </CardBody></Card>
-      <p className="pg-sample">Synthetic demo data · scores and reasons are invented for the demo.</p>
     </div>
   );
 }

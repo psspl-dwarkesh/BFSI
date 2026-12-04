@@ -76,6 +76,48 @@ export async function verifyLoginCode(_prev: ActionResult<null> | null, form: Fo
   redirect(/^\/[\w\-/]*$/.test(next) && next.startsWith(`${HOME[kind.kind]}/`) ? next : HOME[kind.kind]);
 }
 
+const passwordSchema = z.object({
+  identifier: z.string().trim().min(3, 'Enter your email or mobile number').max(120),
+  password: z.string().min(1, 'Enter your password').max(200),
+});
+
+/** ID and password sign-in. The ID is a work email or a 10-digit mobile; the portal comes from the account itself. */
+export async function signInWithPassword(_prev: ActionResult<null> | null, form: FormData): Promise<ActionResult<null>> {
+  const parsed = passwordSchema.safeParse({ identifier: form.get('identifier'), password: form.get('password') });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Check the details', code: 'invalid' };
+  const { identifier, password } = parsed.data;
+  const isEmail = identifier.includes('@');
+  const digits = identifier.replace(/\D/g, '').slice(-10);
+  if (!isEmail && digits.length !== 10) return { ok: false, error: 'Enter your work email or a 10-digit mobile number', code: 'invalid' };
+
+  const matches = await readDb().query<{ id: string; kind: UserActor['userKind']; persona: string | null }>(
+    `select u.id, u.kind, u.persona
+       from insure.users u
+       join insure.user_passwords pw on pw.user_id = u.id
+       left join insure.parties p on u.kind = 'customer' and p.id = u.party_id
+      where u.active
+        and ${isEmail ? 'lower(u.email) = lower($1)' : "right(regexp_replace(coalesce(nullif(u.mobile, ''), p.mobile, ''), '\\D', '', 'g'), 10) = $1"}
+        and pw.hash = extensions.crypt($2, pw.hash)
+      limit 2`,
+    [isEmail ? identifier : digits, password]);
+  // One answer for an unknown ID and a wrong password: no account enumeration.
+  if (matches.length !== 1) {
+    await command('auth.password_failed', async (ctx) => { audit(ctx, 'auth.password_failed', 'user', null, { via: isEmail ? 'email' : 'mobile' }); }, { actor: AUTH });
+    return { ok: false, error: 'That ID and password do not match an account.', code: 'not_found' };
+  }
+  const user = matches[0];
+  try {
+    await signInUser(user.id, 'password');
+  } catch (error) {
+    console.error('Password sign-in failed', error);
+    return { ok: false, error: 'Sign-in is unavailable right now. Try again in a minute.', code: 'unavailable' };
+  }
+  await command('auth.password_sign_in', async (ctx) => { audit(ctx, 'auth.signed_in', 'user', user.persona ?? user.id, { method: 'password' }); }, { actor: AUTH });
+  const next = String(form.get('next') ?? '');
+  // Only a relative path inside this user's own portal, never an open redirect.
+  redirect(/^\/[\w\-/]*$/.test(next) && next.startsWith(`${HOME[user.kind]}/`) ? next : HOME[user.kind]);
+}
+
 async function demoEnabled(): Promise<boolean> {
   if (process.env.DEMO_MODE === 'false') return false;
   const row = await readDb().maybe<{ value: unknown }>("select value from insure.settings where key = 'demo_mode'");
@@ -99,7 +141,9 @@ export async function switchPersona(form: FormData): Promise<void> {
     redirect(`${signIn}error=unavailable`);
   }
   await command('auth.persona_switch', async (ctx) => { audit(ctx, 'auth.persona_switched', 'user', user.persona, { from: previous?.persona ?? null, to: user.persona }); }, { actor: AUTH });
-  redirect(HOME[user.kind]);
+  const next = String(form.get('next') ?? '');
+  // Same rule as code sign-in: only a relative path inside this user's own portal, never an open redirect.
+  redirect(/^\/[\w\-/]*$/.test(next) && next.startsWith(`${HOME[user.kind]}/`) ? next : HOME[user.kind]);
 }
 
 export async function signOut(): Promise<void> {

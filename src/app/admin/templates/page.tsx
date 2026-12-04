@@ -31,7 +31,7 @@ export default async function AdminTemplatesPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Message templates" subtitle="The approved templates for every channel; marketing and statutory messages carry a compliance state." />
+      <PageHeader title="Message templates" subtitle="The approved templates for every channel. Marketing and statutory messages carry a compliance state." />
 
       <section aria-label="Template summary" className="pg-grid pg-grid--wide">
         <StatTile label="Live templates" value={rows.length} icon="message" />
@@ -90,12 +90,10 @@ export default async function AdminTemplatesPage() {
               ))}
             </div>
           ) : (
-            <EmptyState title="No draft templates" body="Draft and tested template versions awaiting approval appear here. Authoring a new template opens in the full demo." icon="message" compact />
+            <EmptyState title="No draft templates" body="Draft and tested template versions awaiting approval appear here. New template authoring is not available in this console." icon="message" compact />
           )}
         </CardBody>
       </Card>
-
-      <p className="pg-sample">Sample data · the templates and their compliance states are invented for the demo.</p>
     </div>
   );
 }

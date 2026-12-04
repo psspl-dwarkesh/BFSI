@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { BrandMark } from '@/ui';
 
-export function EntryBrand({ demoLabel }: { demoLabel: string }) {
+export function EntryBrand() {
   return (
     <Link href="/" className="entry-brand">
       <BrandMark />
-      <span>Abhaya Insurance <small>{demoLabel}</small></span>
+      <span>Abhaya Insurance</span>
     </Link>
   );
 }

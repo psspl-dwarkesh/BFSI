@@ -114,7 +114,7 @@ async function grace(ctx: Ctx) {
       const r = await loadRenewal(ctx, row.id, { lock: true });
       const graceDays = graceDaysFor(r.line, r.premium_mode, r.product_rules);
       const endsOn = addDays(r.due_date, graceDays);
-      const g = await moveAsRules(ctx, r, 'grace', `Not renewed by ${fmtDay(r.due_date)}; grace period of ${graceDays} days`);
+      const g = await moveAsRules(ctx, r, 'grace', `Not renewed by ${fmtDay(r.due_date)}. Grace period of ${graceDays} days`);
       await patchJourney(ctx, g, { grace: { startedAt: ctx.now.toISOString(), endsOn, graceDays } });
       await notifyParty(ctx, { partyId: g.party_id, template: TPL.graceStarted, renewalId: g.id, recordRef: g.renewal_no,
         vars: { ...commonVars(g), grace_ends: fmtDay(endsOn), grace_days: graceDays } });

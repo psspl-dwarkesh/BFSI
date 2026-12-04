@@ -144,7 +144,7 @@ export async function releasePayment(ctx: Ctx, paymentId: string) {
   const actor = requireRole(ctx.actor, 'finance_officer');
   const p = await ctx.db.one<{ created_by: string; status: string; batch_id: string | null }>('select created_by, status, batch_id from insure.payments where id = $1', [paymentId]);
   if (p.status !== 'awaiting_release') throw new DomainError('state', 'This payment is not waiting for release');
-  if (p.batch_id) throw new DomainError('state', 'This payment is in a batch; release the batch');
+  if (p.batch_id) throw new DomainError('state', 'This payment is in a batch. Release the batch');
   if (p.created_by === actor.id) throw new DomainError('four_eyes', 'You created this payment, so you cannot release it', 403);
   const batchNo = await nextNumber(ctx, 'batch_no_seq', 'BAT-');
   const b = await ctx.db.one<{ id: string }>(

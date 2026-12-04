@@ -10,7 +10,7 @@ export default function Forbidden() {
         icon="lock"
         headingLevel={2}
         title="This page is not part of your role"
-        body="Your access follows your role, line and region. If you need this for your work, ask your manager to request the role in the control console; the request is approved by someone else and recorded."
+        body="Your access follows your role, line and region. If you need this for your work, ask your manager to request the role in the control console. Someone else approves the request, and it is recorded."
         action={<Link href="/sign-in" className="ui-btn ui-btn--primary ui-btn--md">Back</Link>}
       />
     </main>

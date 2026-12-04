@@ -32,8 +32,7 @@ export default async function DischargePage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Discharge & billing" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Discharge & billing" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Cashless claims" value={String(data.cases.length)} icon="hospital" />
@@ -45,7 +44,7 @@ export default async function DischargePage() {
         <CardHeader title="Discharge requests" subtitle="Final-bill pre-authorisation with the 3-hour promise clock" icon="clock" />
         <CardBody>
           <DataTable caption="Discharge requests" captionHidden rowKey={(r) => r.requestNo} rows={data.requests} columns={reqColumns}
-            empty={<EmptyState title="No discharge requests open" body="Discharge pre-authorisation opens in the full demo. Adjudicated bills are shown below." icon="inbox" compact />} />
+            empty={<EmptyState title="No discharge requests open" body="Discharge requests you raise appear here with their 3-hour clock. Adjudicated bills are shown below." icon="inbox" compact />} />
         </CardBody>
       </Card>
 

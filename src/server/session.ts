@@ -32,7 +32,7 @@ export async function getActor(): Promise<UserActor | null> {
 }
 
 /** Signs the browser in as an insure user (after OTP verification or a demo persona switch). */
-export async function signInUser(userId: string, method: 'otp' | 'persona_switch'): Promise<void> {
+export async function signInUser(userId: string, method: 'otp' | 'password' | 'persona_switch'): Promise<void> {
   const user = await readDb().one<{ email: string }>('select email from insure.users where id = $1 and active', [userId]);
   const client = await createSessionClient(true);
   if (!client) throw new Error('Sign-in service is not configured');

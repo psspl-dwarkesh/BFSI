@@ -91,7 +91,6 @@ export default async function OpsPaymentsPage() {
           </CardBody>
         </Card>
       </div>
-      <p className="pg-sample">Synthetic demo data · payee names and references are invented for the demo.</p>
     </div>
   );
 }

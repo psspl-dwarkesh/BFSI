@@ -31,8 +31,7 @@ export default async function RepairsPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Repairs & delivery" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Repairs & delivery" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="In repair" value={String(inRepair)} icon="wrench" tone={inRepair ? 'info' : 'neutral'} />

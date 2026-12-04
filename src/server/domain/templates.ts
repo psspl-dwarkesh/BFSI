@@ -16,8 +16,8 @@ const staff = (subject: string, body: string): MessageTemplate => ({ category: '
 export const CORE_TEMPLATES: Record<string, MessageTemplate> = {
   // ------------------------------------------------------------------ claims (customer)
   'claim.registered': svc(
-    { subject: 'Claim {{claim_no}} registered', body: 'We have registered your claim {{claim_no}}. Your contact is {{contact}}. We need {{checklist_count}} document(s) from you; the app shows exactly which ones and why. You will get a message at every step.' },
-    { subject: 'क्लेम {{claim_no}} दर्ज हुआ', body: 'आपका क्लेम {{claim_no}} दर्ज हो गया है। आपके संपर्क {{contact}} हैं। हमें आपसे {{checklist_count}} दस्तावेज़ चाहिए; ऐप में कौन-से और क्यों, साफ़ लिखा है। हर कदम पर आपको संदेश मिलेगा।' }),
+    { subject: 'Claim {{claim_no}} registered', body: 'We have registered your claim {{claim_no}}. Your contact is {{contact}}. We need {{checklist_count}} document(s) from you. The app shows exactly which ones and why. You will get a message at every step.' },
+    { subject: 'क्लेम {{claim_no}} दर्ज हुआ', body: 'आपका क्लेम {{claim_no}} दर्ज हो गया है। आपके संपर्क {{contact}} हैं। हमें आपसे {{checklist_count}} दस्तावेज़ चाहिए। ऐप में कौन-से और क्यों, साफ़ लिखा है। हर कदम पर आपको संदेश मिलेगा।' }),
   'claim.status': svc(
     { subject: 'Update on claim {{claim_no}}', body: 'Your claim {{claim_no}} is now {{status}}. You can see every step in the app.' },
     { subject: 'क्लेम {{claim_no}} की जानकारी', body: 'आपका क्लेम {{claim_no}} अब इस चरण में है: {{status}}। हर कदम ऐप में देखें।' }),
@@ -58,8 +58,8 @@ export const CORE_TEMPLATES: Record<string, MessageTemplate> = {
     { subject: 'Claim {{claim_no}} paid: {{amount}}', body: 'We have paid {{amount}} on claim {{claim_no}} to {{account}} (bank reference {{bank_ref}}). Interest for delay, if any: {{interest}}. Total paid on this claim: {{total_paid}}.' },
     { subject: 'क्लेम {{claim_no}} का भुगतान: {{amount}}', body: 'क्लेम {{claim_no}} पर {{amount}} का भुगतान {{account}} को किया गया (बैंक संदर्भ {{bank_ref}})। देरी का ब्याज, यदि कोई हो: {{interest}}। इस क्लेम पर कुल भुगतान: {{total_paid}}।' }),
   'claim.payment_failed': txn(
-    { subject: 'Payment on claim {{claim_no}} did not go through', body: 'The bank returned our payment of {{amount}} on claim {{claim_no}} ({{reason}}). Please confirm your bank account in the app; we will pay again as soon as it is confirmed.' },
-    { subject: 'क्लेम {{claim_no}} का भुगतान नहीं हो सका', body: 'बैंक ने क्लेम {{claim_no}} पर {{amount}} का भुगतान लौटा दिया ({{reason}})। कृपया ऐप में अपना बैंक खाता पुष्टि करें; पुष्टि होते ही हम फिर भुगतान करेंगे।' }),
+    { subject: 'Payment on claim {{claim_no}} did not go through', body: 'The bank returned our payment of {{amount}} on claim {{claim_no}} ({{reason}}). Please confirm your bank account in the app. We will pay again as soon as it is confirmed.' },
+    { subject: 'क्लेम {{claim_no}} का भुगतान नहीं हो सका', body: 'बैंक ने क्लेम {{claim_no}} पर {{amount}} का भुगतान लौटा दिया ({{reason}})। कृपया ऐप में अपना बैंक खाता पुष्टि करें। पुष्टि होते ही हम फिर भुगतान करेंगे।' }),
   'claim.bank_details_needed': txn(
     { subject: 'Bank account needed for claim {{claim_no}}', body: '{{amount}} is ready to pay on claim {{claim_no}}. Please add a bank account in the app so we can send it.' },
     { subject: 'क्लेम {{claim_no}} के लिए बैंक खाता चाहिए', body: 'क्लेम {{claim_no}} पर {{amount}} भुगतान के लिए तैयार है। कृपया ऐप में बैंक खाता जोड़ें ताकि हम इसे भेज सकें।' }),
@@ -116,14 +116,14 @@ export const CORE_TEMPLATES: Record<string, MessageTemplate> = {
     { subject: 'Bank account changed', body: 'A bank account ending {{last4}} was added to your profile. For your safety, payments to it start after {{cooling_off}}. If you did not do this, call us right away.' },
     { subject: 'बैंक खाता बदला गया', body: '{{last4}} पर समाप्त होने वाला बैंक खाता आपकी प्रोफ़ाइल में जोड़ा गया। आपकी सुरक्षा के लिए इसमें भुगतान {{cooling_off}} के बाद शुरू होंगे। यदि यह आपने नहीं किया, तो तुरंत हमें कॉल करें।' }),
   'account.contact_changed': txn(
-    { subject: 'Contact details changed', body: 'Your {{what}} was changed. If you did not do this, call us right away; bank account changes are paused for 24 hours as a precaution.' },
-    { subject: 'संपर्क विवरण बदले गए', body: 'आपका {{what}} बदला गया। यदि यह आपने नहीं किया, तो तुरंत हमें कॉल करें; सावधानी के लिए बैंक खाते में बदलाव 24 घंटे रुके रहेंगे।' }),
+    { subject: 'Contact details changed', body: 'Your {{what}} was changed. If you did not do this, call us right away. Bank account changes are paused for 24 hours as a precaution.' },
+    { subject: 'संपर्क विवरण बदले गए', body: 'आपका {{what}} बदला गया। यदि यह आपने नहीं किया, तो तुरंत हमें कॉल करें। सावधानी के लिए बैंक खाते में बदलाव 24 घंटे रुके रहेंगे।' }),
 
   // ------------------------------------------------------------------ partners (in-app inbox, English)
   'partner.query': staff('Query on claim {{claim_no}}', 'The insurer needs: {{items}}. Reply on the claim in the partner portal.'),
   'partner.preauth_decided': staff('Pre-authorisation {{request_no}} decided', 'Pre-authorisation {{request_no}} on claim {{claim_no}} is authorised for {{amount}}. Patient share: {{share}}.'),
   'partner.preauth_not_approved': staff('Pre-authorisation {{request_no}} not approved', 'Pre-authorisation {{request_no}} on claim {{claim_no}} was not approved: {{reason}}. The patient may pay and claim reimbursement.'),
-  'partner.survey_offered': staff('Survey offered: claim {{claim_no}}', 'A survey on claim {{claim_no}} has been offered to you. Accept or decline within 24 hours; declare any conflict of interest.'),
+  'partner.survey_offered': staff('Survey offered: claim {{claim_no}}', 'A survey on claim {{claim_no}} has been offered to you. Accept or decline within 24 hours, and declare any conflict of interest.'),
   'partner.case_assigned': staff('Investigation {{case_no}} assigned', 'Field investigation {{case_no}} has been assigned to you. Findings are due by the deadline on the case.'),
   'partner.repair_authorised': staff('Repairs authorised: claim {{claim_no}}', 'Repairs on claim {{claim_no}} are authorised for {{amount}}. Update the repair stage as work progresses.'),
   'partner.estimate_under_review': staff('Estimate under review: claim {{claim_no}}', 'Your estimate on claim {{claim_no}} is with an assessor: {{reasons}}.'),

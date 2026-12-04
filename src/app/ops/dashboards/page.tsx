@@ -72,7 +72,6 @@ export default async function OpsDashboardsPage() {
             empty={<EmptyState title="No open tasks" compact icon="check-circle" />} columns={workloadCols} />
         </CardBody>
       </Card>
-      <p className="pg-sample">Synthetic demo data · counts are derived from the invented demo dataset.</p>
     </div>
   );
 }

@@ -82,7 +82,7 @@ export function AuditBrowser({ rows }: { rows: AuditRow[] }) {
           filename="audit-events"
           headers={['At', 'Actor', 'Action', 'Record type', 'Record', 'Reason', 'Prev hash', 'Hash']}
           rows={csvRows}
-          note="Synthetic demo data — personal identifiers and document text are excluded from the audit log."
+          note="Personal identifiers and document text are excluded from the audit log."
           disabled={filtered.length === 0}
         >
           Export CSV

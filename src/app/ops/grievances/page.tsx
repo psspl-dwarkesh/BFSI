@@ -58,7 +58,6 @@ export default async function OpsGrievancesPage() {
         <DataTable caption="Grievance queue" captionHidden rowKey={(g) => g.complaintNo} rows={rows}
           empty={<EmptyState title="No complaints" icon="gavel" compact />} columns={columns} />
       </CardBody></Card>
-      <p className="pg-sample">Synthetic demo data · complaints and customers are invented for the demo.</p>
     </div>
   );
 }

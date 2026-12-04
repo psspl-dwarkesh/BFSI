@@ -183,8 +183,8 @@ export function adjudicateHealthBill(input: HealthCalcInput): CalcOutput {
     const available = Math.max(0, input.availableSumInsuredPaise);
     const amount = running - available;
     adjustments.push(adjustment('SUM_INSURED_EXHAUSTED', amount, {
-      en: `Your cover left this year is ${en(available)}. We paid ${en(available)} of the approved ${en(running)}; ${en(amount)} is above your cover.`,
-      hi: `इस साल आपका बचा हुआ कवर ${hi(available)} है। स्वीकृत ${hi(running)} में से ${hi(available)} का भुगतान हुआ; ${hi(amount)} आपके कवर से ऊपर है।`,
+      en: `Your cover left this year is ${en(available)}. We paid ${en(available)} of the approved ${en(running)}. The remaining ${en(amount)} is above your cover.`,
+      hi: `इस साल आपका बचा हुआ कवर ${hi(available)} है। स्वीकृत ${hi(running)} में से ${hi(available)} का भुगतान हुआ। बाक़ी ${hi(amount)} आपके कवर से ऊपर है।`,
     }));
     running = available;
   }

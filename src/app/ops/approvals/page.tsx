@@ -54,7 +54,7 @@ export default async function OpsApprovalsPage() {
                     title={`Recommended change · ${r.claimNo}`}
                     maker={{ name: r.recommendedBy, roleLabel: r.recommendedByRole ?? undefined, at: r.recommendedAt }}
                     checker={null}
-                    requirement="A manager or the committee — not the recommender — must approve this."
+                    requirement="A manager or the committee must approve this, not the recommender."
                     rows={[
                       { field: 'Outcome', before: 'Under assessment', after: RECOMMENDATION_LABELS[r.kind] ?? titleCase(r.kind) },
                       { field: 'Payable', before: <Amount paise={currentPayable} />, after: <Amount paise={r.amountPaise} variant="payable" />, changed: currentPayable !== r.amountPaise },
@@ -74,7 +74,6 @@ export default async function OpsApprovalsPage() {
       ) : (
         <Card><CardBody><EmptyState title="Nothing awaiting approval" body="Recommendations above a subordinate's limit queue here for a second pair of eyes." icon="check-circle" compact /></CardBody></Card>
       )}
-      <p className="pg-sample">Synthetic demo data · every name, number and amount is invented.</p>
     </div>
   );
 }

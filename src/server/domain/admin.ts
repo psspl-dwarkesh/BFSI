@@ -180,7 +180,7 @@ export async function draftConfig(ctx: Ctx, input: { kind: ConfigKind; key: stri
 export async function editDraft(ctx: Ctx, id: string, body: unknown) {
   const c = await loadConfig(ctx, id);
   if (c.author !== ctx.actor.id) throw new ForbiddenError('Only the author edits a draft');
-  if (c.state !== 'draft') throw new DomainError('state', 'Only a draft can be edited; create a new version');
+  if (c.state !== 'draft') throw new DomainError('state', 'Only a draft can be edited. Create a new version');
   const problems = checkOuterBounds(c.kind, body);
   if (problems.length) throw new DomainError('bounds', problems.join('; '));
   await ctx.db.query('update insure.config_items set body = $2, test_report = null where id = $1', [id, JSON.stringify(body)]);
@@ -207,7 +207,7 @@ export async function testConfig(ctx: Ctx, id: string) {
     const sample = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => `[${k}]`);
     report = { ...report, preview: { en: sample(t.en.body), hi: sample(t.hi.body) }, summary: 'Rendered in English and Hindi with sample values.' };
   } else {
-    report = { ...report, summary: 'Structure validated; no replay available for this kind.' };
+    report = { ...report, summary: 'Structure validated. No replay is available for this kind.' };
   }
   const problems = checkOuterBounds(c.kind, c.body);
   if (problems.length) throw new DomainError('bounds', problems.join('; '));
@@ -220,7 +220,7 @@ export async function approveConfig(ctx: Ctx, id: string, note: string) {
   const c = await loadConfig(ctx, id);
   requireRole(ctx.actor, ...APPROVER_ROLES[c.kind]);
   if (c.state !== 'tested') throw new DomainError('state', 'Test the change before approval');
-  if (c.author === ctx.actor.id) throw new DomainError('four_eyes', 'You wrote this change; someone else must approve it', 403);
+  if (c.author === ctx.actor.id) throw new DomainError('four_eyes', 'You wrote this change. Someone else must approve it', 403);
   await ctx.db.query("update insure.config_items set state = 'approved', approver = $2, approved_at = $3 where id = $1", [id, ctx.actor.id, ctx.now.toISOString()]);
   audit(ctx, 'config.approved', 'config', `${c.kind}/${c.key}@${c.version}`, {}, note);
 }
@@ -369,7 +369,7 @@ export async function endCatastrophe(ctx: Ctx, code: string) {
 
 async function assertDemo(ctx: Ctx) {
   const row = await ctx.db.maybe<{ value: boolean }>("select value from insure.settings where key = 'demo_mode'");
-  if (row?.value !== true || process.env.DEMO_MODE === 'false') throw new ForbiddenError('Demo controls are switched off in this environment');
+  if (row?.value !== true || process.env.DEMO_MODE === 'false') throw new ForbiddenError('These controls are switched off in this environment');
 }
 
 /** Demo time travel: shifts insure.now() so clocks, ageing and the scheduler can be shown live. */

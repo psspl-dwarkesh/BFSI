@@ -184,6 +184,6 @@ export function followUpForTrigger(
     case 'grace_entered':
       return { ...base, response: 'Daily countdown showing what is at risk', steps: ['Send a daily countdown with what is lost on lapse (bonus, waiting-period credit, legal cover to drive)'], durationDays: context.graceDays };
     case 'lapsed':
-      return { ...base, response: 'Offer reinstatement or a new-policy journey; win-back sequence for up to 90 days', steps: ['Offer the reinstatement or new-policy journey', 'Run the win-back sequence for up to 90 days'], routeTo: 'reinstatement', durationDays: 90 };
+      return { ...base, response: 'Offer reinstatement or a new-policy journey, then a win-back sequence for up to 90 days', steps: ['Offer the reinstatement or new-policy journey', 'Run the win-back sequence for up to 90 days'], routeTo: 'reinstatement', durationDays: 90 };
   }
 }

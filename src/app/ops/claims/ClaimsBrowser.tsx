@@ -100,7 +100,6 @@ export function ClaimsBrowser({ rows, offsetMs }: { rows: ClaimRow[]; offsetMs: 
           filename="claims"
           headers={['Claim', 'Policyholder', 'Policy', 'Line', 'Type', 'Status', 'Claimed (INR)', 'Assigned']}
           rows={csvRows}
-          note="Synthetic demo data — every name, number and amount is invented."
           disabled={filtered.length === 0}
         >
           Export CSV

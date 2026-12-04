@@ -19,7 +19,7 @@ export async function command<T>(name: string, fn: (ctx: Ctx) => Promise<T>, opt
   } catch (error) {
     if (error instanceof DomainError) return { ok: false, error: error.message, code: error.code };
     console.error(`Command ${name} failed`, error);
-    return { ok: false, error: 'Something went wrong on our side. Nothing was saved — try again in a moment.', code: 'internal' };
+    return { ok: false, error: 'Something went wrong on our side. Nothing was saved. Try again in a moment.', code: 'internal' };
   }
 }
 

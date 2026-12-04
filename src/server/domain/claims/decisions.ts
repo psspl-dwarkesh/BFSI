@@ -39,7 +39,7 @@ export async function recordApproval(ctx: Ctx, claim: ClaimRow, input: {
   if (!isRule) {
     assertWithinAuthority(ctx.actor, input.amountPaise);
     assertNotConflicted(ctx.actor, claim.party_id);
-    if (!input.rationale || input.rationale.trim().length < 10) throw new DomainError('invalid', 'Record your rationale (at least a sentence) — reviewers must not rubber-stamp.');
+    if (!input.rationale || input.rationale.trim().length < 10) throw new DomainError('invalid', 'Record your rationale (at least a sentence). Reviewers must not rubber-stamp.');
   }
   const claimed = assessment?.total_claimed_paise ?? claim.claimed_paise ?? input.amountPaise;
   const reasons = assessment ? await ctx.db.query<{ line_no: number; description: string; deduction_paise: number; reason_code: string; clause: string }>(
@@ -92,7 +92,7 @@ export async function approveClaim(ctx: Ctx, claimId: string, input: { rationale
     `select count(*)::int as n from insure.assessment_lines where assessment_id = $1 and reason_code = any($2::text[])`,
     [assessment.id, ['NOT_MEDICALLY_NECESSARY', 'EXCESSIVE_VS_BENCHMARK', 'UNRELATED_TO_DIAGNOSIS', 'DAMAGE_NOT_RELATED_TO_LOSS', 'OLD_DAMAGE', 'NON_APPROVED_GARAGE_RATE']]) : null;
   if ((discretionary?.n ?? 0) > 0 && !hasRole(actor, 'review_committee')) {
-    throw new DomainError('reduction', 'This payable includes a discretionary deduction. Reductions are decided by the review committee — send it as a reduction recommendation.');
+    throw new DomainError('reduction', 'This payable includes a discretionary deduction. Reductions are decided by the review committee. Send it as a reduction recommendation.');
   }
   if (claim.processed_by && claim.processed_by === actor.id && hasRole(actor, 'claims_manager') && !hasRole(actor, 'claims_processor')) {
     throw new ForbiddenError('Four-eyes rule: a manager cannot approve a claim they processed');
@@ -146,9 +146,9 @@ export async function decideAboveLimit(ctx: Ctx, recommendationId: string, input
 /** Processor/assessor/MO recommends a rejection or a discretionary reduction with clause and evidence (§6.13). */
 export async function recommendAdverse(ctx: Ctx, claimId: string, input: { kind: 'reject' | 'reduce'; clause: string; reasonCode: string; rationale: string; evidence: string[]; amountPaise?: number; aiRecommendation?: unknown }) {
   const actor = requireRole(ctx.actor, 'claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager');
-  if (input.rationale.trim().length < 20) throw new DomainError('invalid', 'Explain the recommendation in at least a couple of sentences — the committee and the customer will read it.');
+  if (input.rationale.trim().length < 20) throw new DomainError('invalid', 'Explain the recommendation in at least a couple of sentences. The committee and the customer will read it.');
   if (!input.clause.trim()) throw new DomainError('invalid', 'Name the policy clause');
-  if (input.reasonCode === 'MISSING_DOCUMENTS') throw new DomainError('invalid', 'Missing documents can never be the reason for a rejection — raise a query instead.');
+  if (input.reasonCode === 'MISSING_DOCUMENTS') throw new DomainError('invalid', 'Missing documents can never be the reason for a rejection. Raise a query instead.');
   const claim = await loadClaim(ctx, claimId, { lock: true });
   assertNotConflicted(actor, claim.party_id);
   if (claim.status !== 'under_assessment') throw new DomainError('state', 'Only a claim under assessment can be recommended for an adverse outcome');

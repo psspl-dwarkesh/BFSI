@@ -15,7 +15,7 @@ export interface ComplianceFooterProps {
 
 /**
  * Customer-page compliance footer (§21.3): anti-phishing strip, grievance ladder GRO → Bima Bharosa → Insurance
- * Ombudsman, IRDAI registration (sample) and the fictional-insurer notice.
+ * Ombudsman, and the legal links.
  */
 export function ComplianceFooter({
   locale = 'en',
@@ -55,8 +55,7 @@ export function ComplianceFooter({
           </ol>
         </section>
         <div className="ui-compliance__legal">
-          <p className="ui-compliance__reg">{f.irdai}</p>
-          <p>{f.fictional}</p>
+          <p className="ui-compliance__reg">© {new Date().getFullYear()} Abhaya Insurance</p>
           <ul className="ui-compliance__links">
             <li><Link href={privacyHref}>{f.privacy}</Link></li>
             <li><Link href={termsHref}>{f.terms}</Link></li>

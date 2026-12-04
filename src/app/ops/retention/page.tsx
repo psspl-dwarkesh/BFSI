@@ -76,7 +76,6 @@ export default async function OpsRetentionPage() {
           ) : <EmptyState title="No active signals" compact icon="trend-up" />}
         </CardBody>
       </Card>
-      <p className="pg-sample">Synthetic demo data · customers, signals and playbooks are invented for the demo.</p>
     </div>
   );
 }

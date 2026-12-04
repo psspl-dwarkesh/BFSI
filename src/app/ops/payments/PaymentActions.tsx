@@ -39,7 +39,7 @@ export function PaymentRowActions({ paymentNo, status }: { paymentNo: string; st
           <form action={fail} className="pg-stack pg-stack--tight">
             <input type="hidden" name="paymentNo" value={paymentNo} />
             {failError ? <Alert tone="critical" role="alert" compact>{failError}</Alert> : null}
-            <Input name="reason" label="Mark failed — reason" minLength={5} maxLength={200} placeholder="e.g. account closed" />
+            <Input name="reason" label="Reason for marking failed" minLength={5} maxLength={200} placeholder="e.g. account closed" />
             <div className="pg-actions"><SubmitButton variant="secondary" pendingLabel="Saving…">Mark failed</SubmitButton></div>
           </form>
         </div>

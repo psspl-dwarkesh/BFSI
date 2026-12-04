@@ -391,7 +391,7 @@ export const DECLINE_REASON_CODES: Record<string, ReasonDef> = {
   non_disclosure: { lines: ['health', 'motor'], label: 'Material non-disclosure at proposal or renewal' },
   vehicle_not_roadworthy: { lines: ['motor'], label: 'Vehicle failed inspection' },
   registration_invalid: { lines: ['motor'], label: 'Registration cancelled or invalid' },
-  product_withdrawn: { lines: ['health', 'motor'], label: 'Product withdrawn; migration to a similar product offered' },
+  product_withdrawn: { lines: ['health', 'motor'], label: 'Product withdrawn. Migration to a similar product offered' },
   other: { lines: ['health', 'motor'], label: 'Other permitted reason (explain in the note)' },
 };
 
@@ -499,7 +499,7 @@ export const NBA_SCRIPTS: Record<NbaAction, Bilingual> = {
   auto_renew_invite: { en: 'Explain auto-renew: a clear maximum, a notice 24 hours before each debit, pause or cancel any time in the app.', hi: 'ऑटो-रिन्यू समझाएँ: तय अधिकतम राशि, हर कटौती से 24 घंटे पहले सूचना, ऐप में कभी भी रोकें या रद्द करें।' },
   instalment_plan: { en: 'Walk through the premium explainer, then the instalment option and its charge.', hi: 'प्रीमियम बदलाव की व्याख्या बताएँ, फिर किस्त का विकल्प और उसका शुल्क।' },
   cover_adjustment: { en: 'Show what changed in the premium and the deductible or add-on choices that lower it.', hi: 'प्रीमियम में क्या बदला, और डिडक्टिबल या ऐड-ऑन के वे विकल्प दिखाएँ जिनसे कीमत घटती है।' },
-  loyalty_benefit: { en: 'Thank them for their years with us; mention only the offer the system allows, nothing more.', hi: 'हमारे साथ के वर्षों के लिए धन्यवाद दें; केवल वही ऑफ़र बताएँ जिसकी सिस्टम अनुमति देता है।' },
+  loyalty_benefit: { en: 'Thank them for their years with us. Mention only the offer the system allows, nothing more.', hi: 'हमारे साथ के वर्षों के लिए धन्यवाद दें। केवल वही ऑफ़र बताएँ जिसकी सिस्टम अनुमति देता है।' },
   agent_call: { en: 'Relationship call: ask about changes in the family or vehicle, then offer the pre-filled renewal link.', hi: 'संबंध कॉल: परिवार या वाहन में बदलाव के बारे में पूछें, फिर पहले से भरा रिन्यूअल लिंक भेजें।' },
   retention_call: { en: 'Listen first. Explain the last claim decision and the appeal route before discussing renewal.', hi: 'पहले सुनें। रिन्यूअल की बात से पहले पिछले क्लेम का निर्णय और अपील का रास्ता समझाएँ।' },
   service_recovery_first: { en: 'Do not ask for payment. Give a clear timeline for the open issue and who owns it.', hi: 'भुगतान न माँगें। खुले मामले की स्पष्ट समय-सीमा और ज़िम्मेदार व्यक्ति बताएँ।' },

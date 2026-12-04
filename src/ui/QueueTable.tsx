@@ -102,7 +102,7 @@ export function QueueRow({ href, title, subtitle, tone, slaLabel, children, sele
           {title}
         </Link>
         {subtitle ? <span className="ui-queue__subtitle">{subtitle}</span> : null}
-        {sla ? <span className="visually-hidden">{` — ${sla}`}</span> : null}
+        {sla ? <span className="visually-hidden">{`, ${sla}`}</span> : null}
       </th>
       {children}
     </tr>

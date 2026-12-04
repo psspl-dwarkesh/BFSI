@@ -65,7 +65,7 @@ export function OpenActions({ claimNo }: { claimNo: string }) {
           <Textarea name="findings" label="Findings" required minLength={20} maxLength={4000} rows={4} placeholder="What you inspected and concluded (at least 20 characters)." />
           <details className="pg-stack pg-stack--tight">
             <summary>Confirm and file the report</summary>
-            <p className="pg-small pg-muted">Filing the report records your assessed amount; the insurer then has 7 days to decide the claim.</p>
+            <p className="pg-small pg-muted">Filing the report records your assessed amount. The insurer then has 7 days to decide the claim.</p>
             <div className="pg-actions"><Button type="submit" variant="primary" disabled={reporting}>{reporting ? 'Filing…' : 'File report'}</Button></div>
           </details>
         </form>

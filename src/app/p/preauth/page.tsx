@@ -67,8 +67,7 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="pg">
-      <PageHeader title="Pre-authorisation desk" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · every patient, amount and clock here is invented for the demo.</span>} />
+      <PageHeader title="Pre-authorisation desk" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Awaiting decision" value={String(awaiting)} tone={awaiting ? 'warning' : 'neutral'} icon="clock" hint="Initial requests inside the 1-hour promise" />
@@ -80,23 +79,23 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
         items={TABS.map((t) => ({ id: t.id, href: `/p/preauth?tab=${t.id}`, label: t.label, count: data[t.id].length }))} />
 
       <Card><CardBody>
-        <DataTable caption={`${TABS.find((t) => t.id === current)!.label} — pre-authorisation`} captionHidden
+        <DataTable caption={`Pre-authorisation: ${TABS.find((t) => t.id === current)!.label}`} captionHidden
           rowKey={(r) => r.requestNo} rows={rows} columns={columns}
           empty={current === 'initial'
             ? <EmptyState title="No pre-authorisation requests" body="Cashless requests from your desk will appear here with their 1-hour clock." icon="heart-pulse" compact />
-            : <EmptyState title={`No ${current} requests`} body="This desk opens in the full demo." icon="inbox" compact />} />
+            : <EmptyState title={`No ${current} requests`} body="Requests from your desk will appear here." icon="inbox" compact />} />
       </CardBody></Card>
 
       <div className="pg-grid pg-grid--wide">
         {openQueries.length ? (
           <Card>
-            <CardHeader title="Answer a query" subtitle="A medical officer asked for more on these requests — reply to restart the clock." icon="message" level={3} />
+            <CardHeader title="Answer a query" subtitle="A medical officer asked for more on these requests. Reply to restart the clock." icon="message" level={3} />
             <CardBody><AnswerQueryForm queries={openQueries} /></CardBody>
           </Card>
         ) : null}
         {approvedAdmissions.length ? (
           <Card>
-            <CardHeader title="Request an enhancement" subtitle="Treatment changed on an approved admission — ask for extra authorisation." icon="plus" level={3} />
+            <CardHeader title="Request an enhancement" subtitle="If treatment changed on an approved admission, ask for extra authorisation." icon="plus" level={3} />
             <CardBody><EnhancementForm admissions={approvedAdmissions} /></CardBody>
           </Card>
         ) : null}

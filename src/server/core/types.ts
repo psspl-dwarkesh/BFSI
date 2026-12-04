@@ -88,7 +88,7 @@ export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
   rejected: 'Rejected',
   under_appeal: 'Under appeal',
   closed: 'Closed',
-  closed_awaiting_documents: 'Closed — awaiting documents',
+  closed_awaiting_documents: 'Closed, awaiting documents',
   withdrawn: 'Withdrawn',
   reopened: 'Reopened',
 };

@@ -10,6 +10,7 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { connectDatabase } from './database.mjs';
 import { ensureDemoMobiles, ensureLiveConfig } from './config-catalogue.ts';
+import { ROLE_PASSWORD } from '../src/server/auth/sign-in-password.ts';
 
 // ------------------------------------------------------------------ helpers
 
@@ -118,6 +119,11 @@ async function main() {
     // checklists, authority matrix and message templates the services read as live config; mobiles for OTP sign-in
     await ensureLiveConfig(client, now);
     await ensureDemoMobiles(client);
+    // every role account signs in with its email (or mobile) and the shared role password
+    await client.query(
+      `insert into insure.user_passwords(user_id, hash)
+       select id, extensions.crypt($1, extensions.gen_salt('bf')) from insure.users where persona is not null
+       on conflict (user_id) do update set hash = excluded.hash, updated_at = now()`, [ROLE_PASSWORD]);
     await seedPolicies();
     await seedCatastrophe();
     await seedClaims();
@@ -210,7 +216,7 @@ async function seedSettingsAndConfig() {
   };
   const addons = { health: ['opd', 'maternity', 'critical_illness', 'room_rent_waiver'], motor: ['zero_dep', 'engine_protect', 'roadside', 'consumables'] };
 
-  await liveConfig('threshold', 'claims', claimThresholds, U.thresholdAdmin, 'Initial claims thresholds for the demo');
+  await liveConfig('threshold', 'claims', claimThresholds, U.thresholdAdmin, 'Initial claims thresholds');
   await liveConfig('sla', 'regulatory', sla, U.thresholdAdmin, 'Regulatory promise clocks');
   await liveConfig('threshold', 'renewals', renewalThresholds, U.thresholdAdmin, 'Renewal thresholds');
   await liveConfig('offer', 'renewal_offers', offers, U.rulesAdmin, 'Retention offer catalogue');
@@ -248,13 +254,13 @@ async function seedProducts() {
 
 async function seedPartners() {
   const common = { empanelment_status: 'active', agreement_accepted_at: dayAgo(400), created_at: dayAgo(400), updated_at: dayAgo(10) };
-  await ins('partners', { id: P.hospA, partner_no: 'HOSP-9001', type: 'hospital', name: 'Sunrise Multispecialty Hospital (sample)', city: 'Pune', region: 'west', address: '12 MG Road, Pune', lat: 18.5204, lng: 73.8567, phone_masked: '+91 98••• ••210', cashless_status: 'live', category: 'A', risk_score: 18, scorecard: { tat_hours: 2.4, dispute_rate: 0.03 }, ...common });
-  await ins('partners', { id: P.hospB, partner_no: 'HOSP-9002', type: 'hospital', name: 'CityCare Hospital (sample)', city: 'Mumbai', region: 'west', address: '5 Hill Road, Bandra', lat: 19.0544, lng: 72.8402, phone_masked: '+91 98••• ••455', cashless_status: 'suspended', category: 'B', risk_score: 62, scorecard: { tat_hours: 5.1, dispute_rate: 0.11 }, ...common });
-  await ins('partners', { id: P.garA, partner_no: 'GAR-7001', type: 'garage', name: 'AutoFix Garage (sample)', city: 'Pune', region: 'west', address: '88 Nagar Road', lat: 18.55, lng: 73.9, phone_masked: '+91 99••• ••771', cashless_status: 'live', category: 'preferred', risk_score: 22, ...common });
-  await ins('partners', { id: P.garB, partner_no: 'GAR-7002', type: 'garage', name: 'SpeedWorks Motors (sample)', city: 'Mumbai', region: 'west', address: '14 Link Road', lat: 19.1, lng: 72.83, phone_masked: '+91 99••• ••902', cashless_status: 'live', category: 'standard', risk_score: 30, ...common });
-  await ins('partners', { id: P.surv, partner_no: 'SURV-5001', type: 'surveyor', name: 'R. Deshpande Surveyors (sample)', city: 'Pune', region: 'west', phone_masked: '+91 98••• ••330', cashless_status: 'not_applicable', risk_score: 15, ...common });
-  await ins('partners', { id: P.invest, partner_no: 'INV-4001', type: 'investigator', name: 'SecureCheck Investigations (sample)', city: 'Mumbai', region: 'west', phone_masked: '+91 98••• ••640', cashless_status: 'not_applicable', risk_score: 12, ...common });
-  await ins('partners', { id: P.agency, partner_no: 'AGY-3001', type: 'agency', name: 'Kumar Insurance Advisors (sample)', city: 'Pune', region: 'west', phone_masked: '+91 90••• ••120', cashless_status: 'not_applicable', risk_score: 10, ...common });
+  await ins('partners', { id: P.hospA, partner_no: 'HOSP-9001', type: 'hospital', name: 'Sunrise Multispecialty Hospital', city: 'Pune', region: 'west', address: '12 MG Road, Pune', lat: 18.5204, lng: 73.8567, phone_masked: '+91 98••• ••210', cashless_status: 'live', category: 'A', risk_score: 18, scorecard: { tat_hours: 2.4, dispute_rate: 0.03 }, ...common });
+  await ins('partners', { id: P.hospB, partner_no: 'HOSP-9002', type: 'hospital', name: 'CityCare Hospital', city: 'Mumbai', region: 'west', address: '5 Hill Road, Bandra', lat: 19.0544, lng: 72.8402, phone_masked: '+91 98••• ••455', cashless_status: 'suspended', category: 'B', risk_score: 62, scorecard: { tat_hours: 5.1, dispute_rate: 0.11 }, ...common });
+  await ins('partners', { id: P.garA, partner_no: 'GAR-7001', type: 'garage', name: 'AutoFix Garage', city: 'Pune', region: 'west', address: '88 Nagar Road', lat: 18.55, lng: 73.9, phone_masked: '+91 99••• ••771', cashless_status: 'live', category: 'preferred', risk_score: 22, ...common });
+  await ins('partners', { id: P.garB, partner_no: 'GAR-7002', type: 'garage', name: 'SpeedWorks Motors', city: 'Mumbai', region: 'west', address: '14 Link Road', lat: 19.1, lng: 72.83, phone_masked: '+91 99••• ••902', cashless_status: 'live', category: 'standard', risk_score: 30, ...common });
+  await ins('partners', { id: P.surv, partner_no: 'SURV-5001', type: 'surveyor', name: 'R. Deshpande Surveyors', city: 'Pune', region: 'west', phone_masked: '+91 98••• ••330', cashless_status: 'not_applicable', risk_score: 15, ...common });
+  await ins('partners', { id: P.invest, partner_no: 'INV-4001', type: 'investigator', name: 'SecureCheck Investigations', city: 'Mumbai', region: 'west', phone_masked: '+91 98••• ••640', cashless_status: 'not_applicable', risk_score: 12, ...common });
+  await ins('partners', { id: P.agency, partner_no: 'AGY-3001', type: 'agency', name: 'Kumar Insurance Advisors', city: 'Pune', region: 'west', phone_masked: '+91 90••• ••120', cashless_status: 'not_applicable', risk_score: 10, ...common });
 
   await ins('partner_rate_cards', { partner_id: P.hospA, version: 1, effective_from: dateOff(-400), rates: { room_general: rupees(4000), room_icu: rupees(12000), knee_replacement: lakh(2.2) }, state: 'live', prepared_by: U.networkAdmin, approved_by: U.manager });
   await ins('announcements', { audience: 'hospital', title: 'Updated discharge SLA', body: 'Final bills must be uploaded within 3 hours of discharge request.', published_at: dayAgo(5) });
@@ -267,15 +273,15 @@ type UserSpec = { id: string; email: string; name: string; kind: 'customer' | 'p
 async function seedPeople() {
   // ---- customers (parties + policyholder users)
   const customers: Array<{ id: string; uid: string; no: string; name: string; mobile: string; email: string; dob: string; city: string; lang: 'en' | 'hi'; persona: string }> = [
-    { id: C.aarav, uid: CU.aarav, no: 'CUST-10001', name: 'Aarav Sharma', mobile: '9876543210', email: 'aarav.demo@abhaya-demo.example', dob: '1988-04-12', city: 'Pune', lang: 'en', persona: 'cust-clean' },
-    { id: C.priya, uid: CU.priya, no: 'CUST-10002', name: 'Priya Patel', mobile: '9876543211', email: 'priya.demo@abhaya-demo.example', dob: '1991-09-03', city: 'Mumbai', lang: 'en', persona: 'cust-midclaim' },
-    { id: C.rahul, uid: CU.rahul, no: 'CUST-10003', name: 'Rahul Verma', mobile: '9876543212', email: 'rahul.demo@abhaya-demo.example', dob: '1983-01-22', city: 'Pune', lang: 'hi', persona: 'cust-appeal' },
-    { id: C.lakshmi, uid: CU.lakshmi, no: 'CUST-10004', name: 'Lakshmi Iyer', mobile: '9876543213', email: 'lakshmi.demo@abhaya-demo.example', dob: '1952-06-18', city: 'Chennai', lang: 'en', persona: 'cust-senior' },
-    { id: C.vikram, uid: CU.vikram, no: 'CUST-10005', name: 'Vikram Singh', mobile: '9876543214', email: 'vikram.demo@abhaya-demo.example', dob: '1990-11-30', city: 'Delhi', lang: 'hi', persona: 'cust-lapsed' },
-    { id: C.meena, uid: CU.meena, no: 'CUST-10006', name: 'Meena Nair', mobile: '9876543215', email: 'meena.demo@abhaya-demo.example', dob: '1994-02-14', city: 'Bengaluru', lang: 'en', persona: 'cust-group' },
+    { id: C.aarav, uid: CU.aarav, no: 'CUST-10001', name: 'Aarav Sharma', mobile: '9876543210', email: 'aarav@abhaya.example', dob: '1988-04-12', city: 'Pune', lang: 'en', persona: 'cust-clean' },
+    { id: C.priya, uid: CU.priya, no: 'CUST-10002', name: 'Priya Patel', mobile: '9876543211', email: 'priya@abhaya.example', dob: '1991-09-03', city: 'Mumbai', lang: 'en', persona: 'cust-midclaim' },
+    { id: C.rahul, uid: CU.rahul, no: 'CUST-10003', name: 'Rahul Verma', mobile: '9876543212', email: 'rahul@abhaya.example', dob: '1983-01-22', city: 'Pune', lang: 'hi', persona: 'cust-appeal' },
+    { id: C.lakshmi, uid: CU.lakshmi, no: 'CUST-10004', name: 'Lakshmi Iyer', mobile: '9876543213', email: 'lakshmi@abhaya.example', dob: '1952-06-18', city: 'Chennai', lang: 'en', persona: 'cust-senior' },
+    { id: C.vikram, uid: CU.vikram, no: 'CUST-10005', name: 'Vikram Singh', mobile: '9876543214', email: 'vikram@abhaya.example', dob: '1990-11-30', city: 'Delhi', lang: 'hi', persona: 'cust-lapsed' },
+    { id: C.meena, uid: CU.meena, no: 'CUST-10006', name: 'Meena Nair', mobile: '9876543215', email: 'meena@abhaya.example', dob: '1994-02-14', city: 'Bengaluru', lang: 'en', persona: 'cust-group' },
   ];
   for (const c of customers) {
-    await ins('parties', { id: c.id, party_no: c.no, type: 'person', name: `${c.name} (sample)`, dob: c.dob, gender: null, mobile: c.mobile, email: c.email, address: `${c.city} (sample address)`, city: c.city, region: 'west', language: c.lang, kyc_status: 'verified', kyc_verified_at: dayAgo(300), preferred_channel: 'whatsapp' });
+    await ins('parties', { id: c.id, party_no: c.no, type: 'person', name: c.name, dob: c.dob, gender: null, mobile: c.mobile, email: c.email, address: `${c.city}`, city: c.city, region: 'west', language: c.lang, kyc_status: 'verified', kyc_verified_at: dayAgo(300), preferred_channel: 'whatsapp' });
     await userRow({ id: c.uid, email: c.email, name: c.name, kind: 'customer', title: 'Policyholder', persona: c.persona, roles: ['policyholder'], partyId: c.id });
     await ins('login_events', { user_id: c.uid, device: 'Android app', method: 'otp', at: dayAgo(1) });
     await ins('consents', { party_id: c.id, purpose: 'claims_service', action: 'grant', source: 'onboarding', actor: c.uid, at: dayAgo(300) });
@@ -287,37 +293,37 @@ async function seedPeople() {
 
   // ---- partner & staff & admin users
   const staff: UserSpec[] = [
-    { id: U.agent, email: 'agent.demo@abhaya-demo.example', name: 'Suresh Kumar', kind: 'partner', title: 'Agent / POSP', persona: 'partner-agent', roles: ['agent'], partnerId: P.agency, regions: ['west'] },
-    { id: U.hospDesk, email: 'hospital.demo@abhaya-demo.example', name: 'Anita Rao', kind: 'partner', title: 'Hospital insurance desk', persona: 'partner-hospital', roles: ['hospital_desk'], partnerId: P.hospA },
-    { id: U.garage, email: 'garage.demo@abhaya-demo.example', name: 'Imran Shaikh', kind: 'partner', title: 'Garage service advisor', persona: 'partner-garage', roles: ['garage'], partnerId: P.garA },
-    { id: U.surveyor, email: 'surveyor.demo@abhaya-demo.example', name: 'Ramesh Deshpande', kind: 'partner', title: 'Motor surveyor', persona: 'partner-surveyor', roles: ['surveyor'], partnerId: P.surv, lines: ['motor'] },
-    { id: U.investigator, email: 'investigator.demo@abhaya-demo.example', name: 'Farah Khan', kind: 'partner', title: 'SIU field investigator', persona: 'partner-investigator', roles: ['investigator'], partnerId: P.invest },
+    { id: U.agent, email: 'agent@abhaya.example', name: 'Suresh Kumar', kind: 'partner', title: 'Agent / POSP', persona: 'partner-agent', roles: ['agent'], partnerId: P.agency, regions: ['west'] },
+    { id: U.hospDesk, email: 'hospital@abhaya.example', name: 'Anita Rao', kind: 'partner', title: 'Hospital insurance desk', persona: 'partner-hospital', roles: ['hospital_desk'], partnerId: P.hospA },
+    { id: U.garage, email: 'garage@abhaya.example', name: 'Imran Shaikh', kind: 'partner', title: 'Garage service advisor', persona: 'partner-garage', roles: ['garage'], partnerId: P.garA },
+    { id: U.surveyor, email: 'surveyor@abhaya.example', name: 'Ramesh Deshpande', kind: 'partner', title: 'Motor surveyor', persona: 'partner-surveyor', roles: ['surveyor'], partnerId: P.surv, lines: ['motor'] },
+    { id: U.investigator, email: 'investigator@abhaya.example', name: 'Farah Khan', kind: 'partner', title: 'SIU field investigator', persona: 'partner-investigator', roles: ['investigator'], partnerId: P.invest },
 
-    { id: U.contact, email: 'contact.demo@abhaya-demo.example', name: 'Neha Joshi', kind: 'staff', title: 'Contact centre', persona: 'ops-contact', roles: ['contact_centre'] },
-    { id: U.processor, email: 'processor.demo@abhaya-demo.example', name: 'Sanjay Gupta', kind: 'staff', title: 'Claims processor', persona: 'ops-processor', roles: ['claims_processor'], authority: rupees(50000) },
-    { id: U.senior, email: 'senior.demo@abhaya-demo.example', name: 'Deepa Menon', kind: 'staff', title: 'Senior processor', persona: 'ops-senior', roles: ['senior_processor'], authority: lakh(2) },
-    { id: U.manager, email: 'manager.demo@abhaya-demo.example', name: 'Arjun Reddy', kind: 'staff', title: 'Claims manager', persona: 'ops-manager', roles: ['claims_manager'], authority: lakh(10) },
-    { id: U.medical, email: 'medical.demo@abhaya-demo.example', name: 'Dr. Kavita Shah', kind: 'staff', title: 'Medical officer', persona: 'ops-medical', roles: ['medical_officer'], lines: ['health'], authority: lakh(3) },
-    { id: U.motor, email: 'assessor.demo@abhaya-demo.example', name: 'Rohit Malhotra', kind: 'staff', title: 'Motor assessor', persona: 'ops-motor', roles: ['motor_assessor'], lines: ['motor'], authority: lakh(2) },
-    { id: U.fraud, email: 'fraud.demo@abhaya-demo.example', name: 'Vivek Nair', kind: 'staff', title: 'Fraud investigator', persona: 'ops-fraud', roles: ['fraud_investigator'] },
-    { id: U.finance, email: 'finance.demo@abhaya-demo.example', name: 'Pooja Agarwal', kind: 'staff', title: 'Finance officer', persona: 'ops-finance', roles: ['finance_officer'], authority: lakh(25) },
-    { id: U.renewal, email: 'renewal.demo@abhaya-demo.example', name: 'Kiran Rao', kind: 'staff', title: 'Renewal operations', persona: 'ops-renewal', roles: ['renewal_ops'] },
-    { id: U.retention, email: 'retention.demo@abhaya-demo.example', name: 'Sneha Pillai', kind: 'staff', title: 'Retention specialist', persona: 'ops-retention', roles: ['retention_specialist'] },
-    { id: U.underwriter, email: 'underwriter.demo@abhaya-demo.example', name: 'Manish Jain', kind: 'staff', title: 'Underwriter', persona: 'ops-underwriter', roles: ['underwriter'] },
-    { id: U.grievance, email: 'grievance.demo@abhaya-demo.example', name: 'Ritu Saxena', kind: 'staff', title: 'Grievance officer', persona: 'ops-grievance', roles: ['grievance_officer'], authority: lakh(1) },
-    { id: U.comm1, email: 'committee1.demo@abhaya-demo.example', name: 'Dr. S. Krishnan', kind: 'staff', title: 'Review committee', persona: 'ops-committee1', roles: ['review_committee'], authority: lakh(50) },
-    { id: U.comm2, email: 'committee2.demo@abhaya-demo.example', name: 'A. Banerjee', kind: 'staff', title: 'Review committee', persona: 'ops-committee2', roles: ['review_committee'], authority: lakh(50) },
-    { id: U.comm3, email: 'committee3.demo@abhaya-demo.example', name: 'M. Fernandes', kind: 'staff', title: 'Review committee', persona: 'ops-committee3', roles: ['review_committee'], authority: lakh(50) },
+    { id: U.contact, email: 'contact@abhaya.example', name: 'Neha Joshi', kind: 'staff', title: 'Contact centre', persona: 'ops-contact', roles: ['contact_centre'] },
+    { id: U.processor, email: 'processor@abhaya.example', name: 'Sanjay Gupta', kind: 'staff', title: 'Claims processor', persona: 'ops-processor', roles: ['claims_processor'], authority: rupees(50000) },
+    { id: U.senior, email: 'senior@abhaya.example', name: 'Deepa Menon', kind: 'staff', title: 'Senior processor', persona: 'ops-senior', roles: ['senior_processor'], authority: lakh(2) },
+    { id: U.manager, email: 'manager@abhaya.example', name: 'Arjun Reddy', kind: 'staff', title: 'Claims manager', persona: 'ops-manager', roles: ['claims_manager'], authority: lakh(10) },
+    { id: U.medical, email: 'medical@abhaya.example', name: 'Dr. Kavita Shah', kind: 'staff', title: 'Medical officer', persona: 'ops-medical', roles: ['medical_officer'], lines: ['health'], authority: lakh(3) },
+    { id: U.motor, email: 'assessor@abhaya.example', name: 'Rohit Malhotra', kind: 'staff', title: 'Motor assessor', persona: 'ops-motor', roles: ['motor_assessor'], lines: ['motor'], authority: lakh(2) },
+    { id: U.fraud, email: 'fraud@abhaya.example', name: 'Vivek Nair', kind: 'staff', title: 'Fraud investigator', persona: 'ops-fraud', roles: ['fraud_investigator'] },
+    { id: U.finance, email: 'finance@abhaya.example', name: 'Pooja Agarwal', kind: 'staff', title: 'Finance officer', persona: 'ops-finance', roles: ['finance_officer'], authority: lakh(25) },
+    { id: U.renewal, email: 'renewal@abhaya.example', name: 'Kiran Rao', kind: 'staff', title: 'Renewal operations', persona: 'ops-renewal', roles: ['renewal_ops'] },
+    { id: U.retention, email: 'retention@abhaya.example', name: 'Sneha Pillai', kind: 'staff', title: 'Retention specialist', persona: 'ops-retention', roles: ['retention_specialist'] },
+    { id: U.underwriter, email: 'underwriter@abhaya.example', name: 'Manish Jain', kind: 'staff', title: 'Underwriter', persona: 'ops-underwriter', roles: ['underwriter'] },
+    { id: U.grievance, email: 'grievance@abhaya.example', name: 'Ritu Saxena', kind: 'staff', title: 'Grievance officer', persona: 'ops-grievance', roles: ['grievance_officer'], authority: lakh(1) },
+    { id: U.comm1, email: 'committee1@abhaya.example', name: 'Dr. S. Krishnan', kind: 'staff', title: 'Review committee', persona: 'ops-committee1', roles: ['review_committee'], authority: lakh(50) },
+    { id: U.comm2, email: 'committee2@abhaya.example', name: 'A. Banerjee', kind: 'staff', title: 'Review committee', persona: 'ops-committee2', roles: ['review_committee'], authority: lakh(50) },
+    { id: U.comm3, email: 'committee3@abhaya.example', name: 'M. Fernandes', kind: 'staff', title: 'Review committee', persona: 'ops-committee3', roles: ['review_committee'], authority: lakh(50) },
 
-    { id: U.userAdmin, email: 'useradmin.demo@abhaya-demo.example', name: 'Admin: Users', kind: 'admin', title: 'User & role admin', persona: 'admin-user', roles: ['user_admin'] },
-    { id: U.securityAdmin, email: 'security.demo@abhaya-demo.example', name: 'Admin: Security', kind: 'admin', title: 'Security admin', persona: 'admin-security', roles: ['security_admin'] },
-    { id: U.rulesAdmin, email: 'rules.demo@abhaya-demo.example', name: 'Admin: Rules', kind: 'admin', title: 'Rules configurator', persona: 'admin-rules', roles: ['rules_configurator'] },
-    { id: U.thresholdAdmin, email: 'thresholds.demo@abhaya-demo.example', name: 'Admin: Thresholds', kind: 'admin', title: 'Threshold owner', persona: 'admin-threshold', roles: ['threshold_owner'] },
-    { id: U.templateAdmin, email: 'templates.demo@abhaya-demo.example', name: 'Admin: Templates', kind: 'admin', title: 'Template admin', persona: 'admin-template', roles: ['template_admin'] },
-    { id: U.networkAdmin, email: 'network.demo@abhaya-demo.example', name: 'Admin: Network', kind: 'admin', title: 'Network admin', persona: 'admin-network', roles: ['network_admin'] },
-    { id: U.modelOwner, email: 'models.demo@abhaya-demo.example', name: 'Admin: Models', kind: 'admin', title: 'Model owner', persona: 'admin-model', roles: ['model_owner'] },
-    { id: U.integrationAdmin, email: 'integration.demo@abhaya-demo.example', name: 'Admin: Integrations', kind: 'admin', title: 'Integration admin', persona: 'admin-integration', roles: ['integration_admin'] },
-    { id: U.auditor, email: 'auditor.demo@abhaya-demo.example', name: 'Compliance Auditor', kind: 'admin', title: 'Compliance auditor', persona: 'admin-audit', roles: ['compliance_auditor'] },
+    { id: U.userAdmin, email: 'useradmin@abhaya.example', name: 'Admin: Users', kind: 'admin', title: 'User & role admin', persona: 'admin-user', roles: ['user_admin'] },
+    { id: U.securityAdmin, email: 'security@abhaya.example', name: 'Admin: Security', kind: 'admin', title: 'Security admin', persona: 'admin-security', roles: ['security_admin'] },
+    { id: U.rulesAdmin, email: 'rules@abhaya.example', name: 'Admin: Rules', kind: 'admin', title: 'Rules configurator', persona: 'admin-rules', roles: ['rules_configurator'] },
+    { id: U.thresholdAdmin, email: 'thresholds@abhaya.example', name: 'Admin: Thresholds', kind: 'admin', title: 'Threshold owner', persona: 'admin-threshold', roles: ['threshold_owner'] },
+    { id: U.templateAdmin, email: 'templates@abhaya.example', name: 'Admin: Templates', kind: 'admin', title: 'Template admin', persona: 'admin-template', roles: ['template_admin'] },
+    { id: U.networkAdmin, email: 'network@abhaya.example', name: 'Admin: Network', kind: 'admin', title: 'Network admin', persona: 'admin-network', roles: ['network_admin'] },
+    { id: U.modelOwner, email: 'models@abhaya.example', name: 'Admin: Models', kind: 'admin', title: 'Model owner', persona: 'admin-model', roles: ['model_owner'] },
+    { id: U.integrationAdmin, email: 'integration@abhaya.example', name: 'Admin: Integrations', kind: 'admin', title: 'Integration admin', persona: 'admin-integration', roles: ['integration_admin'] },
+    { id: U.auditor, email: 'auditor@abhaya.example', name: 'Compliance Auditor', kind: 'admin', title: 'Compliance auditor', persona: 'admin-audit', roles: ['compliance_auditor'] },
   ];
   for (const s of staff) await userRow(s);
 }
@@ -357,14 +363,14 @@ async function seedPolicies() {
   // Vikram — lapsed motor
   await policy({ id: POL.vikramM, no: 'ABMP-6002', party: C.vikram, product: 'MOTOR-SECURE', line: 'motor', plan: 'Motor Secure', si: lakh(4.5), premium: rupees(8700), ncb: 20, start: -400, end: -35, inception: -760, agent: U.agent, status: 'lapsed' });
   // Meena — group employee
-  await policy({ id: POL.meenaG, no: 'ABHG-7001', party: C.meena, product: 'HEALTH-FLEX', line: 'health', plan: 'Group Health (employer)', si: lakh(3), premium: rupees(9000), start: -150, end: 215, inception: -520, group: 'Nimbus Technologies (sample)', agent: U.agent, members: [['Meena Nair', 'self', '1994-02-14']] });
+  await policy({ id: POL.meenaG, no: 'ABHG-7001', party: C.meena, product: 'HEALTH-FLEX', line: 'health', plan: 'Group Health (employer)', si: lakh(3), premium: rupees(9000), start: -150, end: 215, inception: -520, group: 'Nimbus Technologies', agent: U.agent, members: [['Meena Nair', 'self', '1994-02-14']] });
 
-  await ins('nominees', { policy_id: POL.aaravH, name: 'Sita Sharma (sample)', relation: 'spouse', share_percent: 100 });
-  await ins('nominees', { policy_id: POL.rahulH, name: 'Anjali Verma (sample)', relation: 'spouse', share_percent: 100 });
+  await ins('nominees', { policy_id: POL.aaravH, name: 'Sita Sharma', relation: 'spouse', share_percent: 100 });
+  await ins('nominees', { policy_id: POL.rahulH, name: 'Anjali Verma', relation: 'spouse', share_percent: 100 });
 
   // a mid-term disclosure for Priya (C16)
   const [pm] = (await client.query<{ id: string }>('select id from insure.insured_members where policy_id = $1 limit 1', [POL.priyaH])).rows;
-  if (pm) await ins('disclosures', { member_id: pm.id, condition: 'Hypertension (sample)', diagnosed_on: dateOff(-40), declared_by: CU.priya, status: 'accepted_with_waiting', waiting_until: dateOff(1055), note: 'Declared mid-term via disclosure health-check' });
+  if (pm) await ins('disclosures', { member_id: pm.id, condition: 'Hypertension', diagnosed_on: dateOff(-40), declared_by: CU.priya, status: 'accepted_with_waiting', waiting_until: dateOff(1055), note: 'Declared mid-term via disclosure health-check' });
 
   // payee accounts (masked) for settlements
   await ins('payee_accounts', { id: uid('payee:aarav'), owner_party_id: C.aarav, holder_name: 'Aarav Sharma', bank_name: 'Axis Bank', ifsc: 'UTIB0002468', account_last4: '2468', account_fingerprint: uid('fp:aarav'), name_match_score: 98, verified_at: dayAgo(70), cooling_off_until: dayAgo(68), status: 'active', prepared_by: U.finance, approved_by: U.manager, created_at: dayAgo(72) });
@@ -387,7 +393,7 @@ async function policy(p: PolSpec) {
   });
   let n = 1;
   for (const [name, relation, dob] of p.members ?? []) {
-    await ins('insured_members', { policy_id: p.id, member_no: `M${n}`, name: `${name} (sample)`, relation, dob, covered_since: dateOff(p.inception), active: true, e_card_no: `${p.eCard ?? 'ECARD'}-${n}` });
+    await ins('insured_members', { policy_id: p.id, member_no: `M${n}`, name, relation, dob, covered_since: dateOff(p.inception), active: true, e_card_no: `${p.eCard ?? 'ECARD'}-${n}` });
     n += 1;
   }
 }
@@ -396,7 +402,7 @@ async function policy(p: PolSpec) {
 
 const CAT = uid('cat:flood');
 async function seedCatastrophe() {
-  await ins('catastrophe_events', { id: CAT, code: 'CAT-2026-FLOOD-WEST', name: 'West-coast monsoon floods (sample)', perils: arr(['flood', 'inundation']), regions: arr(['west']), declared_at: dayAgo(6), declared_by: U.manager, active: true, relaxations: { documentGraceDays: 30, surveyWaiverBelowPaise: rupees(75000) } });
+  await ins('catastrophe_events', { id: CAT, code: 'CAT-2026-FLOOD-WEST', name: 'West-coast monsoon floods', perils: arr(['flood', 'inundation']), regions: arr(['west']), declared_at: dayAgo(6), declared_by: U.manager, active: true, relaxations: { documentGraceDays: 30, surveyWaiverBelowPaise: rupees(75000) } });
 }
 
 // ------------------------------------------------------------------ claims (§9.3 statuses)
@@ -473,7 +479,7 @@ async function claim(c: ClaimSpec) {
     id, claim_no: c.claimNo, policy_id: c.policy, line: c.line, claim_type: c.type, status: c.status,
     status_reason: last?.reason ?? null, status_changed_at: last?.at ?? null, status_changed_by: last?.actor ?? null,
     lane: c.status === 'under_investigation' ? 'suspicious' : c.line === 'motor' ? 'standard' : 'standard',
-    incident_at: dayAgo(c.incident), reported_at: dayAgo(c.incident), place: 'Pune (sample)', description: c.desc,
+    incident_at: dayAgo(c.incident), reported_at: dayAgo(c.incident), place: 'Pune', description: c.desc,
     channel: c.hospital ? 'hospital' : c.garage ? 'garage' : 'app', filed_by: c.filedBy, emergency: !!c.emergency,
     catastrophe_event_id: c.catastrophe ?? null, hospital_id: c.hospital ?? null, garage_id: c.garage ?? null, surveyor_id: c.surveyor ?? null,
     assigned_to: c.assignee ?? null, claimed_paise: c.claimed, sla_code: c.sla?.[0] ?? null, sla_started_at: slaStart, sla_due_at: slaDue,
@@ -528,7 +534,7 @@ async function claim(c: ClaimSpec) {
     await ins('disputes', { claim_id: id, raised_by: c.party, raised_by_kind: 'customer', reason: 'Room-rent deduction disputed', raised_at: dayAgo(c.incident - 6), due_at: ahead(days(10)), status: 'open' });
   }
   if (c.hospital && (c.type === 'cashless')) {
-    await ins('preauth_requests', { request_no: `PA-${c.key}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: 'Acute condition (sample)', procedure_name: 'Inpatient treatment', room_category: 'general', expected_days: 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: dayAgo(c.incident), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : dayAgo(c.incident) });
+    await ins('preauth_requests', { request_no: `PA-${c.key}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: 'Acute condition', procedure_name: 'Inpatient treatment', room_category: 'general', expected_days: 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: dayAgo(c.incident), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : dayAgo(c.incident) });
   }
 }
 
@@ -570,7 +576,7 @@ async function seedRenewals() {
     const pid = uid(`book:party:${i}`);
     const polId = uid(`book:pol:${i}`);
     const line = i % 3 === 0 ? 'motor' : 'health';
-    await ins('parties', { id: pid, party_no: `CUST-2${String(1000 + i).slice(1)}`, type: 'person', name: `Book Customer ${i + 1} (sample)`, mobile: `98765${String(10000 + i).slice(1)}`, email: `book${i + 1}.demo@abhaya-demo.example`, city: pick(['Pune', 'Mumbai', 'Nashik', 'Thane'], i), region: 'west', language: i % 4 === 0 ? 'hi' : 'en', kyc_status: 'verified' });
+    await ins('parties', { id: pid, party_no: `CUST-2${String(1000 + i).slice(1)}`, type: 'person', name: `Book Customer ${i + 1}`, mobile: `98765${String(10000 + i).slice(1)}`, email: `book${i + 1}@abhaya.example`, city: pick(['Pune', 'Mumbai', 'Nashik', 'Thane'], i), region: 'west', language: i % 4 === 0 ? 'hi' : 'en', kyc_status: 'verified' });
     await ins('policies', { id: polId, policy_no: `${line === 'motor' ? 'ABMP' : 'ABHP'}-8${String(1000 + i).slice(1)}`, party_id: pid, product_code: line === 'motor' ? 'MOTOR-SECURE' : 'HEALTH-FLEX', line, plan_name: line === 'motor' ? 'Motor Secure' : 'Health Flex', period_start: dateOff(st.due - 365), period_end: dateOff(st.due), first_inception: dateOff(st.due - 365 * (2 + (i % 5))), sum_insured_paise: lakh(line === 'motor' ? 5 : 5 + (i % 6)), premium_paise: rupees(9000 + i * 500), ncb_percent: line === 'motor' ? pick([20, 25, 35, 45, 50], i) : 0, cumulative_bonus_paise: line === 'health' ? lakh((i % 3) * 0.5) : 0, status: st.s === 'issued' ? 'renewed' : st.s === 'lost' ? 'lapsed' : 'active', agent_user_id: U.agent, wording_version: line === 'motor' ? 'MS-2026.1' : 'HF-2026.1', issued_at: dateOff(st.due - 365), created_at: dateOff(st.due - 365) });
     await renewal({ key: `book-${i}`, policy: polId, due: st.due, status: st.s, band: st.band, propensity: st.prop, tier: i % 2 ? 'high' : 'low', risk: st.risk, owner: U.renewal, agentBook: true });
     await ins('commission_entries', { agent_user_id: U.agent, policy_id: polId, premium_paise: rupees(9000 + i * 500), rate_percent: 15, amount_paise: Math.round(rupees(9000 + i * 500) * 0.15), status: st.s === 'issued' ? 'paid' : 'accrued', at: dayAgo(10) });
@@ -590,14 +596,14 @@ async function renewal(r: RenSpec) {
   RENEWAL_NO[r.key] = renewalNo;
   await ins('renewals', {
     id, renewal_no: renewalNo, policy_id: r.policy, due_date: dateOff(r.due), status: r.status,
-    status_reason: 'Seeded demo state', status_changed_at: dayAgo(2), propensity: r.propensity, band: r.band, scored_at: dayAgo(2),
+    status_reason: 'Renewal opened', status_changed_at: dayAgo(2), propensity: r.propensity, band: r.band, scored_at: dayAgo(2),
     model_ref: 'renewal-propensity@v2', value_tier: r.tier, segment: r.tier === 'high' ? 'high_value' : 'mass', risk_class: r.risk,
     top_reasons: [{ code: r.band === 'likely' ? 'LONG_TENURE' : 'PRICE_SENSITIVE', weight: 0.4 }], risk_reasons: r.risk === 'red' ? [{ code: 'PRIOR_COMPLAINT' }] : [],
     control_group: false, nba_action: r.band === 'likely' ? 'remind' : 'call', nba_reason: 'Model next-best-action', owner_id: r.owner,
     journey_step: r.status === 'in_progress' ? 'review' : null, journey_state: r.journey ?? {}, created_at: dayAgo(5), created_by: SYS,
   });
   await ins('renewal_status_history', { renewal_id: id, from_status: null, to_status: 'upcoming', actor: SYS, reason: 'Renewal cycle opened', at: dayAgo(5) });
-  if (r.status !== 'upcoming') await ins('renewal_status_history', { renewal_id: id, from_status: 'upcoming', to_status: r.status, actor: r.owner, reason: 'Seeded demo state', at: dayAgo(2) });
+  if (r.status !== 'upcoming') await ins('renewal_status_history', { renewal_id: id, from_status: 'upcoming', to_status: r.status, actor: r.owner, reason: 'Renewal opened', at: dayAgo(2) });
 
   if (r.quote) {
     await ins('quotes', { id: uid(`quote:${r.key}`), renewal_id: id, version: 1, lines: [{ code: 'base', label: 'Base premium', amountPaise: rupees(13500) }, { code: 'gst', label: 'GST', amountPaise: 0 }], options: { frequency: 'annual', tenureYears: 1, addOns: ['opd'], instalments: 1, taxRatePercent: 0, changePercent: 5.5 }, last_year_paise: rupees(12800), premium_paise: rupees(13500), tax_paise: 0, total_paise: rupees(13500), senior_cap: {}, created_by: U.renewal, created_at: dayAgo(1), expires_at: dayAhead(29) });
@@ -654,9 +660,9 @@ async function seedCommunicationsAndConsents() {
 // ------------------------------------------------------------------ models + kill switches
 
 async function seedModels() {
-  await ins('models', { model_key: 'fraud-model', version: 'v3', purpose: 'Claims fraud scoring', owner_id: U.modelOwner, stage: 'champion', training_data: 'Synthetic claims 2024–2026', validation_report: 'AUC 0.86 on holdout (sample)', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
-  await ins('models', { model_key: 'renewal-propensity', version: 'v2', purpose: 'Renewal propensity', owner_id: U.modelOwner, stage: 'champion', training_data: 'Synthetic renewals (sample)', validation_report: 'AUC 0.81 (sample)', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
-  await ins('models', { model_key: 'fraud-model', version: 'v4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.modelOwner, stage: 'shadow', training_data: 'Synthetic claims 2026 (sample)', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
+  await ins('models', { model_key: 'fraud-model', version: 'v3', purpose: 'Claims fraud scoring', owner_id: U.modelOwner, stage: 'champion', training_data: 'Claims 2024–2026', validation_report: 'AUC 0.86 on holdout', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
+  await ins('models', { model_key: 'renewal-propensity', version: 'v2', purpose: 'Renewal propensity', owner_id: U.modelOwner, stage: 'champion', training_data: 'Renewals 2023–2026', validation_report: 'AUC 0.81', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
+  await ins('models', { model_key: 'fraud-model', version: 'v4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.modelOwner, stage: 'shadow', training_data: 'Claims 2026', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
   for (const dp of ['claim_stp', 'preauth_auto', 'renewal_auto_debit']) await ins('kill_switches', { decision_point: dp, scope: 'all', active: false });
 }
 

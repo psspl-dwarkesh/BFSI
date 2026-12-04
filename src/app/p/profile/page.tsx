@@ -52,8 +52,7 @@ export default async function ProfilePage() {
         status={partner ? <span className="pg-cluster">
           <StatusChip tone={EMPANEL_TONE[partner.empanelmentStatus] ?? 'neutral'} size="sm">Empanelment: {labelize(partner.empanelmentStatus)}</StatusChip>
           <StatusChip tone={CASHLESS_TONE[partner.cashlessStatus] ?? 'neutral'} size="sm">Cashless: {labelize(partner.cashlessStatus)}</StatusChip>
-        </span> : undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+        </span> : undefined} />
 
       <div className="pg-split">
         <Card>

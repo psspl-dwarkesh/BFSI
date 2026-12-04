@@ -167,8 +167,8 @@ export function calculateMotor(input: MotorCalcInput): MotorCalcOutput {
   if (input.idvPaise > 0 && running > input.idvPaise) {
     const amount = running - input.idvPaise;
     adjustments.push(adjustment('SUM_INSURED_EXHAUSTED', amount, {
-      en: `We pay up to your vehicle's insured declared value (IDV) of ${en(input.idvPaise)}; ${en(amount)} is above it.`,
-      hi: `हम आपकी गाड़ी के बीमित घोषित मूल्य (आईडीवी) ${hi(input.idvPaise)} तक भुगतान करते हैं; ${hi(amount)} उससे ऊपर है।`,
+      en: `We pay up to your vehicle's insured declared value (IDV) of ${en(input.idvPaise)}. The remaining ${en(amount)} is above it.`,
+      hi: `हम आपकी गाड़ी के बीमित घोषित मूल्य (आईडीवी) ${hi(input.idvPaise)} तक भुगतान करते हैं। बाक़ी ${hi(amount)} उससे ऊपर है।`,
     }));
     running = input.idvPaise;
   }
@@ -239,7 +239,7 @@ export function compareEstimates(
     if (index === -1) {
       unmatchedGarage += 1;
       lines.push({ lineNo: g.lineNo, description: g.description, garagePaise: g.claimedPaise, aiPaise: null, variancePaise: g.claimedPaise, variancePercent: null, outside: true });
-      notes.push(`Garage line ${g.lineNo} "${g.description}" (${en(g.claimedPaise)}) has no matching AI line; assessor to confirm the damage.`);
+      notes.push(`Garage line ${g.lineNo} "${g.description}" (${en(g.claimedPaise)}) has no matching AI line. Assessor to confirm the damage.`);
       continue;
     }
     used.add(index);

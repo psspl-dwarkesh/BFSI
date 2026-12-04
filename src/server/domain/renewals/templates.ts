@@ -61,9 +61,9 @@ function t(category: MessageTemplate['category'], channels: MessageTemplate['cha
 export const RENEWAL_TEMPLATES: Record<RenewalTemplateKey, MessageTemplate> = {
   [TPL.statutoryNotice]: t('statutory', ALL,
     ['Renewal notice for policy {{policy_no}}',
-      `Dear {{name}}, your policy {{policy_no}} ({{plan}}) ends on {{due_date}}. Renewal premium: {{premium}}, including GST of {{gst}}; this price is honoured until {{quote_valid}}. You have earned {{bonus}}. Renewing on time keeps {{at_risk}}. Review and renew: {{link}}. ${NO_CODES_EN}`],
+      `Dear {{name}}, your policy {{policy_no}} ({{plan}}) ends on {{due_date}}. Renewal premium: {{premium}}, including GST of {{gst}}. This price is honoured until {{quote_valid}}. You have earned {{bonus}}. Renewing on time keeps {{at_risk}}. Review and renew: {{link}}. ${NO_CODES_EN}`],
     ['पॉलिसी {{policy_no}} का रिन्यूअल नोटिस',
-      `प्रिय {{name}}, आपकी पॉलिसी {{policy_no}} ({{plan}}) {{due_date}} को समाप्त हो रही है। रिन्यूअल प्रीमियम: {{premium}}, जिसमें {{gst}} GST शामिल है; यह कीमत {{quote_valid}} तक मान्य है। आपने {{bonus_hi}} अर्जित किया है। समय पर रिन्यू करने से {{at_risk_hi}} बना रहता है। देखें और रिन्यू करें: {{link}}। ${NO_CODES_HI}`]),
+      `प्रिय {{name}}, आपकी पॉलिसी {{policy_no}} ({{plan}}) {{due_date}} को समाप्त हो रही है। रिन्यूअल प्रीमियम: {{premium}}, जिसमें {{gst}} GST शामिल है। यह कीमत {{quote_valid}} तक मान्य है। आपने {{bonus_hi}} अर्जित किया है। समय पर रिन्यू करने से {{at_risk_hi}} बना रहता है। देखें और रिन्यू करें: {{link}}। ${NO_CODES_HI}`]),
 
   [TPL.reminder]: t('renewal', ALL,
     ['Policy {{policy_no}} renews on {{due_date}}',
@@ -121,9 +121,9 @@ export const RENEWAL_TEMPLATES: Record<RenewalTemplateKey, MessageTemplate> = {
 
   [TPL.referred]: t('transactional', ALL,
     ['An underwriter is reviewing your renewal {{renewal_no}}',
-      'Hi {{name}}, your renewal {{renewal_no}} needs a short review by our underwriter, due by {{due}}. You do not need to do anything; we will message you with the outcome.'],
+      'Hi {{name}}, your renewal {{renewal_no}} needs a short review by our underwriter, due by {{due}}. You do not need to do anything. We will message you with the outcome.'],
     ['अंडरराइटर आपके रिन्यूअल {{renewal_no}} की समीक्षा कर रहे हैं',
-      'नमस्ते {{name}}, आपके रिन्यूअल {{renewal_no}} की हमारे अंडरराइटर द्वारा छोटी समीक्षा होनी है, जो {{due}} तक पूरी होगी। आपको कुछ नहीं करना है; नतीजे की जानकारी हम संदेश से देंगे।']),
+      'नमस्ते {{name}}, आपके रिन्यूअल {{renewal_no}} की हमारे अंडरराइटर द्वारा छोटी समीक्षा होनी है, जो {{due}} तक पूरी होगी। आपको कुछ नहीं करना है। नतीजे की जानकारी हम संदेश से देंगे।']),
 
   [TPL.referralAccepted]: t('transactional', ALL,
     ['Your renewal {{renewal_no}} is ready',
@@ -145,9 +145,9 @@ export const RENEWAL_TEMPLATES: Record<RenewalTemplateKey, MessageTemplate> = {
 
   [TPL.paymentFailed]: t('transactional', ALL,
     ['Payment for {{policy_no}} did not go through',
-      'Hi {{name}}, your payment of {{amount}} for policy {{policy_no}} did not go through ({{reason}}). No premium was collected; if your bank shows a debit, it is reversed automatically. Try again or choose another method: {{link}}'],
+      'Hi {{name}}, your payment of {{amount}} for policy {{policy_no}} did not go through ({{reason}}). No premium was collected. If your bank shows a debit, it is reversed automatically. Try again or choose another method: {{link}}'],
     ['{{policy_no}} का भुगतान पूरा नहीं हुआ',
-      'नमस्ते {{name}}, पॉलिसी {{policy_no}} के लिए आपका {{amount}} का भुगतान पूरा नहीं हुआ ({{reason}})। कोई प्रीमियम नहीं लिया गया; अगर बैंक में राशि कटी दिखे, तो वह अपने-आप वापस आ जाएगी। फिर से कोशिश करें या दूसरा तरीका चुनें: {{link}}']),
+      'नमस्ते {{name}}, पॉलिसी {{policy_no}} के लिए आपका {{amount}} का भुगतान पूरा नहीं हुआ ({{reason}})। कोई प्रीमियम नहीं लिया गया। अगर बैंक में राशि कटी दिखे, तो वह अपने-आप वापस आ जाएगी। फिर से कोशिश करें या दूसरा तरीका चुनें: {{link}}']),
 
   [TPL.policyIssued]: t('transactional', ALL,
     ['Renewed: your new policy {{new_policy_no}}',
@@ -163,9 +163,9 @@ export const RENEWAL_TEMPLATES: Record<RenewalTemplateKey, MessageTemplate> = {
 
   [TPL.issuanceDelayed]: t('transactional', ALL,
     ['Your payment is safe',
-      'Hi {{name}}, your payment of {{amount}} (receipt {{receipt_no}}) is received. Your new policy document is taking longer than usual. Your cover continues from {{paid_at}}; you do not need to do anything.'],
+      'Hi {{name}}, your payment of {{amount}} (receipt {{receipt_no}}) is received. Your new policy document is taking longer than usual. Your cover continues from {{paid_at}}. You do not need to do anything.'],
     ['आपका भुगतान सुरक्षित है',
-      'नमस्ते {{name}}, आपका {{amount}} का भुगतान (रसीद {{receipt_no}}) मिल गया है। नई पॉलिसी का दस्तावेज़ बनने में सामान्य से ज़्यादा समय लग रहा है। आपका कवर {{paid_at}} से जारी है; आपको कुछ नहीं करना है।']),
+      'नमस्ते {{name}}, आपका {{amount}} का भुगतान (रसीद {{receipt_no}}) मिल गया है। नई पॉलिसी का दस्तावेज़ बनने में सामान्य से ज़्यादा समय लग रहा है। आपका कवर {{paid_at}} से जारी है। आपको कुछ नहीं करना है।']),
 
   [TPL.paymentLink]: t('transactional', ALL,
     ['Your renewal link for {{policy_no}}',
@@ -260,8 +260,8 @@ export const RENEWAL_TEMPLATES: Record<RenewalTemplateKey, MessageTemplate> = {
     ['{{renewal_no}} पर ऑफ़र की मंज़ूरी चाहिए', '{{renewal_no}} पर {{offer}}, मूल्य {{value}} (प्रीमियम का {{percent}}), छूट की सीमा से ऊपर है और किसी दूसरे व्यक्ति की मंज़ूरी चाहिए।']),
 
   [TPL.staffIssuanceRetry]: t('service', STAFF,
-    ['Issuance failed on {{renewal_no}}', 'Payment {{receipt_no}} succeeded but policy issuance failed on {{renewal_no}}. Retry issuance; cover is continuous from the payment time.'],
-    ['{{renewal_no}} पर पॉलिसी जारी नहीं हुई', '{{renewal_no}} पर भुगतान {{receipt_no}} सफल रहा पर पॉलिसी जारी नहीं हुई। दोबारा जारी करें; कवर भुगतान के समय से जारी है।']),
+    ['Issuance failed on {{renewal_no}}', 'Payment {{receipt_no}} succeeded but policy issuance failed on {{renewal_no}}. Retry issuance. Cover is continuous from the payment time.'],
+    ['{{renewal_no}} पर पॉलिसी जारी नहीं हुई', '{{renewal_no}} पर भुगतान {{receipt_no}} सफल रहा पर पॉलिसी जारी नहीं हुई। दोबारा जारी करें। कवर भुगतान के समय से जारी है।']),
 
   [TPL.staffPortOut]: t('service', STAFF,
     ['Port-out request {{request_no}}', 'Renewal {{renewal_no}}: send portability data by {{data_due}} (72-hour clock). Treat as a retention trigger but never delay the data.'],
@@ -272,8 +272,8 @@ export const RENEWAL_TEMPLATES: Record<RenewalTemplateKey, MessageTemplate> = {
     ['रिन्यू हुआ: {{renewal_no}}', 'आपके ग्राहक ने रिन्यू किया ({{policy_no}})। अर्जित कमीशन: {{commission}}।']),
 
   [TPL.agentPaymentHelp]: t('service', STAFF,
-    ['Payment failed on {{renewal_no}}', 'A {{amount}} renewal payment failed on {{renewal_no}}. Offer help with another method; you can send a payment link but cannot pay for the customer.'],
-    ['{{renewal_no}} पर भुगतान असफल', '{{renewal_no}} पर {{amount}} का रिन्यूअल भुगतान असफल रहा। दूसरे तरीके से मदद करें; आप भुगतान लिंक भेज सकते हैं, पर ग्राहक की ओर से भुगतान नहीं कर सकते।']),
+    ['Payment failed on {{renewal_no}}', 'A {{amount}} renewal payment failed on {{renewal_no}}. Offer help with another method. You can send a payment link but cannot pay for the customer.'],
+    ['{{renewal_no}} पर भुगतान असफल', '{{renewal_no}} पर {{amount}} का रिन्यूअल भुगतान असफल रहा। दूसरे तरीके से मदद करें। आप भुगतान लिंक भेज सकते हैं, पर ग्राहक की ओर से भुगतान नहीं कर सकते।']),
 };
 
 /** threshold/renewals (§7, §12.1). The seed publishes this as the live version. */
@@ -298,7 +298,7 @@ export const DEFAULT_OFFERS: OfferCatalogue = {
   budgetPaise: 5_00_000 * 100,
   offers: [
     { code: 'LOYALTY5', label: 'Loyalty discount 5%', kind: 'discount_percent', value: 5, maxPercent: 5, eligibility: 'loyal_3y+at_risk', why: 'Three or more years with us and at risk of leaving' },
-    { code: 'RETAIN10', label: 'Retention discount 10%', kind: 'discount_percent', value: 10, maxPercent: 10, eligibility: 'high_value_at_risk', why: 'High-value customer at high lapse risk; above the 5% cap, so a second person approves' },
+    { code: 'RETAIN10', label: 'Retention discount 10%', kind: 'discount_percent', value: 10, maxPercent: 10, eligibility: 'high_value_at_risk', why: 'High-value customer at high lapse risk. The offer is above the 5% cap, so a second person approves' },
     { code: 'FREE_RSA', label: 'Roadside assistance at no cost', kind: 'free_addon', value: 0, maxPercent: 3, eligibility: 'claim_this_year', why: 'Claim this year: waives roadside assistance if the customer chooses it' },
     { code: 'EMI_NOCHARGE', label: 'Instalments without the instalment charge', kind: 'instalments', value: 100, maxPercent: 4, eligibility: 'price_sensitive', why: 'Premium rose 10% or more: spread the cost without paying extra' },
     { code: 'DEDUCTIBLE_CHOICE', label: 'Higher-deductible option explained', kind: 'deductible_option', value: 0, maxPercent: 0, eligibility: 'price_sensitive', why: 'Premium increase is the barrier: show the deductible option that lowers the price' },

@@ -70,7 +70,6 @@ export default async function OpsMedicalPage() {
       ) : (
         <Card><CardBody><EmptyState title="No pre-authorisation requests" body="Cashless requests from hospitals appear here with their response clock." icon="heart-pulse" compact /></CardBody></Card>
       )}
-      <p className="pg-sample">Synthetic demo data · diagnoses and amounts are invented for the demo.</p>
     </div>
   );
 }

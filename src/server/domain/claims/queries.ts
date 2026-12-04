@@ -75,14 +75,14 @@ async function sendQuery(ctx: Ctx, claim: ClaimRow, queryId: string, items: Quer
     current = await moveClaim(ctx, current, 'documents_pending', `Query sent: ${items.map((i) => i.label).join(', ')}`);
   }
   await pauseClock(ctx, claim.id, addressedTo === 'customer' ? 'Waiting for your documents' : `Waiting for the ${addressedTo}`);
-  const list = items.map((i, n) => `${n + 1}. ${i.label} — ${i.why}`).join('\n');
+  const list = items.map((i, n) => `${n + 1}. ${i.label}: ${i.why}`).join('\n');
   if (addressedTo === 'customer') {
     await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.query', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, items: list, count: items.length, deadline: deadline.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' }) } });
   } else {
     const partnerId = addressedTo === 'hospital' ? claim.hospital_id : claim.garage_id;
     const users = partnerId ? await ctx.db.query<{ id: string }>('select id from insure.users where partner_id = $1 and active', [partnerId]) : [];
     for (const u of users) await notifyUser(ctx, { userId: u.id, template: 'partner.query', vars: { claim_no: claim.claim_no, items: list }, claimId: claim.id, recordRef: claim.claim_no });
-    await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.status', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, status: `waiting for the ${addressedTo} to send ${items.length} document(s) — nothing needed from you` } });
+    await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.status', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, status: `waiting for the ${addressedTo} to send ${items.length} document(s). Nothing is needed from you` } });
   }
   emit(ctx, 'claim.query.sent', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.hospital_id, claim.garage_id] }, { items: items.length, deadline: deadline.toISOString(), addressedTo });
 }

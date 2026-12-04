@@ -93,7 +93,7 @@ export function pennyDrop(input: { accountNo: string; ifsc: string; expectedName
 }
 
 export function payoutInstruct(input: { instructionId: string; amountPaise: number; rail: string; fail: boolean }): { status: 'confirmed' | 'failed'; bankRef: string | null; reason: string | null } {
-  if (input.fail) return { status: 'failed', bankRef: null, reason: 'R03 — Account closed or transferred (bank return)' };
+  if (input.fail) return { status: 'failed', bankRef: null, reason: 'R03: Account closed or transferred (bank return)' };
   const seed = hashInt(input.instructionId);
   return { status: 'confirmed', bankRef: `${input.rail.toUpperCase()}${(seed % 1_000_000_000).toString().padStart(9, '0')}`, reason: null };
 }
@@ -107,7 +107,7 @@ export function gatewayCharge(input: { idempotencyKey: string; amountPaise: numb
 
 // ---------------------------------------------------------------- registries (§11)
 export function licenceLookup(input: { dlNo: string; down: boolean }): { valid: boolean | undefined; source: string } {
-  if (input.down) return { valid: undefined, source: 'Sarathi (unavailable — queued)' };
+  if (input.down) return { valid: undefined, source: 'Sarathi (unavailable, queued)' };
   return { valid: !input.dlNo.endsWith('X'), source: 'Sarathi (mock)' };
 }
 

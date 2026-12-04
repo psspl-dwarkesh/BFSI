@@ -306,7 +306,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
         </Card>
       </div>
 
-      <p className="pg-sample">Synthetic demo data · every name, number and amount is invented. Read-only view; case actions are handled elsewhere.</p>
+      <p className="pg-sample">This view is read-only. Case actions are handled elsewhere.</p>
     </div>
   );
 }

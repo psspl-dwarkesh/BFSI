@@ -1,0 +1,261 @@
+/* Welcome-page art: claim pipeline, portal ring and claim tour.
+   Motion is decorative; everything settles to a readable static frame under reduced motion. */
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+.mono { font-family: var(--font-mono); }
+.ink { fill: var(--text-primary); }
+.muted { fill: var(--text-secondary); }
+.floor { fill: var(--art-floor, #eef5f4); stroke: var(--art-floor-line, #dbe7e6); }
+
+/* ---------- shared motion ---------- */
+.spinSlow { transform-box: fill-box; transform-origin: center; animation: art-spin 60s linear infinite; }
+.flow { stroke-dasharray: 4 6; animation: art-flow 1.2s linear infinite; }
+.flowSlow { stroke-dasharray: 2 7; animation: art-flow 2.4s linear infinite; }
+@keyframes art-spin { to { transform: rotate(360deg); } }
+@keyframes art-flow { to { stroke-dashoffset: -20; } }
+
+/* ---------- portal ring ---------- */
+.ringWrap {
+  position: relative;
+  width: 100%;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding-inline: 3rem;
+}
+.ringGuide { stroke: var(--border-default); }
+.ringInner { stroke: var(--accent-border, #cfe0dd); }
+.segFill { fill: var(--art-seg, #e7efef); stroke: var(--art-seg-line, #cddbdc); }
+.seg, .seg:hover {
+  cursor: pointer;
+  outline: none;
+  text-decoration: none;
+  /* SVG coordinates (viewBox units), not screen px. */
+  transform-origin: 210px 210px;
+  transition: opacity .25s ease, transform .3s cubic-bezier(.16, 1, .3, 1);
+}
+.seg:focus-visible path:first-child { stroke: var(--brand-primary); stroke-width: 2.5; }
+.segDim { opacity: .62; }
+.segOn { transform: scale(1.035); }
+.ringCenter {
+  position: absolute;
+  inset: 31% calc(31% + 1rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  text-align: center;
+  pointer-events: none;
+}
+.ringNum { font-family: var(--font-mono); font-size: .6875rem; letter-spacing: .14em; color: var(--accent); }
+.ringTitle { font-size: 1.25rem; font-weight: 650; line-height: 1.35rem; letter-spacing: -.01em; color: var(--text-primary); }
+.ringDesc { font-size: .8125rem; line-height: 1.1rem; color: var(--text-secondary); }
+
+/* ---------- claim tour ---------- */
+.tour {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: 1rem;
+  background: var(--surface-card);
+  box-shadow: 0 0.0625rem 0.125rem rgb(16 24 40 / .04);
+}
+.wave { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
+.waveBase { fill: none; stroke: var(--art-wave, #d7e2e7); stroke-width: 4; stroke-linecap: round; }
+.waveDone { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+.waveDraw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: art-draw .9s cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes art-draw { to { stroke-dashoffset: 0; } }
+.stop { cursor: pointer; }
+.stopRing { fill: var(--surface-card); stroke: var(--art-stop, #a9b8c2); stroke-width: 3; transition: stroke .3s ease, fill .3s ease; }
+.stopDot { fill: transparent; transition: fill .3s ease; }
+/* SVG text: px here are viewBox units, not screen pixels. */
+.stopLabel { font-size: 19px; font-weight: 500; fill: var(--text-secondary); transition: fill .3s ease; }
+.stopDone .stopRing { stroke: var(--accent); }
+.stopDone .stopDot { fill: var(--accent); }
+.stopOn .stopRing { stroke: var(--accent); stroke-width: 4; }
+.stopOn .stopDot { fill: var(--accent); }
+.stopOn .stopLabel { font-weight: 700; fill: var(--text-primary); }
+.stopHalo {
+  fill: var(--accent);
+  opacity: .16;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: art-halo 2.4s ease-in-out infinite;
+}
+@keyframes art-halo { 0%, 100% { transform: scale(.85); opacity: .22; } 50% { transform: scale(1.15); opacity: .1; } }
+
+.tourChips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tourChip {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.25rem;
+  padding: 0 .875rem;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.tourChip .mono { font-size: .6875rem; color: var(--text-secondary); }
+.tourChip:hover { border-color: var(--accent); }
+.tourChip[aria-pressed="true"] { background: var(--art-night, #132a33); border-color: var(--art-night, #132a33); color: #fff; }
+.tourChip[aria-pressed="true"] .mono { color: #7fe0cb; }
+.tourChip:focus-visible, .tourBtn:focus-visible, .tourCta:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.tourBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 2.5rem);
+  align-items: start;
+}
+.tourTags { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.tourModule {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .1875rem .625rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.tourId { font-size: .8125rem; color: var(--accent); letter-spacing: .04em; }
+.tourTitle { margin-top: .875rem; font-size: clamp(1.25rem, 1rem + .8vw, 1.625rem); line-height: 1.25; letter-spacing: -.015em; }
+.tourText { margin-top: .5rem; color: var(--text-secondary); max-width: 60ch; }
+.tourFacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1.25rem; }
+.tourFact {
+  display: flex;
+  gap: .625rem;
+  padding: .875rem 1rem;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: .75rem;
+  background: var(--surface-page);
+  color: var(--accent);
+}
+.tourFact > svg { flex-shrink: 0; margin-top: .125rem; }
+.tourFact strong { display: block; color: var(--text-primary); font-size: var(--text-sm); }
+.tourFact span { display: block; color: var(--text-secondary); font-size: var(--text-sm); }
+
+.tourSide { display: grid; gap: .875rem; justify-items: start; }
+.tourCard {
+  width: 100%;
+  padding: 1.25rem 1.375rem;
+  border-radius: .875rem;
+  background: radial-gradient(22rem 10rem at 100% -20%, rgb(63 209 181 / .18), transparent 60%), var(--art-night, #132a33);
+  color: #e4eef0;
+  box-shadow: 0 1.5rem 3rem -1.5rem rgb(8 24 30 / .55);
+}
+.tourCardHead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.tourCardId { color: #7fe0cb; font-size: .9375rem; letter-spacing: .06em; }
+.tourStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .125rem .625rem;
+  border-radius: var(--radius-pill);
+  background: #eafff8;
+  color: #0b4d40;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.tourStatus i { width: .375rem; height: .375rem; border-radius: 50%; background: #13a07f; }
+.tourCardTitle { margin-top: .75rem; font-size: 1.125rem; font-weight: 650; color: #fff; }
+.tourCardRefs { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .75rem; }
+.tourCardRefs span {
+  padding: .125rem .5rem;
+  border-radius: .3125rem;
+  background: rgb(255 255 255 / .07);
+  color: #b9cfd4;
+  font-size: .6875rem;
+}
+.tourCardRefs span:first-child { background: rgb(127 224 203 / .14); color: #7fe0cb; }
+.tourBar { height: .25rem; margin-top: 1.25rem; border-radius: var(--radius-pill); background: rgb(255 255 255 / .1); overflow: hidden; }
+.tourBar span { display: block; height: 100%; border-radius: inherit; background: #3fd1b5; transition: width .5s cubic-bezier(.16, 1, .3, 1); }
+.tourCardFoot { margin-top: .625rem; color: #8fb0b6; font-size: .75rem; }
+.tourCta {
+  min-height: 2.75rem;
+  gap: .5rem;
+  border: 0;
+  background: #13897c;
+  color: #fff;
+  box-shadow: 0 .5rem 1.25rem -.5rem rgb(19 137 124 / .6);
+}
+.tourCta:hover { background: #0e7c66; color: #fff; text-decoration: none; }
+
+.tourControls {
+  display: flex;
+  justify-content: center;
+  gap: .5rem;
+  padding-top: 1.25rem;
+  border-top: var(--border-width) solid var(--border-default);
+}
+.tourBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 .5rem;
+  border: var(--border-width) solid var(--border-default);
+  border-radius: .5rem;
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.tourBtn:hover { border-color: var(--accent); }
+.tourPlay { padding-inline: .875rem; }
+
+/* ---------- dark theme ---------- */
+:global([data-theme="dark"]) .svg,
+:global([data-theme="dark"]) .tour {
+  --art-floor: #1d2a30;
+  --art-floor-line: #2b3a41;
+  --art-seg: #232d33;
+  --art-seg-line: #33424a;
+  --art-wave: #33424a;
+  --art-stop: #52646e;
+  --art-night: #0c1a20;
+}
+
+/* ---------- narrow ---------- */
+@media (max-width: 56rem) {
+  .tourBody { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .stopLabel { display: none; }
+  .tourFacts { grid-template-columns: minmax(0, 1fr); }
+  .tourChip { min-height: 2.75rem; }
+  .tourBtn { min-width: 2.75rem; min-height: 2.75rem; }
+  .ringWrap { padding-inline: 1.5rem; }
+  .ringDesc { display: none; }
+  .ringTitle { font-size: 1rem; line-height: 1.2rem; }
+  .ringNum { font-size: .625rem; letter-spacing: .08em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinSlow, .flow, .flowSlow, .stopHalo { animation: none !important; }
+  .waveDraw { animation: none; stroke-dashoffset: 0; }
+  .packet { display: none; }
+  .tourBar span, .seg { transition: none; }
+}
+@media print {
+  .tourControls, .tourChips, .tourCta { display: none; }
+}

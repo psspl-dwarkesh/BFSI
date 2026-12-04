@@ -10,7 +10,7 @@ const statusFields = z.object({
   partnerId: z.uuid(),
   empanelment: z.enum(['pipeline', 'active', 'suspended', 'delisted']).or(z.literal('')).optional(),
   cashless: z.enum(['live', 'suspended']).or(z.literal('')).optional(),
-  reason: z.string().trim().min(10, 'Record the reason — it is shown to the partner (at least 10 characters).'),
+  reason: z.string().trim().min(10, 'Record the reason. It is shown to the partner (at least 10 characters).'),
 });
 
 export async function setPartnerStatusAction(_previous: string | null, form: FormData): Promise<string | null> {

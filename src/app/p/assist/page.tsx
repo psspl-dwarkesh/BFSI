@@ -39,14 +39,13 @@ export default async function AssistPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Assist a customer" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Assist a customer" subtitle={actor.partnerName ?? undefined} />
 
       <Card>
         <CardHeader title="Act on a customer's behalf" icon="user-check" />
         <CardBody className="pg-stack">
-          <p className="pg-muted">Start a claim or renewal for a customer in your book. The customer confirms with a one-time passcode (OTP) sent to their registered mobile before anything is submitted in their name — their consent is recorded against the action.</p>
-          <Alert tone="info" compact title="Consent required">Assisted actions are disabled in this read-only view. In the full demo you request an OTP, the customer approves, and the action is logged with that consent.</Alert>
+          <p className="pg-muted">Start a claim or renewal for a customer in your book. The customer confirms with a one-time passcode (OTP) sent to their registered mobile before anything is submitted in their name. Their consent is recorded against the action.</p>
+          <Alert tone="info" compact title="Consent required">Assisted actions are disabled in this read-only view.</Alert>
           <div className="pg-actions">
             <Button icon="plus" disabled>Start a claim</Button>
             <Button variant="secondary" icon="refresh" disabled>Start a renewal</Button>

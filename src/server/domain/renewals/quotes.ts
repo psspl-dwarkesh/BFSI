@@ -273,7 +273,7 @@ export async function requote(ctx: Ctx, r: RenewalRow, options: QuoteOptionsInpu
 export async function ensureCurrentQuote(ctx: Ctx, r: RenewalRow): Promise<{ renewal: RenewalRow; quote: StoredQuote }> {
   const q = await latestQuote(ctx, r.id);
   if (q && quoteIsCurrent(q, ctx.now)) return { renewal: r, quote: q };
-  return requote(ctx, r, {}, q ? `Quote v${q.version} expired; refreshed with the same choices` : 'First renewal quote');
+  return requote(ctx, r, {}, q ? `Quote v${q.version} expired. Refreshed with the same choices` : 'First renewal quote');
 }
 
 /** Engine total for a hypothetical set of choices (cover suggestions); nothing is stored. */

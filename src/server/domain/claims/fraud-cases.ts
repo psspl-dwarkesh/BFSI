@@ -120,7 +120,7 @@ export async function approveOutcome(ctx: Ctx, caseId: string, note: string) {
   await ctx.db.query("update insure.claims set lane = $2, lane_reasons = lane_reasons || $3::jsonb where id = $1",
     [claim.id, inv.outcome === 'genuine' ? 'standard' : 'complex', JSON.stringify([`Investigation ${inv.case_no}: ${inv.outcome}`])]);
   if (inv.outcome === 'proven') {
-    await createTask(ctx, { type: 'assess_claim', title: `Proven fraud on ${claim.claim_no}: recommend the outcome to the committee; consider recovery and registry reporting`, recordType: 'claim', recordId: claim.id, recordRef: claim.claim_no, queueRole: 'claims_manager', dueAt: new Date(ctx.now.getTime() + 2 * 86400_000), priority: 1 });
+    await createTask(ctx, { type: 'assess_claim', title: `Proven fraud on ${claim.claim_no}: recommend the outcome to the committee. Consider recovery and registry reporting`, recordType: 'claim', recordId: claim.id, recordRef: claim.claim_no, queueRole: 'claims_manager', dueAt: new Date(ctx.now.getTime() + 2 * 86400_000), priority: 1 });
     const providerId = claim.hospital_id ?? claim.garage_id;
     if (providerId) {
       await ctx.db.query('update insure.partners set risk_score = least(100, risk_score + 30) where id = $1', [providerId]);

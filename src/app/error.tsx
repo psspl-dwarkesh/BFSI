@@ -12,7 +12,7 @@ export default function SiteError({ reset }: { error: Error & { digest?: string 
         icon="alert-circle"
         title="This page could not load"
         headingLevel={2}
-        body="Nothing you were doing was half-saved. Try again; if it keeps happening, come back in a few minutes."
+        body="Nothing you were doing was half-saved. Try again. If it keeps happening, come back in a few minutes."
         action={<span className="ui-page-message__actions"><Button variant="primary" onClick={reset}>Try again</Button><Link href="/" className="ui-btn ui-btn--secondary ui-btn--md">Go to the start</Link></span>}
       />
     </main>

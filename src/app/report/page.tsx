@@ -16,7 +16,7 @@ export default async function ReportPage() {
       <a className="ui-skip-link" href="#main-content">Skip to content</a>
       <header className="entry-bar">
         <div className="entry-wrap entry-bar__inner">
-          <EntryBrand demoLabel={hi ? 'डेमो' : 'Demo'} />
+          <EntryBrand />
           <LanguageSwitch current={locale} />
         </div>
       </header>
@@ -26,10 +26,10 @@ export default async function ReportPage() {
             <h1 className="pg-section-title" style={{ fontSize: 'var(--text-2xl)' }}>{hi ? 'हमारे ग्राहक से जुड़ी दुर्घटना की सूचना दें' : 'Report an accident involving our customer'}</h1>
             <p className="pg-muted">{hi
               ? 'यदि हमारे किसी बीमित वाहन से आपकी दुर्घटना हुई है, तो यहाँ सूचना दें। खाता बनाने की ज़रूरत नहीं। हमारी टीम आपसे संपर्क करेगी।'
-              : 'If you were in an accident with one of our insured vehicles, tell us here. No account needed — our team will get in touch.'}</p>
+              : 'If you were in an accident with one of our insured vehicles, tell us here. No account needed. Our team will get in touch.'}</p>
           </header>
           <ReportForm />
-          <p className="pg-sample">{hi ? 'नमूना · काल्पनिक बीमाकर्ता का डेमो। OTP, PIN या कार्ड नंबर कभी न दें।' : 'Sample · a demo of a fictional insurer. Never share an OTP, PIN or card number.'}</p>
+          <p className="pg-sample">{hi ? 'OTP, PIN या कार्ड नंबर कभी किसी को न दें।' : 'Never share an OTP, PIN or card number.'}</p>
         </div>
       </main>
     </div>

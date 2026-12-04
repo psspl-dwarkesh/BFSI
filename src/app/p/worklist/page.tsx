@@ -45,7 +45,7 @@ export default async function WorklistPage() {
   return (
     <div className="pg">
       <PageHeader title="Renewal worklist" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · scores and actions are model suggestions invented for the demo.</span>} />
+        meta={<span className="pg-sample">Scores and actions are model suggestions.</span>} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Renewals to work" value={String(rows.length)} icon="list" />

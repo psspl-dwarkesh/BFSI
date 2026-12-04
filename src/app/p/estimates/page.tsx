@@ -38,8 +38,7 @@ export default async function EstimatesPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Estimate desk" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Estimate desk" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Motor claims" value={String(cases.length)} icon="car" />
@@ -49,7 +48,7 @@ export default async function EstimatesPage() {
 
       {estimateOptions.length ? (
         <Card>
-          <CardHeader title="Submit an estimate" subtitle="Capture parts and labour; the estimate is adjudicated against the AI estimate" icon="wrench" />
+          <CardHeader title="Submit an estimate" subtitle="Capture parts and labour for adjudication against the AI estimate" icon="wrench" />
           <CardBody><EstimateForm claims={estimateOptions} /></CardBody>
         </Card>
       ) : null}
@@ -77,7 +76,7 @@ export default async function EstimatesPage() {
               </div>
               {c.lines.length
                 ? <DataTable caption={`Estimate lines for ${c.claimNo ?? 'claim'}`} captionHidden rowKey={(l) => l.id} rows={c.lines} columns={columns} />
-                : <EmptyState title="Estimate not submitted yet" body="Capture parts and labour against the AI estimate in the full demo." icon="wrench" headingLevel={4} compact />}
+                : <EmptyState title="Estimate not submitted yet" body="Submit parts and labour against the AI estimate. The lines appear here." icon="wrench" headingLevel={4} compact />}
             </CardBody>
           </Card>
         );

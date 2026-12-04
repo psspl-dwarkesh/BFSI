@@ -109,8 +109,6 @@ export default async function AdminAccessPage() {
           />
         </CardBody>
       </Card>
-
-      <p className="pg-sample">Sample data · the recertification campaign and its decisions are invented for the demo.</p>
     </div>
   );
 }

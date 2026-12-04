@@ -28,8 +28,8 @@ export const REASON_CODES: Record<string, ReasonCode> = {
   ROOM_RENT_EXCESS: code(
     'ROOM_RENT_EXCESS', 'contractual', 'Room rent above eligible limit',
     'Policy wording §4.2 (Room rent)',
-    'Your plan pays room rent up to a daily limit. We paid the room up to that limit; the extra per day is yours to pay.',
-    'आपकी पॉलिसी में कमरे का किराया एक तय दैनिक सीमा तक मिलता है। हमने उस सीमा तक भुगतान किया है; प्रतिदिन का अतिरिक्त किराया आपको देना होगा।',
+    'Your plan pays room rent up to a daily limit. We paid the room up to that limit. The extra per day is yours to pay.',
+    'आपकी पॉलिसी में कमरे का किराया एक तय दैनिक सीमा तक मिलता है। हमने उस सीमा तक भुगतान किया है। प्रतिदिन का अतिरिक्त किराया आपको देना होगा।',
   ),
   ROOM_RENT_PROPORTIONATE: code(
     'ROOM_RENT_PROPORTIONATE', 'contractual', 'Proportionate deduction for room category',

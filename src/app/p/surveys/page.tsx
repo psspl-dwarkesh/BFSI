@@ -47,8 +47,7 @@ export default async function SurveysPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Survey assignments" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Survey assignments" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Open assignments" value={String(open)} icon="clipboard" tone={open ? 'warning' : 'neutral'} />

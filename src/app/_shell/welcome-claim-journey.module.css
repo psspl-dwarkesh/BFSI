@@ -1,20 +1,18 @@
 /*
  * Welcome hero art (WelcomeClaimJourney.tsx).
  * Layout outside the SVG uses rem. Inside the SVG, px values are viewBox units: they scale with the art.
- * Base styles are the static "approved" frame. Animation is added only under
- * prefers-reduced-motion: no-preference, and the Animate switch pauses it through --play.
+ * Base styles are the static "approved" frame. Animation runs continuously under
+ * prefers-reduced-motion: no-preference.
  */
 
 .figure {
   --cycle: 12s;
-  --play: running;
   container: hero-art / inline-size;
   width: 100%;
   max-width: 48rem;
   min-width: 0;
   margin-inline: auto;
 }
-.figure:has(.motionControl input:not(:checked)) { --play: paused; }
 
 .scene {
   display: block;
@@ -24,7 +22,7 @@
   font-family: var(--font-sans);
 }
 
-/* ---------- text inside the art ---------- */
+/* ---------- text inside the art (px = SVG viewBox units, they scale with the art) ---------- */
 .nodeLabel {
   font-size: 13.5px;
   font-weight: 600;
@@ -55,83 +53,6 @@
 .status3 { opacity: 1; }
 .progress { transform-box: fill-box; transform-origin: left center; transform: scaleX(.75); }
 .ping, .burst, .ripple, .spinner { transform-box: fill-box; transform-origin: center; }
-
-/* ---------- caption: stage list and motion switch ---------- */
-.caption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-  margin-top: var(--space-2);
-  border-top: var(--border-width) solid var(--hero-line);
-  padding-top: var(--space-2);
-  color: var(--hero-muted);
-  font-size: var(--text-sm);
-}
-.stages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) clamp(.75rem, 2vw, 1.75rem);
-  list-style: none;
-  padding: 0;
-}
-.stage { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--hero-ink); }
-.stageIcon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  color: var(--hero-accent);
-}
-.stageIcon::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: var(--border-width) solid currentColor;
-  border-radius: var(--radius-sm);
-  background: rgb(155 226 209 / .16);
-  opacity: .3;
-}
-.stage:nth-child(3) .stageIcon::after { opacity: 1; }
-
-.motionControl {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2.75rem;
-  cursor: pointer;
-}
-.motionControl input {
-  appearance: none;
-  display: grid;
-  align-items: center;
-  justify-items: start;
-  width: 1.875rem;
-  height: 1.125rem;
-  padding-inline: .125rem;
-  border: var(--border-width) solid #89a7bb;
-  border-radius: var(--radius-pill);
-  background: #102b44;
-  color: #b1c5d6;
-  cursor: pointer;
-}
-.motionControl input::before {
-  content: '';
-  width: .75rem;
-  height: .75rem;
-  border-radius: 50%;
-  background: currentColor;
-}
-.motionControl input:checked {
-  justify-items: end;
-  border-color: var(--hero-accent);
-  background: #28625e;
-  color: #cbfff0;
-}
-.motionControl input:focus-visible { outline: .125rem solid var(--hero-accent); outline-offset: .1875rem; }
 
 /* ---------- small art: drop secondary labels, then all text ---------- */
 /* margins in % of the figure width trim the bands those labels leave empty */
@@ -194,13 +115,7 @@
   .status3 { animation-delay: calc(var(--cycle) * -.5); }
   .status4 { animation-delay: calc(var(--cycle) * -.25); }
 
-  .stageIcon::after,
-  .stage:nth-child(3) .stageIcon::after {
-    animation: hto-stage var(--cycle) ease-in-out calc(var(--cycle) * (var(--stage) / 4 - 1)) infinite;
-  }
 
-  /* the switch pauses everything; keep this after the shorthands above */
-  .scene *, .stageIcon::after, .stage:nth-child(3) .stageIcon::after { animation-play-state: var(--play); }
 }
 
 @keyframes hto-flow { to { stroke-dashoffset: -100; } }
@@ -290,21 +205,7 @@
   2.5%, 23% { opacity: 1; transform: translateY(0); }
   25%, 100% { opacity: 0; transform: translateY(-4px); }
 }
-@keyframes hto-stage {
-  0%, 23% { opacity: 1; }
-  26%, 100% { opacity: .3; }
-}
 
-@media (width < 25rem) {
-  .stages { gap: var(--space-1) var(--space-2); }
-  .stage { gap: var(--space-1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .motionControl { display: none; }
-}
-@media (forced-colors: active) {
-  .motionControl input { appearance: auto; }
-}
 @media print {
   .figure { display: none; }
 }

@@ -50,7 +50,6 @@ export default async function GrievanceHelpPage() {
           <ButtonLink href="/c/help" variant="secondary">{hi ? 'मदद पर लौटें' : 'Back to help'}</ButtonLink>
         </CardBody>
       </Card>
-      <p className="pg-sample">{hi ? 'नमूना · यह डेमो है; नाम और संपर्क काल्पनिक हैं।' : 'Sample · this is a demo; names and contacts are fictional.'}</p>
     </div>
   );
 }

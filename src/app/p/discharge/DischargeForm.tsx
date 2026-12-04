@@ -22,7 +22,7 @@ export function DischargeForm({ cases }: { cases: CaseOption[] }) {
       <Textarea name="note" label="Note to the adjudicator" optional maxLength={2000} rows={2} placeholder="Anything the assessor should know about the final bill." />
       <details className="pg-stack pg-stack--tight">
         <summary>Confirm and submit the final bill</summary>
-        <p className="pg-small pg-muted">This starts the 3-hour discharge clock and sends the final bill for line-level adjudication — the authorisation here is the claim decision of record.</p>
+        <p className="pg-small pg-muted">This starts the 3-hour discharge clock and sends the final bill for line-level adjudication. The authorisation here is the claim decision of record.</p>
         <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? 'Submitting…' : 'Request discharge authorisation'}</Button></div>
       </details>
     </form>

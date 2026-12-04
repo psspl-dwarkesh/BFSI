@@ -21,7 +21,7 @@ export default async function AdminRulesPage() {
     <div className="pg">
       <PageHeader
         title="Rules studio"
-        subtitle="Each rule set is versioned. Only one version is live; decisions record the exact version they used."
+        subtitle="Each rule set is versioned. Only one version is live. Decisions record the exact version they used."
       />
 
       {LIFECYCLE.length ? (
@@ -61,11 +61,10 @@ export default async function AdminRulesPage() {
       ) : (
         <EmptyState
           title="No rule sets configured"
-          body="Rule sets appear here once a rules configurator drafts one. The demo seeds the renewal add-on rule set."
+          body="Rule sets appear here once a rules configurator drafts one."
           icon="sliders"
         />
       )}
-      <p className="pg-sample">Sample data · the rule sets and their versions are invented for the demo.</p>
     </div>
   );
 }

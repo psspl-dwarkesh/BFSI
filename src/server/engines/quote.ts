@@ -333,8 +333,8 @@ function calcHealth(input: QuoteInput, o: Resolved): { lines: QuoteLine[]; price
   let claimsExplanation: Bilingual;
   if (!input.isIndividualHealth) {
     claimsExplanation = {
-      en: 'Group pricing on claim experience is set by the underwriter at the group renewal; this quote adds no claim loading.',
-      hi: 'ग्रुप पॉलिसी में क्लेम के अनुभव पर कीमत ग्रुप रिन्यूअल के समय अंडरराइटर तय करते हैं; इस कोटेशन में क्लेम के कारण कोई लोडिंग नहीं जोड़ी गई है।',
+      en: 'Group pricing on claim experience is set by the underwriter at the group renewal. This quote adds no claim loading.',
+      hi: 'ग्रुप पॉलिसी में क्लेम के अनुभव पर कीमत ग्रुप रिन्यूअल के समय अंडरराइटर तय करते हैं। इस कोटेशन में क्लेम के कारण कोई लोडिंग नहीं जोड़ी गई है।',
     };
   } else if (n > 0) {
     claimsExplanation = {
@@ -343,8 +343,8 @@ function calcHealth(input: QuoteInput, o: Resolved): { lines: QuoteLine[]; price
     };
   } else {
     claimsExplanation = {
-      en: 'No claims this year. Claims never change an individual health premium (IRDAI); a claim-free year can grow your cumulative bonus.',
-      hi: 'इस साल कोई क्लेम नहीं। IRDAI के नियमों के अनुसार क्लेम से व्यक्तिगत हेल्थ प्रीमियम नहीं बदलता; बिना क्लेम वाला साल आपका क्यूमुलेटिव बोनस बढ़ा सकता है।',
+      en: 'No claims this year. Claims never change an individual health premium (IRDAI). A claim-free year can grow your cumulative bonus.',
+      hi: 'इस साल कोई क्लेम नहीं। IRDAI के नियमों के अनुसार क्लेम से व्यक्तिगत हेल्थ प्रीमियम नहीं बदलता। बिना क्लेम वाला साल आपका क्यूमुलेटिव बोनस बढ़ा सकता है।',
     };
   }
   lines.push(line('claims', { en: 'Claims this year', hi: 'इस साल के क्लेम' }, 0, 0, claimsExplanation));
@@ -538,8 +538,8 @@ function calculate(input: QuoteInput & QuoteExtras, o: Resolved): Calc {
   if (input.line === 'health' && input.isIndividualHealth) {
     taxExplanation = lastTax > 0
       ? {
-        en: `GST on individual health insurance is 0% since 22 Sep 2025. Last year you paid ${pct(L.taxRatePercent)}% GST (${inr(lastTax)}); this year you pay none.`,
-        hi: `22 सितंबर 2025 से व्यक्तिगत हेल्थ बीमा पर GST 0% है। पिछले साल आपने ${pct(L.taxRatePercent)}% GST (${inr(lastTax)}) दिया था; इस साल कोई GST नहीं।`,
+        en: `GST on individual health insurance is 0% since 22 Sep 2025. Last year you paid ${pct(L.taxRatePercent)}% GST (${inr(lastTax)}). This year you pay none.`,
+        hi: `22 सितंबर 2025 से व्यक्तिगत हेल्थ बीमा पर GST 0% है। पिछले साल आपने ${pct(L.taxRatePercent)}% GST (${inr(lastTax)}) दिया था। इस साल कोई GST नहीं।`,
       }
       : {
         en: 'GST on individual health insurance is 0% since 22 Sep 2025, so no tax is added.',

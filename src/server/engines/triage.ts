@@ -28,11 +28,11 @@ export function triageClaim(input: TriageInput): TriageOutput {
   if (input.legalNotice) complex.push('A legal notice is on file.');
 
   if (input.claimedPaise > thresholds.fastMaxPaise) blockers.push(`Amount ${inr(input.claimedPaise)} is above the fast-lane limit of ${inr(thresholds.fastMaxPaise)}.`);
-  if (input.coverageOverall === 'fail') blockers.push('A coverage rule recommends not paying; a processor must review it. Nothing is rejected automatically.');
+  if (input.coverageOverall === 'fail') blockers.push('A coverage rule recommends not paying. A processor must review it. Nothing is rejected automatically.');
   if (input.coverageOverall === 'refer') blockers.push('Some coverage checks need a processor to confirm.');
   if (input.minDocConfidence === null) blockers.push('Documents have not been read yet.');
   else if (input.minDocConfidence < thresholds.confidenceThreshold) {
-    blockers.push(`Lowest document confidence ${input.minDocConfidence.toFixed(2)} is below ${thresholds.confidenceThreshold.toFixed(2)}; a processor confirms the fields.`);
+    blockers.push(`Lowest document confidence ${input.minDocConfidence.toFixed(2)} is below ${thresholds.confidenceThreshold.toFixed(2)}. A processor confirms the fields.`);
   }
   if (input.fraudBand === 'medium') blockers.push(`Fraud score ${input.fraudScore} is in the medium band.`);
   if (input.priorClaims12m >= 2) blockers.push(`${input.priorClaims12m} claims in the last 12 months.`);

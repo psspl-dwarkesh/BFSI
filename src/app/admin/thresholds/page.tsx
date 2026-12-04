@@ -22,7 +22,7 @@ export default async function AdminThresholdsPage() {
     <div className="pg">
       <PageHeader
         title="Thresholds"
-        subtitle="The caps, limits and sampling rates decisions run on. A change is a new version; only one is live at a time."
+        subtitle="The caps, limits and sampling rates decisions run on. A change is a new version. Only one is live at a time."
       />
 
       {groups.length ? (
@@ -32,7 +32,6 @@ export default async function AdminThresholdsPage() {
       ) : (
         <EmptyState title="No thresholds configured" body="Threshold sets appear here once a threshold owner drafts one." icon="sliders" />
       )}
-      <p className="pg-sample">Sample data · every threshold value here is invented for the demo.</p>
     </div>
   );
 }

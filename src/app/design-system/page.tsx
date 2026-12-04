@@ -80,7 +80,7 @@ import './design-system.css';
 
 export const metadata: Metadata = {
   title: 'Design system',
-  description: 'Abhaya Insurance (demo) UI kit: tokens, components and patterns rendered with synthetic sample data.',
+  description: 'Abhaya Insurance UI kit: tokens, components and patterns.',
 };
 
 const PORTALS: readonly Portal[] = ['customer', 'partner', 'ops', 'admin'];
@@ -232,7 +232,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
 
   const users: Record<Portal, { name: string; roleLabel: string; persona?: string }> = {
     customer: { name: 'Meera Iyer', roleLabel: 'Policyholder' },
-    partner: { name: 'Ravi Menon', roleLabel: 'Hospital insurance desk', persona: 'Sunrise Hospital (sample)' },
+    partner: { name: 'Ravi Menon', roleLabel: 'Hospital insurance desk', persona: 'Sunrise Hospital' },
     ops: { name: 'Asha Rao', roleLabel: 'Claims processor' },
     admin: { name: 'Vikram Shah', roleLabel: 'Rules configurator' },
   };
@@ -310,7 +310,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
 
   const kv = [
     { label: 'Policy number', value: <span className="mono">ABH-HL-24-118204</span> },
-    { label: 'Plan', value: 'Family Floater Silver (sample)' },
+    { label: 'Plan', value: 'Family Floater Silver' },
     { label: 'Sum insured', value: <Amount paise={10_00_000_00} locale={locale} /> },
     { label: 'No-claim bonus', value: <Amount paise={1_00_000_00} locale={locale} />, hint: '10% added for one claim-free year' },
     { label: 'Insured members', value: 'Meera Iyer (self), Arvind Iyer (spouse), Diya Iyer (daughter, 9)' },
@@ -334,14 +334,14 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
     <PortalShell
       portal={portal}
       locale={locale}
-      brand={{ name: 'Abhaya Insurance', tagline: 'Design system · demo', href: qs(portal) }}
+      brand={{ name: 'Abhaya Insurance', tagline: 'Design system', href: qs(portal) }}
       user={users[portal]}
       sections={sections}
       tabBar={portal === 'customer' ? undefined : false}
       banner={
-        <DemoBar locale={locale} clockOffsetMs={offsetMs} personaSlot={<span>Viewing as {users[portal].name} (sample)</span>}>
+        <DemoBar locale={locale} clockOffsetMs={offsetMs} personaSlot={<span>Viewing as {users[portal].name}</span>}>
           <form action={resetDemo}>
-            <button type="submit" className="ds-demobar-reset">Reset demo state</button>
+            <button type="submit" className="ds-demobar-reset">Reset page state</button>
           </form>
         </DemoBar>
       }
@@ -363,10 +363,9 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
       <div className="page-body">
         <PageHeader
           breadcrumbs={[{ label: 'Home', href: '/' }, { label: 'Design system' }]}
-          eyebrow="Abhaya Insurance (demo) · UI kit"
+          eyebrow="Abhaya Insurance · UI kit"
           title="Design system"
-          status={<Badge tone="sample" icon="flag">Sample data</Badge>}
-          subtitle="One token set and one component library for four front doors. Every specimen below uses synthetic data; no real policy, person or payment appears here."
+          subtitle="One token set and one component library for four front doors."
           meta={[
             <span key="p"><Icon name="layers" size={14} /> {toneTitle[portal]}</span>,
             <span key="t"><Icon name={theme === 'dark' ? 'moon' : 'sun'} size={14} /> {theme === 'dark' ? dict.shell.darkTheme : dict.shell.lightTheme}</span>,
@@ -387,7 +386,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
             items={PORTALS.map((p) => ({ id: p, href: qs(p), label: toneTitle[p], icon: p === 'customer' ? 'user' : p === 'partner' ? 'building' : p === 'ops' ? 'briefcase' : 'sliders' }))}
           />
           <div className="cluster gap-2 text-sm">
-            <span className="text-secondary">Demo clock:</span>
+            <span className="text-secondary">Clock offset:</span>
             {[0, 30, 6 * 60, 24 * 60].map((m) => (
               <ButtonLink key={m} href={qs(portal, m)} size="sm" variant={m === offsetMinutes ? 'primary' : 'secondary'} aria-current={m === offsetMinutes ? 'true' : undefined}>
                 {m === 0 ? 'Real time' : m < 60 ? `+${m} min` : `+${m / 60} h`}
@@ -395,7 +394,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
             ))}
           </div>
           {stpPausedAt ? (
-            <Alert tone="warning" title="Straight-through processing is paused (demo)" role="status">
+            <Alert tone="warning" title="Straight-through processing is paused" role="status">
               Paused at {new Date(stpPausedAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}. New claims go to manual review until someone resumes it.
             </Alert>
           ) : null}
@@ -405,7 +404,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
         <Section
           id="accents"
           title="Four front doors, one system"
-          description="Each portal keeps the navy brand and adds one accent, so staff juggling windows never mistake which surface they are in. Operations and admin are compact (36px rows); customer and partner are comfortable (48px)."
+          description="Each portal keeps the navy brand and adds one accent, so staff juggling windows never mistake which surface they are in. Operations and admin are compact (36px rows). Customer and partner are comfortable (48px)."
         >
           <div className="grid" style={{ ['--grid-min' as string]: '13.75rem' }}>
             {PORTALS.map((p) => (
@@ -518,7 +517,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
         </Section>
 
         {/* ---------------- Icons ---------------- */}
-        <Section id="icons" title={`Icons (${ICON_NAMES.length})`} description="Inline SVG on a 24px grid, 1.75 stroke, currentColor. Decorative by default; pass label when the icon stands alone.">
+        <Section id="icons" title={`Icons (${ICON_NAMES.length})`} description="Inline SVG on a 24px grid, 1.75 stroke, currentColor. Decorative by default. Pass label when the icon stands alone.">
           <ul className="ds-icons">
             {ICON_NAMES.map((name) => (
               <li key={name}>
@@ -530,7 +529,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
         </Section>
 
         {/* ---------------- Actions ---------------- */}
-        <Section id="actions" title="Actions" description="One primary action per view. Danger is reserved for kill switches and destructive confirms. Every target is at least 24px; standard controls are 44px (36px in compact portals).">
+        <Section id="actions" title="Actions" description="One primary action per view. Danger is reserved for kill switches and destructive confirms. Every target is at least 24px. Standard controls are 44px (36px in compact portals).">
           <Card>
             <div className="stack gap-5">
               <Specimen label="Variants">
@@ -635,7 +634,6 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
                   <Badge tone="accent">New</Badge>
                   <Badge tone="brand">Gold plan</Badge>
                   <Badge tone="outline" icon="car">Motor</Badge>
-                  <Badge tone="sample">Sample</Badge>
                   <span className="cluster gap-1 text-sm">Messages <CountBadge count={3} label="3 unread messages" /></span>
                 </div>
               </Card>
@@ -691,7 +689,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
               value={<>Save <Amount paise={1_216_00} locale={locale} /> on renewal</>}
               description="Applies to your Family Floater renewal due on 4 Feb 2027."
               guardrail="Within the retention budget approved for 2026-27. One offer per policy year."
-              why="You have been with us for 4 years and your last claim took longer than we promised. Our rules allow this discount in that situation; it is not linked to any sales target."
+              why="You have been with us for 4 years and your last claim took longer than we promised. Our rules allow this discount in that situation. It is not linked to any sales target."
               actions={<ButtonLink href="#forms" variant="primary" size="sm">Apply to my renewal</ButtonLink>}
               locale={locale}
             />
@@ -715,7 +713,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
         </Section>
 
         {/* ---------------- Clocks & timeline ---------------- */}
-        <Section id="clocks" title="Promise clocks and the audit timeline" description="Clocks tick every second and turn amber under 25% remaining, red only once breached. Use the demo clock buttons above to travel forward in time.">
+        <Section id="clocks" title="Promise clocks and the audit timeline" description="Clocks tick every second and turn amber under 25% remaining, red only once breached. Use the clock offset buttons above to move forward in time.">
           <div className="grid" style={{ ['--grid-min' as string]: '15.625rem' }}>
             <Card><PromiseClock label="Decision on your claim" startedAt={at(-1 * HOUR)} dueAt={at(5 * HOUR)} serverNowOffsetMs={offsetMs} locale={locale} /></Card>
             <Card><PromiseClock label="Pre-auth response" startedAt={at(-50 * MIN)} dueAt={at(10 * MIN)} serverNowOffsetMs={offsetMs} locale={locale} /></Card>
@@ -781,7 +779,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
         </Section>
 
         {/* ---------------- Queue ---------------- */}
-        <Section id="queue" title="Work queue" description="Ranked by deadline risk. The left rail shows SLA state; the row text says it too. Keyboard: j and k move, Enter opens, a approves.">
+        <Section id="queue" title="Work queue" description="Ranked by deadline risk. The left rail shows SLA state, and the row text says it too. Keyboard: j and k move, Enter opens, a approves.">
           <QueueKeyboard enableApprove locale={locale}>
             <QueueTable
               caption="My queue: 6 claims, most urgent first"
@@ -800,7 +798,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
                 return (
                   <QueueRow key={row.id} href={`#queue`} title={row.id} subtitle={row.who} tone={tone} locale={locale}>
                     <td className="ui-hide-below-md">{row.line}</td>
-                    <td>{isApproved ? <StatusChip tone="good" size="sm">Approved (demo)</StatusChip> : <ClaimStatusChip status={row.status} audience="staff" locale={locale} size="sm" />}</td>
+                    <td>{isApproved ? <StatusChip tone="good" size="sm">Approved</StatusChip> : <ClaimStatusChip status={row.status} audience="staff" locale={locale} size="sm" />}</td>
                     <td className="ui-align-end"><Amount paise={row.amount} locale={locale} /></td>
                     <td>
                       <PromiseClock compact label={row.label} startedAt={at(row.start)} dueAt={at(row.due)} pausedAt={row.paused !== undefined ? at(row.paused) : null} serverNowOffsetMs={offsetMs} locale={locale} />
@@ -899,7 +897,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
             </Card>
             <Card>
               <FunnelChart
-                title="Renewal funnel, December (sample)"
+                title="Renewal funnel, December"
                 description="Policies due this month, by furthest step reached."
                 stages={[
                   { label: 'Reminder sent', value: 12_480 },
@@ -914,7 +912,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
             <Card>
               <Donut
                 title="Open claims by line"
-                description="983 open claims (sample)."
+                description="983 open claims."
                 centerLabel="open claims"
                 segments={[
                   { label: 'Health · cashless', value: 412 },
@@ -1051,7 +1049,7 @@ export default async function DesignSystemPage({ searchParams }: { searchParams:
             <ul className="stack gap-2 text-sm">
               <li><strong>Live refresh</strong>: the indicator in the top bar polls <code>/design-system/live</code> every 4 seconds and refreshes the page when the cursor changes (every 15 seconds here). It pauses while the tab is hidden.</li>
               <li><strong>Offline banner</strong>: turn off your network to see it at the top of this page.</li>
-              <li><strong>Session expiry</strong>: this demo session ends 3 minutes after the page loads, so the warning at the bottom appears after about 1 minute. Choose &ldquo;Stay signed in&rdquo; to extend it by 10 minutes; nothing on the page is lost.</li>
+              <li><strong>Session expiry</strong>: the session on this page ends 3 minutes after it loads, so the warning at the bottom appears after about 1 minute. Choose &ldquo;Stay signed in&rdquo; to extend it by 10 minutes. Nothing on the page is lost.</li>
             </ul>
           </Card>
         </Section>

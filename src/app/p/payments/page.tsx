@@ -50,8 +50,7 @@ export default async function PaymentsPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Payment advice" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Payment advice" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Payments" value={String(payments.length)} icon="bank" />

@@ -1194,12 +1194,14 @@
   scrollbar-width: thin;
 }
 .ui-shell__content { min-width: 0; min-height: calc(100dvh - var(--topbar-height)); display: flex; flex-direction: column; }
-.ui-shell__main { flex: 1; width: 100%; margin-inline: auto; padding: var(--space-5) var(--page-pad) var(--space-7); container: portal-content / inline-size; }
+/* Main column: fills the space beside the rail up to 120rem, with one fluid gutter (same as the MRE portal). */
+.ui-shell { --workspace-gutter: clamp(1rem, 2.2vw, 2.5rem); }
+.ui-shell__main { flex: 1; width: 100%; margin-inline: auto; padding: var(--workspace-gutter) var(--workspace-gutter) var(--space-7); container: portal-content / inline-size; }
 .ui-shell__main:focus { outline: none; }
-.ui-shell__main--md { max-width: calc(var(--container-md) + 2 * var(--page-pad)); }
-.ui-shell__main--lg { max-width: calc(var(--container-lg) + 2 * var(--page-pad)); }
-.ui-shell__main--xl { max-width: calc(var(--container-xl) + 2 * var(--page-pad)); }
-.ui-shell__main--full { max-width: none; }
+.ui-shell__main--md { max-width: calc(var(--container-md) + 2 * var(--workspace-gutter)); }
+.ui-shell__main--lg,
+.ui-shell__main--xl,
+.ui-shell__main--full { max-width: 120rem; }
 .ui-shell__footer { margin-top: auto; }
 
 .ui-nav { display: flex; flex-direction: column; gap: var(--space-4); }
@@ -1245,15 +1247,6 @@
 @media (max-width: 22.5rem) {
   .ui-shell__brand-name { font-size: var(--text-sm); }
   .ui-brandmark { width: 1.75rem; height: 1.75rem; }
-}
-@media screen and (min-width: 100rem) {
-  .ui-shell { --sidebar-width: 17rem; --workspace-gutter: clamp(2rem, 2.5vw, 3.5rem); }
-  .ui-shell__main { padding-inline: var(--workspace-gutter); padding-block: var(--space-6) var(--space-8); }
-  .ui-shell__main--lg { max-width: 90rem; }
-  .ui-shell__main--full { max-width: 112rem; }
-}
-@media screen and (min-width: 120rem) {
-  .ui-shell { --sidebar-width: 18.5rem; }
 }
 @media (max-width: 40rem) {
   .ui-shell--tabbar .ui-shell__tabbar {
@@ -1303,9 +1296,9 @@
 .ui-compliance__inner {
   display: grid;
   gap: var(--space-6);
-  max-width: calc(var(--container-lg) + 2 * var(--page-pad));
+  max-width: 120rem;
   margin-inline: auto;
-  padding: var(--space-6) var(--page-pad);
+  padding: var(--space-6) var(--workspace-gutter, var(--page-pad));
 }
 @media (min-width: 60rem) { .ui-compliance__inner { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
 .ui-compliance__grievance { display: flex; flex-direction: column; gap: var(--space-2); }

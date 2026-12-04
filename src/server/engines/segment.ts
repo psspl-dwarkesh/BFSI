@@ -11,7 +11,7 @@ export const SEGMENT_TREATMENTS: Record<SegmentOutput['cell'], string> = {
   high_value_low_risk: 'Digital journey, auto-renew invitation, relationship touch from the agent',
   high_value_high_risk: 'Retention specialist call, service issues fixed first, approved offer only if needed',
   low_value_low_risk: 'Fully digital one-click renewal',
-  low_value_high_risk: 'Digital sequence with a tailored message and a low-cost offer; agent only if the customer engages',
+  low_value_high_risk: 'Digital sequence with a tailored message and a low-cost offer, agent only if the customer engages',
 };
 
 export const SEGMENT_OVERLAYS = ['first_renewal', 'senior', 'claim_this_year', 'open_complaint', 'lapsed', 'group'] as const;
@@ -20,7 +20,7 @@ export type SegmentOverlay = (typeof SEGMENT_OVERLAYS)[number];
 /** How each overlay changes the default treatment. */
 export const OVERLAY_TREATMENTS: Record<SegmentOverlay, string> = {
   first_renewal: 'First renewal: explain what the policy covered this year and how renewal works before asking for payment',
-  senior: 'Senior citizen: offer an assisted call and large-print documents; an increase above 10% needs review before it is offered',
+  senior: 'Senior citizen: offer an assisted call and large-print documents. An increase above 10% needs review before it is offered',
   claim_this_year: 'Claim this year: apply the claims-to-renewal playbook before the first reminder',
   open_complaint: 'Open complaint: pause sales messages and send only the statutory renewal notice until the complaint is closed',
   lapsed: 'Lapsed: reinstatement or new-policy journey, then a win-back sequence for up to 90 days',

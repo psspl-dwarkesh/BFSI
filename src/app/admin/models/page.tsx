@@ -60,7 +60,6 @@ export default async function AdminModelsPage() {
           />
         </CardBody>
       </Card>
-      <p className="pg-sample">Sample data · the models, metrics and drift figures are invented for the demo.</p>
     </div>
   );
 }

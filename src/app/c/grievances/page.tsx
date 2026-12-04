@@ -65,7 +65,7 @@ export default async function GrievancesPage() {
                 </CardBody>
               </Card>
             );
-          }) : <EmptyState title={hi ? 'कोई शिकायत नहीं' : 'No complaints yet'} body={hi ? 'अगर कुछ ठीक नहीं है, तो हमें बताएँ — हम उसे ठीक करेंगे।' : 'If something is not right, tell us and we will put it right.'} icon="gavel" headingLevel={3} />}
+          }) : <EmptyState title={hi ? 'कोई शिकायत नहीं' : 'No complaints yet'} body={hi ? 'अगर कुछ ठीक नहीं है, तो हमें बताएँ। हम उसे ठीक करेंगे।' : 'If something is not right, tell us and we will put it right.'} icon="gavel" headingLevel={3} />}
         </div>
 
         <Card as="aside">

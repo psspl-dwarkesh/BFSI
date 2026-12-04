@@ -137,7 +137,7 @@ export default async function AdminHealthPage() {
           </Card>
 
           <Card as="aside">
-            <CardHeader title="Demo controls" subtitle="Time travel and catastrophe mode for demonstrations. Time travel needs demo mode on." icon="settings" />
+            <CardHeader title="Clock and catastrophe controls" subtitle="Shift the system clock or declare catastrophe mode. Clock shifts only work where this environment allows them." icon="settings" />
             <CardBody className="pg-stack">
               <ClockOffsetForm />
               <DeclareCatastropheForm />
@@ -145,7 +145,6 @@ export default async function AdminHealthPage() {
           </Card>
         </div>
       </div>
-      <p className="pg-sample">Sample data · settings, switches and catastrophe events are seeded for the demo.</p>
     </div>
   );
 }

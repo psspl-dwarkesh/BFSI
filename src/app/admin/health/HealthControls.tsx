@@ -10,8 +10,8 @@ export function ClockOffsetForm() {
   return (
     <form action={submit} className="pg-stack pg-stack--tight">
       {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
-      <Input type="number" name="days" label="Shift the demo clock by (days)" defaultValue="0" step="1" min={-400} max={400} suffix="days" hint="0 resets to real time. Up to 400 days either way." />
-      <div className="pg-actions"><SubmitButton size="sm" pendingLabel="Shifting…">Apply time travel</SubmitButton></div>
+      <Input type="number" name="days" label="Shift the system clock by (days)" defaultValue="0" step="1" min={-400} max={400} suffix="days" hint="0 resets to real time. Up to 400 days either way." />
+      <div className="pg-actions"><SubmitButton size="sm" pendingLabel="Shifting…">Apply clock shift</SubmitButton></div>
     </form>
   );
 }
@@ -30,7 +30,7 @@ export function DeclareCatastropheForm() {
         <Input name="perils" label="Perils (comma-separated)" required placeholder="cyclone, flood" />
         <Input name="regions" label="Regions (comma-separated)" required placeholder="MH, GJ" />
         <Input type="number" name="days" label="Active for (days)" defaultValue="7" min={1} max={365} suffix="days" />
-        <Checkbox name="confirm" label="I confirm declaring catastrophe mode; relaxations apply in the affected regions." checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+        <Checkbox name="confirm" label="I confirm declaring catastrophe mode. Relaxations apply in the affected regions." checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
         <div className="pg-actions"><SubmitButton size="sm" variant="danger" disabled={!confirmed} pendingLabel="Declaring…">Declare catastrophe</SubmitButton></div>
       </form>
     </details>

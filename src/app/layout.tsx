@@ -10,12 +10,12 @@ import { getLocale, getTheme } from '@/i18n';
 
 export const metadata: Metadata = {
   title: {
-    template: '%s · Abhaya Insurance (demo)',
-    default: 'Abhaya Insurance (demo)',
+    template: '%s · Abhaya Insurance',
+    default: 'Abhaya Insurance',
   },
   description:
-    'Abhaya Insurance is a fictional insurer for demonstration: health and motor claims and renewals with visible promise clocks, named people and itemised money. Synthetic data only.',
-  applicationName: 'Abhaya Insurance (demo)',
+    'Health and motor claims and renewals with visible promise clocks, named decision makers and itemised money.',
+  applicationName: 'Abhaya Insurance',
   robots: { index: false, follow: false },
 };
 

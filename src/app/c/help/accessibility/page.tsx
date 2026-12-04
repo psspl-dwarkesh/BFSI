@@ -10,17 +10,17 @@ export default async function AccessibilityPage() {
   const hi = (await getLocale()) === 'hi';
   const points = hi
     ? [
-        'कीबोर्ड से पूरा पोर्टल चलाया जा सकता है; फ़ोकस हमेशा दिखता है।',
+        'कीबोर्ड से पूरा पोर्टल चलाया जा सकता है। फ़ोकस हमेशा दिखता है।',
         'स्क्रीन-रीडर के लिए सही लेबल, शीर्षक और लाइव-रीजन सूचनाएँ।',
-        'रंग कंट्रास्ट WCAG AA स्तर का; केवल रंग पर निर्भर कोई जानकारी नहीं।',
-        'हिंदी और अंग्रेज़ी; टेक्स्ट बड़ा करने पर भी लेआउट टूटता नहीं।',
+        'रंग कंट्रास्ट WCAG AA स्तर का है। कोई भी जानकारी केवल रंग पर निर्भर नहीं है।',
+        'हिंदी और अंग्रेज़ी में उपलब्ध। टेक्स्ट बड़ा करने पर भी लेआउट नहीं टूटता।',
         'डार्क मोड और कम-गति (reduced motion) पसंद का सम्मान।',
       ]
     : [
-        'The whole portal works by keyboard; focus is always visible.',
+        'The whole portal works by keyboard. Focus is always visible.',
         'Proper labels, headings and live-region announcements for screen readers.',
-        'Colour contrast at WCAG AA; no information conveyed by colour alone.',
-        'Hindi and English; the layout holds when text is enlarged.',
+        'Colour contrast meets WCAG AA. No information is conveyed by colour alone.',
+        'Available in Hindi and English. The layout holds when text is enlarged.',
         'Dark mode and reduced-motion preferences are respected.',
       ];
   return (
@@ -34,7 +34,7 @@ export default async function AccessibilityPage() {
           </ul>
         </CardBody>
       </Card>
-      <p className="pg-sample">{hi ? 'कोई बाधा मिले तो सहायक से बताएँ — हम सुधारेंगे।' : 'If anything gets in your way, tell the assistant — we will fix it.'}</p>
+      <p className="pg-sample">{hi ? 'कोई बाधा मिले तो सहायक को बताएँ। हम उसे ठीक करेंगे।' : 'If anything gets in your way, tell the assistant and we will fix it.'}</p>
     </div>
   );
 }

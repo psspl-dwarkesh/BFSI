@@ -37,7 +37,7 @@ export default async function AdminUsersPage() {
       </section>
 
       <Card>
-        <CardHeader title="All users" subtitle="Roles are granted through role assignments; authority limits cap what an approver can sign off." icon="users" />
+        <CardHeader title="All users" subtitle="Roles are granted through role assignments. Authority limits cap what an approver can sign off." icon="users" />
         <CardBody>
           <DataTable
             caption="Users and their active roles"
@@ -99,7 +99,6 @@ export default async function AdminUsersPage() {
       <div className="pg-actions">
         <ButtonLink href="/admin/access" variant="secondary" icon="clipboard">Open access-review queue</ButtonLink>
       </div>
-      <p className="pg-sample">Sample data · every name, email and authority figure here is invented for the demo.</p>
     </div>
   );
 }

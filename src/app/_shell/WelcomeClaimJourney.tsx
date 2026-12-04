@@ -7,24 +7,17 @@ import styles from './welcome-claim-journey.module.css';
  * Welcome hero: the "trust core". A shield floats over a lit podium, wrapped in tilted orbit rings.
  * The policyholder and hospital send a sample claim in, the core reviews and decides, and the payout
  * travels to the bank and back round the ring to the policyholder. One CSS cycle (--cycle) drives the
- * story and the stage list under the art. Every element settles to the "approved" frame when motion
- * is reduced or the Animate switch is off. The SVG has no backdrop: it sits on the hero gradient.
+ * story. Every element settles to the "approved" frame when the visitor asks for reduced motion.
+ * The SVG has no backdrop: it sits on the hero gradient.
  */
 
 type Copy = { en: string; hi: string };
 const t = (copy: Copy, locale: Locale) => copy[locale];
 
-const STAGES: Array<{ icon: IconName; label: Copy }> = [
-  { icon: 'file-text', label: { en: 'Report', hi: 'दर्ज' } },
-  { icon: 'shield-check', label: { en: 'Review', hi: 'समीक्षा' } },
-  { icon: 'check-circle', label: { en: 'Decide', hi: 'निर्णय' } },
-  { icon: 'rupee', label: { en: 'Pay', hi: 'भुगतान' } },
-];
-
 const STATUS: Array<{ title: Copy; detail: Copy; done?: boolean }> = [
   { title: { en: 'Claim filed', hi: 'क्लेम दर्ज' }, detail: { en: '3 documents received', hi: '3 दस्तावेज़ मिले' } },
   { title: { en: 'Coverage checked', hi: 'कवरेज जाँचा गया' }, detail: { en: 'Policy rules applied', hi: 'पॉलिसी नियम लागू' } },
-  { title: { en: 'Approved ₹48,200', hi: 'स्वीकृत ₹48,200' }, detail: { en: 'Reason recorded', hi: 'कारण दर्ज' }, done: true },
+  { title: { en: 'Approved ₹51,000', hi: 'स्वीकृत ₹51,000' }, detail: { en: 'Reason recorded', hi: 'कारण दर्ज' }, done: true },
   { title: { en: 'Paid via UPI', hi: 'UPI से भुगतान' }, detail: { en: 'Policyholder notified', hi: 'पॉलिसीधारक को सूचना' }, done: true },
 ];
 
@@ -272,12 +265,12 @@ function TrustScene({ locale, label }: { locale: Locale; label: string }) {
       <Payout path={PATH.bankOut} className={styles.atBankOut} />
       <Payout path={PATH.payout} className={styles.atPayout} />
 
-      {/* sample claim card */}
+      {/* claim card */}
       <g className={styles.card}>
         <rect x="16" y="36" width="222" height="96" rx="14" fill="url(#hto-card)" stroke="#4f7aa0" strokeOpacity=".8" />
         <path d="M30 37h194" stroke="#fff" strokeOpacity=".08" />
-        <text x="34" y="62" className={styles.kicker}>{locale === 'hi' ? 'नमूना क्लेम' : 'SAMPLE CLAIM'}</text>
-        <text x="220" y="62" textAnchor="end" className={styles.mono}>HC-24017</text>
+        <text x="34" y="62" className={styles.kicker}>{locale === 'hi' ? 'हेल्थ क्लेम' : 'HEALTH CLAIM'}</text>
+        <text x="220" y="62" textAnchor="end" className={styles.mono}>CLM-104210</text>
         <text x="34" y="88" className={styles.cardTitle}>{locale === 'hi' ? 'स्वास्थ्य प्रतिपूर्ति' : 'Health reimbursement'}</text>
         <rect x="34" y="104" width="186" height="6" rx="3" fill="#24476a" />
         <rect x="34" y="104" width="186" height="6" rx="3" fill="url(#hto-progress)" className={styles.progress} />
@@ -314,23 +307,9 @@ export function WelcomeClaimJourney({ locale }: { locale: Locale }) {
       <TrustScene
         locale={locale}
         label={locale === 'hi'
-          ? 'नमूना क्लेम: पॉलिसीधारक और अस्पताल दस्तावेज़ भेजते हैं, बीमा कोर कवरेज जाँचकर ₹48,200 स्वीकृत करता है, और भुगतान बैंक से पॉलिसीधारक तक पहुँचता है।'
-          : 'Sample claim: the policyholder and hospital send documents, the insurer checks coverage and approves ₹48,200, and the payout travels through the bank to the policyholder.'}
+          ? 'एक हेल्थ क्लेम: पॉलिसीधारक और अस्पताल दस्तावेज़ भेजते हैं। बीमाकर्ता कवरेज जाँचकर ₹51,000 स्वीकृत करता है। भुगतान बैंक से पॉलिसीधारक तक पहुँचता है।'
+          : 'A health claim. The policyholder and hospital send documents. The insurer checks coverage and approves ₹51,000. The payout travels through the bank to the policyholder.'}
       />
-      <figcaption className={styles.caption}>
-        <ol className={styles.stages} aria-label={locale === 'hi' ? 'नमूना क्लेम के चरण' : 'Sample claim stages'}>
-          {STAGES.map((stage, i) => (
-            <li className={styles.stage} key={stage.icon} style={{ ['--stage' as string]: i }}>
-              <span className={styles.stageIcon}><Icon name={stage.icon} size={16} /></span>
-              <span>{t(stage.label, locale)}</span>
-            </li>
-          ))}
-        </ol>
-        <label className={styles.motionControl}>
-          <input type="checkbox" role="switch" defaultChecked />
-          <span>{locale === 'hi' ? 'एनीमेशन' : 'Animate'}</span>
-        </label>
-      </figcaption>
     </figure>
   );
 }

@@ -26,7 +26,7 @@ export function ProgressSteps({ steps, current, locale = 'en', label, className 
     <div className={cx('ui-steps', className)}>
       <p className="ui-steps__summary" aria-hidden="true">
         {interpolate(dict.step, { n: n(Math.min(current + 1, steps.length)), total: n(steps.length) })}
-        {steps[current] ? <> — <strong>{steps[current].label}</strong></> : null}
+        {steps[current] ? <>: <strong>{steps[current].label}</strong></> : null}
       </p>
       <ol className="ui-steps__list" aria-label={label}>
         {steps.map((step, i) => {

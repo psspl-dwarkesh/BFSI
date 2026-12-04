@@ -66,7 +66,6 @@ export default async function AdminNetworkPage() {
           />
         </CardBody>
       </Card>
-      <p className="pg-sample">Sample data · every partner, risk score and rate card here is invented for the demo.</p>
     </div>
   );
 }

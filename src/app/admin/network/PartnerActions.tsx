@@ -37,7 +37,7 @@ export function PartnerActions({ id, empanelment, cashless }: { id: string; empa
         {sensitive ? (
           <Checkbox
             name="confirm"
-            label="I confirm this suspension/delisting; the partner will be notified and cashless may stop."
+            label="I confirm this suspension/delisting. The partner will be notified and cashless may stop."
             checked={confirmed}
             onChange={(e) => setConfirmed(e.target.checked)}
           />

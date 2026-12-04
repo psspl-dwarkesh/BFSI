@@ -27,7 +27,7 @@ export async function setKillSwitchAction(form: FormData): Promise<void> {
       decisionPoint,
       scope,
       active: willPause,
-      reason: `${willPause ? 'Paused' : 'Resumed'} ${decisionPoint}/${scope} from the Ops health console (demo)`,
+      reason: `${willPause ? 'Paused' : 'Resumed'} ${decisionPoint}/${scope} from the Ops health console`,
     }),
   );
   revalidatePath('/admin/health');

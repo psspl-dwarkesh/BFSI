@@ -12,18 +12,18 @@ export default async function HelpPage() {
   const hi = (await getLocale()) === 'hi';
 
   const guides: Array<{ icon: Parameters<typeof Icon>[0]['name']; title: string; steps: string[] }> = hi ? [
-    { icon: 'heart-pulse', title: 'अस्पताल में भर्ती (कैशलेस)', steps: ['नेटवर्क अस्पताल का बीमा डेस्क चुनें और अपना ई-कार्ड दिखाएँ।', 'अस्पताल पूर्व-अनुमोदन अनुरोध भेजता है; हम 1 घंटे में जवाब देते हैं।', 'डिस्चार्ज के समय अंतिम बिल पर 3 घंटे में निर्णय मिलता है।'] },
-    { icon: 'file-text', title: 'इलाज के बाद प्रतिपूर्ति', steps: ['मूल बिल, डिस्चार्ज सारांश और रिपोर्ट अपलोड करें।', 'हम बताते हैं कि क्या-क्या चाहिए — एक ही बार में माँगते हैं।', 'स्वीकृति के बाद राशि सीधे आपके सत्यापित खाते में आती है।'] },
-    { icon: 'car', title: 'वाहन दुर्घटना या क्षति', steps: ['सुरक्षित स्थान पर जाएँ; ज़रूरत हो तो पुलिस को सूचित करें।', 'ऐप से नुकसान की फोटो लें (गाइडेड कैप्चर)।', 'नेटवर्क गैराज चुनें; ₹50,000 से ऊपर सर्वेयर आता है।'] },
+    { icon: 'heart-pulse', title: 'अस्पताल में भर्ती (कैशलेस)', steps: ['नेटवर्क अस्पताल का बीमा डेस्क चुनें और अपना ई-कार्ड दिखाएँ।', 'अस्पताल पूर्व-अनुमोदन अनुरोध भेजता है। हम 1 घंटे में जवाब देते हैं।', 'डिस्चार्ज के समय अंतिम बिल पर 3 घंटे में निर्णय मिलता है।'] },
+    { icon: 'file-text', title: 'इलाज के बाद प्रतिपूर्ति', steps: ['मूल बिल, डिस्चार्ज सारांश और रिपोर्ट अपलोड करें।', 'हम बताते हैं कि क्या-क्या चाहिए। सब कुछ एक ही बार में माँगते हैं।', 'स्वीकृति के बाद राशि सीधे आपके सत्यापित खाते में आती है।'] },
+    { icon: 'car', title: 'वाहन दुर्घटना या क्षति', steps: ['सुरक्षित स्थान पर जाएँ। ज़रूरत हो तो पुलिस को सूचित करें।', 'ऐप से नुकसान की फोटो लें (गाइडेड कैप्चर)।', 'नेटवर्क गैराज चुनें। ₹50,000 से ऊपर के क्लेम में सर्वेयर आता है।'] },
   ] : [
-    { icon: 'heart-pulse', title: 'Hospital admission (cashless)', steps: ['Go to the insurance desk of a network hospital and show your e-card.', 'The hospital sends a pre-authorisation request; we respond within 1 hour.', 'At discharge, the final bill gets a decision within 3 hours.'] },
-    { icon: 'file-text', title: 'Reimbursement after treatment', steps: ['Upload the original bills, discharge summary and reports.', 'We tell you exactly what is needed — in one consolidated list.', 'Once approved, the amount goes straight to your verified bank account.'] },
-    { icon: 'car', title: 'Vehicle accident or damage', steps: ['Move to a safe place; inform the police if needed.', 'Take photos of the damage from the app (guided capture).', 'Pick a network garage; a surveyor attends for claims above ₹50,000.'] },
+    { icon: 'heart-pulse', title: 'Hospital admission (cashless)', steps: ['Go to the insurance desk of a network hospital and show your e-card.', 'The hospital sends a pre-authorisation request. We respond within 1 hour.', 'At discharge, the final bill gets a decision within 3 hours.'] },
+    { icon: 'file-text', title: 'Reimbursement after treatment', steps: ['Upload the original bills, discharge summary and reports.', 'We tell you exactly what is needed, in one consolidated list.', 'Once approved, the amount goes straight to your verified bank account.'] },
+    { icon: 'car', title: 'Vehicle accident or damage', steps: ['Move to a safe place. Inform the police if needed.', 'Take photos of the damage from the app (guided capture).', 'Pick a network garage. A surveyor attends for claims above ₹50,000.'] },
   ];
 
   return (
     <div className="pg">
-      <PageHeader title={hi ? 'मदद और गाइड' : 'Help & guides'} subtitle={hi ? 'कुछ होने पर क्या करें — आसान शब्दों में।' : 'What to do when something happens — in plain words.'} />
+      <PageHeader title={hi ? 'मदद और गाइड' : 'Help & guides'} subtitle={hi ? 'कुछ होने पर क्या करें, आसान शब्दों में।' : 'What to do when something happens, in plain words.'} />
 
       <Alert tone="info" icon="shield" title={hi ? 'हम कभी OTP नहीं माँगते' : 'We never ask for your OTP'}>
         {hi ? 'फ़ोन, ईमेल या व्हाट्सऐप पर हम आपका OTP, PIN या कार्ड नंबर कभी नहीं माँगते।' : 'We will never ask for your OTP, PIN or card number by phone, email or WhatsApp.'}

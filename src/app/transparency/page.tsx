@@ -40,7 +40,7 @@ export default async function TransparencyPage() {
       <a className="ui-skip-link" href="#main-content">Skip to content</a>
       <header className="entry-bar">
         <div className="entry-wrap entry-bar__inner">
-          <EntryBrand demoLabel={hi ? 'डेमो' : 'Demo'} />
+          <EntryBrand />
           <LanguageSwitch current={locale} />
         </div>
       </header>
@@ -48,7 +48,7 @@ export default async function TransparencyPage() {
         <div className="pg">
           <header className="pg-stack pg-stack--tight">
             <h1 className="pg-section-title" style={{ fontSize: 'var(--text-2xl)' }}>{hi ? 'सेवा रिकॉर्ड' : 'Service record'}</h1>
-            <p className="pg-muted">{hi ? 'हमारी सेवा के सार्वजनिक आँकड़े — सिंथेटिक डेमो डेटा।' : 'Public figures on how we serve — synthetic demo data.'}</p>
+            <p className="pg-muted">{hi ? 'हमारी सेवा के सार्वजनिक आँकड़े।' : 'Public figures on how we serve.'}</p>
           </header>
 
           <div className="pg-grid pg-grid--wide">
@@ -76,8 +76,6 @@ export default async function TransparencyPage() {
               <p className="pg-muted">{hi ? `कुल ${grievances.total} में से ${grievances.resolved} शिकायतें हल/बंद।` : `${grievances.resolved} of ${grievances.total} complaints resolved or closed.`}</p>
             </CardBody>
           </Card>
-
-          <p className="pg-sample">{hi ? 'नमूना · हर आँकड़ा डेमो डेटा से गणना किया गया है।' : 'Sample · every figure is computed from synthetic demo data.'}</p>
         </div>
       </main>
     </div>

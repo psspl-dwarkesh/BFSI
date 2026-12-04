@@ -34,7 +34,7 @@ export const CLAIM_CHECKLISTS: Record<string, { items: ChecklistItem[] }> = {
   ] },
   health_cashless: { items: [
     item('discharge_summary', 'Discharge summary', 'डिस्चार्ज सारांश',
-      'The hospital uploads this at discharge; you do not need to send it.', 'अस्पताल डिस्चार्ज पर इसे भेजता है; आपको नहीं भेजना है।', { source: 'hospital' }),
+      'The hospital uploads this at discharge. You do not need to send it.', 'अस्पताल डिस्चार्ज पर इसे भेजता है। आपको नहीं भेजना है।', { source: 'hospital' }),
     item('final_bill', 'Final hospital bill with break-up', 'विवरण सहित अस्पताल का अंतिम बिल',
       'The hospital uploads the itemised bill for the final approval.', 'अंतिम मंज़ूरी के लिए अस्पताल विस्तृत बिल भेजता है।', { source: 'hospital' }),
     item('investigation_reports', 'Investigation and lab reports', 'जाँच और लैब रिपोर्ट',

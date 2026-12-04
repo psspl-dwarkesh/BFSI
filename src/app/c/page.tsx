@@ -24,7 +24,7 @@ const COPY = {
     renewIn: (d: number) => (d > 0 ? `Renewal due in ${d} day${d === 1 ? '' : 's'}` : d === 0 ? 'Renewal due today' : `Renewal was due ${-d} day${d === -1 ? '' : 's'} ago`),
     ends: 'Cover ends', viewPolicy: 'View policy', track: 'Track claim', with: 'With', pending: (n: number) => `${n} thing${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} your attention`,
     pendingBody: 'A claim is waiting for a document from you. Upload it to keep things moving.', unread: (n: number) => `${n} unread message${n === 1 ? '' : 's'}`,
-    quick: 'Quick actions', sample: 'Sample data · every name, number and amount here is invented for the demo.', noPolicies: 'No policies found on your account.',
+    quick: 'Quick actions', noPolicies: 'No policies found on your account.',
     status: { active: 'Active', grace: 'In grace period', lapsed: 'Lapsed', renewed: 'Renewed', expired: 'Expired', cancelled: 'Cancelled', ported_out: 'Moved to another insurer' } as Record<string, string>,
   },
   hi: {
@@ -34,7 +34,7 @@ const COPY = {
     renewIn: (d: number) => (d > 0 ? `${d} दिन में रिन्यूअल` : d === 0 ? 'आज रिन्यूअल है' : `रिन्यूअल ${-d} दिन पहले था`),
     ends: 'कवर समाप्त', viewPolicy: 'पॉलिसी देखें', track: 'क्लेम ट्रैक करें', with: 'किसके पास', pending: (n: number) => `${n} काम आपके ध्यान के लिए`,
     pendingBody: 'एक क्लेम आपके दस्तावेज़ का इंतज़ार कर रहा है। उसे अपलोड करें।', unread: (n: number) => `${n} अपठित संदेश`,
-    quick: 'त्वरित कार्य', sample: 'नमूना डेटा · यहाँ हर नाम, नंबर और राशि डेमो के लिए बनाई गई है।', noPolicies: 'आपके खाते पर कोई पॉलिसी नहीं मिली।',
+    quick: 'त्वरित कार्य', noPolicies: 'आपके खाते पर कोई पॉलिसी नहीं मिली।',
     status: { active: 'सक्रिय', grace: 'ग्रेस अवधि में', lapsed: 'लैप्स', renewed: 'रिन्यू हुई', expired: 'समाप्त', cancelled: 'रद्द', ported_out: 'दूसरे बीमाकर्ता को गई' } as Record<string, string>,
   },
 } as const;
@@ -97,7 +97,6 @@ export default async function CustomerHome() {
           )}
         </CardBody>
       </Card>
-      <p className="pg-sample">{t.sample}</p>
     </div>
   );
 }

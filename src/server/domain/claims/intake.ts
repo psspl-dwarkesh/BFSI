@@ -140,7 +140,7 @@ export async function submitClaim(ctx: Ctx, claimId: string, expectedVersion?: n
   const lateDays = Math.floor((ctx.now.getTime() - Date.parse(claim.incident_at)) / 86400_000);
   const lateLimit = claim.line === 'motor' ? 7 : 30;
   if (lateDays > lateLimit && !claim.late_intimation_reason) {
-    throw new DomainError('late_reason', `This loss happened ${lateDays} days ago. Tell us briefly why it is being reported now — it will not be held against the claim.`);
+    throw new DomainError('late_reason', `This loss happened ${lateDays} days ago. Tell us briefly why it is being reported now. It will not be held against the claim.`);
   }
   const dup = await findDuplicate(ctx, claim);
   const claimNo = await nextNumber(ctx, 'claim_no_seq', 'CLM-');

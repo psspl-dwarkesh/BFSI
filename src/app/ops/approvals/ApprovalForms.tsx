@@ -86,7 +86,7 @@ export function CommitteeDecideForm({ recommendationId, members }: { recommendat
             ))}
           </fieldset>
         ) : null}
-        <Textarea name="minutes" label="Minutes" required rows={3} minLength={20} hint="Record the discussion — the letter repeats the clause and the appeal route." />
+        <Textarea name="minutes" label="Minutes" required rows={3} minLength={20} hint="Record the discussion. The letter repeats the clause and the appeal route." />
         <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Saving…">Record decision</SubmitButton></div>
       </form>
     </details>

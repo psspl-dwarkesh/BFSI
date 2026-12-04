@@ -101,10 +101,10 @@ export function mockBillLines(claimedPaise: number, diagnosis: string, days: num
     { lineNo: 2, category: 'nursing', description: 'Nursing charges', days, quantity: days, claimedPaise: share(8), confidence: 0.93 },
     { lineNo: 3, category: 'surgeon', description: 'Surgeon / consultant fees', quantity: 1, claimedPaise: share(22), confidence: 0.91 },
     { lineNo: 4, category: 'investigations', description: 'Blood tests and imaging', quantity: 1, claimedPaise: share(14), confidence: 0.9 },
-    { lineNo: 5, category: 'medicines', description: 'Pharmacy — medicines', quantity: 1, claimedPaise: share(30), confidence: 0.84 + (seed % 5) / 100 },
+    { lineNo: 5, category: 'medicines', description: 'Pharmacy (medicines)', quantity: 1, claimedPaise: share(30), confidence: 0.84 + (seed % 5) / 100 },
     { lineNo: 6, category: 'consumables', description: 'Surgical consumables', quantity: 1, claimedPaise: share(12), confidence: 0.82 },
     { lineNo: 7, category: 'non_medical', description: 'Admission kit and toiletries', quantity: 1, claimedPaise: share(3), confidence: 0.95 },
-    { lineNo: 8, category: 'other', description: `Procedure charges — ${diagnosis || 'treatment'}`, quantity: 1, claimedPaise: 0, confidence: 0.88 },
+    { lineNo: 8, category: 'other', description: `Procedure charges: ${diagnosis || 'treatment'}`, quantity: 1, claimedPaise: 0, confidence: 0.88 },
   ];
   const allocated = lines.reduce((t, l) => t + l.claimedPaise, 0);
   lines[7].claimedPaise = Math.max(0, claimedPaise - allocated);

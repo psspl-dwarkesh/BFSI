@@ -51,7 +51,6 @@ export default async function OpsRenewalsPage() {
         <DataTable caption="Open renewals" captionHidden rowKey={(r) => r.renewalNo} rows={rows}
           empty={<EmptyState title="No open renewals" icon="refresh" compact />} columns={columns} />
       </CardBody></Card>
-      <p className="pg-sample">Synthetic demo data · renewals, scores and customers are invented for the demo.</p>
     </div>
   );
 }

@@ -113,7 +113,7 @@ async function autoAdjudicate(outer: Ctx, requestId: string) {
         reasons.push({ code: 'ENHANCEMENT', text: 'Enhancements are reviewed by a medical officer against the clinical update' });
       }
       const fraud = await runFraud(ctx, claim);
-      if (fraud.band !== 'low') reasons.push({ code: 'FRAUD_BAND', text: `Risk score ${fraud.score} (${fraud.band}) — reviewed by a person` });
+      if (fraud.band !== 'low') reasons.push({ code: 'FRAUD_BAND', text: `Risk score ${fraud.score} (${fraud.band}), reviewed by a person` });
       const cap = t.body.stpCapPaise.cashless ?? 0;
       if (approvedPaise > cap) reasons.push({ code: 'ABOVE_STP_CAP', text: `Above the automatic authorisation cap of ${formatINR(cap)}` });
       const policy = await ctx.db.one<{ copay_percent: number; sum_insured_paise: number; cumulative_bonus_paise: number }>('select copay_percent, sum_insured_paise, cumulative_bonus_paise from insure.policies where id = $1', [claim.policy_id]);
@@ -172,7 +172,7 @@ async function authorise(ctx: Ctx, req: PreauthRow, claim: ClaimRow, approvedPai
       [decisionNo, claim.id, req.kind === 'enhancement' ? 'enhancement' : 'preauth', approvedPaise, req.estimate_paise, rationale, isRule ? null : ctx.actor.id, isRule ? PREAUTH_ACTOR.id : null, isRule ? 'STP' : 'MO', claim.claim_no, ctx.now.toISOString()]);
     await ctx.db.query("update insure.preauth_requests set status = 'approved', approved_paise = $2, customer_share_paise = $3, decided_at = $4, decision_id = $5 where id = $1",
       [req.id, approvedPaise, customerShare, ctx.now.toISOString(), d.id]);
-    if (claim.status === 'under_validation') await moveClaim(ctx, claim, 'under_assessment', `Cashless authorised (${req.request_no}); patient admitted`);
+    if (claim.status === 'under_validation') await moveClaim(ctx, claim, 'under_assessment', `Cashless authorised (${req.request_no}). Patient admitted`);
     await post(ctx, [{ claimId: claim.id, policyId: claim.policy_id, account: 'reserve', amountPaise: Math.max(0, approvedPaise - (claim.claimed_paise ?? 0)) , reason: `Reserve aligned to authorisation ${req.request_no}` }]);
   }
   if (breach > 0) await post(ctx, [{ claimId: claim.id, policyId: claim.policy_id, account: 'breach_cost', amountPaise: breach, reason: `Discharge authorised ${Math.ceil(lateMs / 60000)} min after the 3-hour limit` }]);

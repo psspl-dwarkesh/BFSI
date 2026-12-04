@@ -23,13 +23,13 @@ export default async function OpsClaimsPage() {
     <div className="pg">
       <PageHeader
         title="Claims"
-        subtitle="Every claim in your line and region. Open work is listed first; closed claims follow."
+        subtitle="Every claim in your line and region. Open work is listed first, then closed claims."
         meta={[<span key="n"><Badge tone="outline">{open.length} open</Badge></span>, <span key="t">{rows.length} in scope</span>]}
       />
       <Card><CardBody>
         <ClaimsBrowser rows={rows} offsetMs={offsetMs} />
       </CardBody></Card>
-      <p className="pg-sample">Synthetic demo data · every name, number and amount is invented. Open a claim to see the full case on one screen.</p>
+      <p className="pg-sample">Open a claim to see the full case on one screen.</p>
     </div>
   );
 }

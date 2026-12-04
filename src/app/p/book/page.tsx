@@ -34,8 +34,7 @@ export default async function BookPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Customer book" subtitle={actor.partnerName ?? undefined}
-        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+      <PageHeader title="Customer book" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pg-grid pg-grid--wide">
         <StatTile label="Policies in book" value={String(rows.length)} icon="users" />

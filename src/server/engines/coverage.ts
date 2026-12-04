@@ -60,7 +60,7 @@ function policyInForce(input: CoverageInput, version: string, ruleId: string, cl
       return {
         bucket: null,
         rule: rule('refer',
-          `Loss date ${lossDay} falls in the renewal grace period (${graceDays} days, ends ${graceEnd}). Cover for grace days depends on renewal; processor to confirm.`,
+          `Loss date ${lossDay} falls in the renewal grace period (${graceDays} days, ends ${graceEnd}). Cover for grace days depends on renewal. Processor to confirm.`,
           bi('Your policy was in its renewal grace period on the loss date. A processor will confirm your cover once the renewal is paid.',
             'नुकसान के दिन आपकी पॉलिसी नवीनीकरण की छूट अवधि (ग्रेस पीरियड) में थी। नवीनीकरण का भुगतान होने पर प्रोसेसर आपके कवर की पुष्टि करेंगे।')),
       };
@@ -68,7 +68,7 @@ function policyInForce(input: CoverageInput, version: string, ruleId: string, cl
     if (policy.status === 'renewed') {
       return {
         bucket: null,
-        rule: rule('refer', `Loss date ${lossDay} is after this policy period (ended ${policy.periodEnd}); the policy was renewed, so the claim belongs on the renewed policy.`,
+        rule: rule('refer', `Loss date ${lossDay} is after this policy period (ended ${policy.periodEnd}). The policy was renewed, so the claim belongs on the renewed policy.`,
           bi('The loss happened after this policy year ended. We will move your claim to your renewed policy.',
             'नुकसान इस पॉलिसी वर्ष के खत्म होने के बाद हुआ। हम आपका क्लेम आपकी नवीनीकृत पॉलिसी पर ले जाएँगे।')),
       };
@@ -92,13 +92,13 @@ function policyInForce(input: CoverageInput, version: string, ruleId: string, cl
 
   if (policy.status === 'grace') {
     const explanation = instalment
-      ? `Instalment (${policy.premiumMode}) premium is due; cover continues during the ${graceDays}-day grace period. Confirm the instalment before settlement.`
+      ? `Instalment (${policy.premiumMode}) premium is due. Cover continues during the ${graceDays}-day grace period. Confirm the instalment before settlement.`
       : `Policy is in grace (${graceDays} days). Confirm premium receipt before settlement.`;
     return {
       bucket: null,
       rule: rule('refer', explanation,
-        bi('A premium instalment is due. Your cover continues during the grace period; please pay it so we can settle the claim.',
-          'प्रीमियम की एक किस्त बाकी है। छूट अवधि में आपका कवर जारी रहता है; कृपया किस्त जमा करें ताकि हम क्लेम का भुगतान कर सकें।')),
+        bi('A premium instalment is due. Your cover continues during the grace period. Please pay it so we can settle the claim.',
+          'प्रीमियम की एक किस्त बाकी है। छूट अवधि में आपका कवर जारी रहता है। कृपया किस्त जमा करें ताकि हम क्लेम का भुगतान कर सकें।')),
     };
   }
 
@@ -193,7 +193,7 @@ function healthRules(input: CoverageInput, rules: HealthProductRules, version: s
     const data = { coverFrom, lossDate: lossDay, daysCovered, initialWaitingDays: rules.initialWaitingDays, cause: claim.cause };
     if (accident) {
       out.push({ bucket: null, rule: makeRule(version, 'H-03', name, 'pass', clause,
-        `Cause '${claim.cause}' is an accident; the initial waiting period does not apply.`,
+        `Cause '${claim.cause}' is an accident, so the initial waiting period does not apply.`,
         bi('Accidents are covered from the first day.', 'दुर्घटना पहले दिन से कवर होती है।'), data) });
     } else if (daysCovered < rules.initialWaitingDays) {
       out.push({ bucket: null, rule: makeRule(version, 'H-03', name, 'fail', clause,
@@ -214,7 +214,7 @@ function healthRules(input: CoverageInput, rules: HealthProductRules, version: s
     const matched = firstKeyword(diagnosis, rules.specificDiseases);
     const data = { diagnosis, matched, coverFrom, monthsCovered, waitingMonths: rules.specificDiseaseWaitingMonths };
     if (!diagnosis && !accident) {
-      out.push({ bucket: null, rule: makeRule(version, 'H-04', name, 'refer', clause, 'Diagnosis not available yet; re-run when the discharge summary or pre-authorisation arrives.',
+      out.push({ bucket: null, rule: makeRule(version, 'H-04', name, 'refer', clause, 'Diagnosis not available yet. Re-run when the discharge summary or pre-authorisation arrives.',
         bi('We will check waiting periods once we have the diagnosis from the hospital.', 'अस्पताल से निदान (डायग्नोसिस) मिलने पर हम प्रतीक्षा अवधि की जाँच करेंगे।'), data) });
     } else if (!matched) {
       out.push({ bucket: null, rule: makeRule(version, 'H-04', name, 'pass', clause, `Diagnosis '${diagnosis}' is not on the specified disease list.`,
@@ -244,7 +244,7 @@ function healthRules(input: CoverageInput, rules: HealthProductRules, version: s
     const undisclosed = relevant.filter((c) => !isDisclosed(c));
     const data = { diagnosis, relevant, undisclosed, coverFrom, monthsCovered, pedWaitingMonths: rules.pedWaitingMonths, moratoriumMonths: rules.moratoriumMonths };
     if (!diagnosis && !accident) {
-      out.push({ bucket: null, rule: makeRule(version, 'H-05', name, 'refer', clause, 'Diagnosis not available yet; pre-existing disease check pending.',
+      out.push({ bucket: null, rule: makeRule(version, 'H-05', name, 'refer', clause, 'Diagnosis not available yet. Pre-existing disease check pending.',
         bi('We will check your health history once we have the diagnosis.', 'निदान मिलने पर हम आपकी स्वास्थ्य जानकारी की जाँच करेंगे।'), data) });
     } else if (relevant.length === 0) {
       out.push({ bucket: null, rule: makeRule(version, 'H-05', name, 'pass', clause, 'No pre-existing condition on record matches the diagnosis.',
@@ -280,7 +280,7 @@ function healthRules(input: CoverageInput, rules: HealthProductRules, version: s
     const data = { diagnosis, cause: claim.cause, matched: hit };
     if (hit) {
       out.push({ bucket: null, rule: makeRule(version, 'H-06', name, 'fail', clause,
-        `Diagnosis or cause matches the permanent exclusion '${hit}'. Recommendation only; a person decides.`,
+        `Diagnosis or cause matches the permanent exclusion '${hit}'. Recommendation only. A person decides.`,
         bi(`Treatment related to "${hit}" is not covered by your policy. A claims officer will review this before any decision.`,
           `"${hit}" से जुड़ा इलाज आपकी पॉलिसी में कवर नहीं है। कोई भी फ़ैसला लेने से पहले क्लेम अधिकारी इसकी समीक्षा करेंगे।`), data) });
     } else {
@@ -410,11 +410,11 @@ function motorRules(input: CoverageInput, rules: MotorProductRules, version: str
       out.push({ bucket: null, rule: makeRule(version, 'M-02', name, 'refer', clause, 'No vehicle on the policy record.',
         bi('We need to confirm the vehicle details on your policy.', 'हमें आपकी पॉलिसी में गाड़ी की जानकारी की पुष्टि करनी है।'), data) });
     } else if (!stated) {
-      out.push({ bucket: null, rule: makeRule(version, 'M-02', name, 'refer', clause, 'Registration number not yet captured on the claim; confirm from photos or RC.',
+      out.push({ bucket: null, rule: makeRule(version, 'M-02', name, 'refer', clause, 'Registration number not yet captured on the claim. Confirm from photos or RC.',
         bi('We will confirm your vehicle number from the photos or registration certificate.', 'हम फ़ोटो या रजिस्ट्रेशन सर्टिफ़िकेट से आपकी गाड़ी का नंबर पक्का करेंगे।'), data) });
     } else if (insured !== stated) {
       out.push({ bucket: null, rule: makeRule(version, 'M-02', name, 'fail', clause,
-        `Claim vehicle ${claim.vehicleRegNo} does not match insured vehicle ${vehicle?.regNo}. Recommendation only; check for a typing error.`,
+        `Claim vehicle ${claim.vehicleRegNo} does not match insured vehicle ${vehicle?.regNo}. Recommendation only. Check for a typing error.`,
         bi(`The vehicle number on the claim (${claim.vehicleRegNo}) is different from the insured vehicle (${vehicle?.regNo}). A claims officer will check this.`,
           `क्लेम में गाड़ी का नंबर (${claim.vehicleRegNo}) बीमित गाड़ी (${vehicle?.regNo}) से अलग है। क्लेम अधिकारी इसकी जाँच करेंगे।`), data) });
     } else {
@@ -437,7 +437,7 @@ function motorRules(input: CoverageInput, rules: MotorProductRules, version: str
         bi('We are checking the driving licence with the transport registry.', 'हम परिवहन रजिस्ट्री से ड्राइविंग लाइसेंस की जाँच कर रहे हैं।'), data) });
     } else if (!claim.driverLicenceValid) {
       out.push({ bucket: null, rule: makeRule(version, 'M-03', name, 'refer', clause,
-        'Licence registry reports the licence as not valid for this vehicle class on the loss date. Processor to verify; a licence issue is a referral, not an automatic rejection.',
+        'Licence registry reports the licence as not valid for this vehicle class on the loss date. Processor to verify. A licence issue is a referral, not an automatic rejection.',
         bi('We need to check the driver\'s licence details with you. A claims officer will contact you.',
           'हमें आपसे ड्राइवर के लाइसेंस की जानकारी की पुष्टि करनी है। क्लेम अधिकारी आपसे संपर्क करेंगे।'), data) });
     } else {
@@ -456,7 +456,7 @@ function motorRules(input: CoverageInput, rules: MotorProductRules, version: str
         bi('Your policy covers private use. We need to understand how the vehicle was being used at the time.', 'आपकी पॉलिसी निजी उपयोग के लिए है। हमें समझना है कि उस समय गाड़ी किस काम में थी।'), data) });
     } else {
       out.push({ bucket: null, rule: makeRule(version, 'M-04', name, 'pass', clause,
-        claim.vehicleUseAtLoss ? `Use at loss '${claim.vehicleUseAtLoss}' is permitted.` : 'Use at loss not stated; taken as declared.',
+        claim.vehicleUseAtLoss ? `Use at loss '${claim.vehicleUseAtLoss}' is permitted.` : 'Use at loss not stated. Taken as declared.',
         bi('The vehicle was used as your policy allows.', 'गाड़ी का उपयोग पॉलिसी के अनुसार था।'), data) });
     }
   }
@@ -470,14 +470,14 @@ function motorRules(input: CoverageInput, rules: MotorProductRules, version: str
     const data = { cause: claim.cause, excluded, covered };
     const causeText = claim.cause.replace(/_/g, ' ');
     if (excluded) {
-      out.push({ bucket: null, rule: makeRule(version, 'M-05', name, 'fail', clause, `Cause '${claim.cause}' matches the exclusion '${excluded}'. Recommendation only; a person decides.`,
+      out.push({ bucket: null, rule: makeRule(version, 'M-05', name, 'fail', clause, `Cause '${claim.cause}' matches the exclusion '${excluded}'. Recommendation only. A person decides.`,
         bi(`Loss caused by ${excluded.replace(/_/g, ' ')} is not covered by your policy. A claims officer will review this before any decision.`,
           `${excluded.replace(/_/g, ' ')} से हुआ नुकसान आपकी पॉलिसी में कवर नहीं है। कोई भी फ़ैसला लेने से पहले क्लेम अधिकारी इसकी समीक्षा करेंगे।`), data) });
     } else if (thirdParty || covered) {
       out.push({ bucket: 'covered', rule: makeRule(version, 'M-05', name, 'pass', clause, `Cause '${claim.cause}' is a covered peril${thirdParty ? ' (third-party liability)' : ''}.`,
         bi(`Damage from ${causeText} is covered.`, `${causeText} से हुआ नुकसान कवर है।`), data) });
     } else {
-      out.push({ bucket: null, rule: makeRule(version, 'M-05', name, 'refer', clause, `Cause '${claim.cause}' is not on the peril list; processor to classify.`,
+      out.push({ bucket: null, rule: makeRule(version, 'M-05', name, 'refer', clause, `Cause '${claim.cause}' is not on the peril list. Processor to classify.`,
         bi('A claims officer will confirm which part of your policy covers this loss.', 'क्लेम अधिकारी पुष्टि करेंगे कि यह नुकसान पॉलिसी के किस हिस्से में कवर है।'), data) });
     }
   }
@@ -528,7 +528,7 @@ function motorRules(input: CoverageInput, rules: MotorProductRules, version: str
     const name = 'Financier interest';
     const financier = policy.financier?.trim() || null;
     out.push(financier
-      ? { bucket: 'note', rule: makeRule(version, 'M-08', name, 'pass', clause, `Hypothecated to ${financier}; total-loss and theft settlements follow the financier's entitlement.`,
+      ? { bucket: 'note', rule: makeRule(version, 'M-08', name, 'pass', clause, `Hypothecated to ${financier}. Total-loss and theft settlements follow the financier's entitlement.`,
         bi(`Your vehicle is financed by ${financier}. If the vehicle is a total loss or stolen, the payment goes to ${financier} first.`,
           `आपकी गाड़ी ${financier} से फ़ाइनेंस है। गाड़ी पूरी तरह खराब होने या चोरी होने पर भुगतान पहले ${financier} को जाएगा।`), { financier }) }
       : { bucket: null, rule: makeRule(version, 'M-08', name, 'pass', clause, 'No financier recorded on the policy.',
@@ -543,7 +543,7 @@ function motorRules(input: CoverageInput, rules: MotorProductRules, version: str
     const data = { incidentAt: claim.incidentAt, reportedAt: claim.reportedAt, daysToReport: days, limitDays: LATE_INTIMATION_DAYS };
     if (days > LATE_INTIMATION_DAYS) {
       out.push({ bucket: null, rule: makeRule(version, 'M-09', name, 'refer', clause,
-        `Reported ${days} days after the loss (more than ${LATE_INTIMATION_DAYS}). Record the reason; late intimation is not a reason to reject.`,
+        `Reported ${days} days after the loss (more than ${LATE_INTIMATION_DAYS}). Record the reason, because late intimation is not a reason to reject.`,
         bi(`You told us ${days} days after the loss. That is fine. We may ask why, but a late report alone is never a reason to reject a claim.`,
           `आपने नुकसान के ${hn(days)} दिन बाद सूचना दी। कोई बात नहीं। हम देर का कारण पूछ सकते हैं, पर सिर्फ़ देर से सूचना देने पर कोई क्लेम अस्वीकार नहीं होता।`), data) });
     } else {

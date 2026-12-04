@@ -68,7 +68,7 @@ export default async function OpsAdjudicationPage() {
                     />
                   </>
                 ) : (
-                  <p className="pg-muted pg-small">No assessment submitted yet — awaiting an estimate or bill.</p>
+                  <p className="pg-muted pg-small">No assessment submitted yet. Awaiting an estimate or bill.</p>
                 )}
                 <AdjudicateForm claimNo={c.claimNo} suggestedRupees={(((c.totalPayablePaise ?? c.claimedPaise) ?? 0) / 100).toString()} />
               </CardBody>
@@ -78,7 +78,6 @@ export default async function OpsAdjudicationPage() {
       ) : (
         <Card><CardBody><EmptyState title="Nothing awaiting assessment" body="Claims move here once they reach validation or assessment." icon="check-circle" compact /></CardBody></Card>
       )}
-      <p className="pg-sample">Synthetic demo data · every name, number and amount is invented.</p>
     </div>
   );
 }

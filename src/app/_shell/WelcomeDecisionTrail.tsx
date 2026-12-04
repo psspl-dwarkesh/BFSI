@@ -5,7 +5,7 @@ import styles from './welcome-decision-trail.module.css';
 
 /*
  * Workflow-section art: one claim record, and every desk that touches it adds a signed entry to a
- * hash-chained trail. Entries arrive in the order of the PublicClaimFlow steps beside it, then the
+ * hash-chained trail. Entries arrive in claim order, then the
  * outcome is written back to the record and the chain is shown as verified. Colours come from theme
  * tokens, so the art follows light and dark themes. The static frame (reduced motion) is the full trail.
  */
@@ -41,14 +41,14 @@ export function WelcomeDecisionTrail({ locale }: { locale: Locale }) {
         role="img"
         fill="none"
         aria-label={hi
-          ? 'नमूना क्लेम रिकॉर्ड: हर डेस्क एक हस्ताक्षरित प्रविष्टि जोड़ती है, निर्णय रिकॉर्ड में लिखा जाता है और हैश चेन सत्यापित होती है।'
-          : 'Sample claim record: each desk adds a signed entry, the outcome is written back to the record, and the hash chain is verified.'}
+          ? 'क्लेम रिकॉर्ड: हर डेस्क एक हस्ताक्षरित प्रविष्टि जोड़ती है। निर्णय रिकॉर्ड में लिखा जाता है और हैश चेन सत्यापित होती है।'
+          : 'Claim record. Each desk adds a signed entry. The outcome is written back to the record and the hash chain is verified.'}
       >
         {/* the claim record */}
         <g>
           <rect x="20" y="34" width="168" height="272" rx="14" className={styles.record} />
-          <text x="36" y="60" className={styles.kicker}>{hi ? 'नमूना क्लेम' : 'SAMPLE CLAIM'}</text>
-          <text x="36" y="82" className={styles.recordTitle}>HC-24017</text>
+          <text x="36" y="60" className={styles.kicker}>{hi ? 'हेल्थ क्लेम' : 'HEALTH CLAIM'}</text>
+          <text x="36" y="82" className={styles.recordTitle}>CLM-104210</text>
           <path d="M36 96h136" className={styles.rule} />
           {[120, 96, 110].map((w, i) => <rect key={w} x="36" y={110 + i * 14} width={w} height="6" rx="3" className={styles.skeleton} />)}
           {[36, 80, 124].map((x) => (
@@ -62,7 +62,7 @@ export function WelcomeDecisionTrail({ locale }: { locale: Locale }) {
             <rect x="36" y="222" width="136" height="66" rx="10" className={styles.outcomeBox} />
             <Icon name="check-circle" x={48} y={234} width={18} height={18} className={styles.accentIcon} strokeWidth={2} />
             <text x="72" y="248" className={styles.outcomeTitle}>{hi ? 'स्वीकृत' : 'Approved'}</text>
-            <text x="48" y="273" className={styles.outcomeDetail}>{hi ? '₹48,200 देय' : '₹48,200 payable'}</text>
+            <text x="48" y="273" className={styles.outcomeDetail}>{hi ? '₹51,000 देय' : '₹51,000 payable'}</text>
           </g>
         </g>
 

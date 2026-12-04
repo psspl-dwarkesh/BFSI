@@ -20,7 +20,7 @@ export function InvoiceForm({ claims }: { claims: ClaimOption[] }) {
       </div>
       <details className="pg-stack pg-stack--tight">
         <summary>Confirm and submit the final invoice</summary>
-        <p className="pg-small pg-muted">Within tolerance of the authorisation the settlement is approved automatically; above it an assessor reviews the difference.</p>
+        <p className="pg-small pg-muted">Within tolerance of the authorisation, the settlement is approved automatically. Above it, an assessor reviews the difference.</p>
         <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? 'Submitting…' : 'Submit final invoice'}</Button></div>
       </details>
     </form>

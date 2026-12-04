@@ -39,7 +39,7 @@ export function AdjudicateForm({ claimNo, suggestedRupees }: { claimNo: string; 
         <Textarea
           name="rationale" label="Rationale" required rows={3}
           minLength={adverse ? 20 : 10}
-          hint={adverse ? 'At least a couple of sentences — the committee and the customer will read it.' : 'At least a sentence.'}
+          hint={adverse ? 'At least a couple of sentences. The committee and the customer will read it.' : 'At least a sentence.'}
         />
         <div className="pg-actions">
           <SubmitButton variant={adverse ? 'secondary' : 'primary'} pendingLabel="Saving…" disabled={pending}>

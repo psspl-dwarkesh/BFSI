@@ -84,7 +84,7 @@ function eligibleActions(i: NbaInput): Map<NbaAction, string> {
   if (i.recentRejection) issues.push('a claim was recently rejected');
   if (issues.length) {
     eligible.set('service_recovery_first',
-      `Fix the service issue before asking for payment: ${issues.join(', ')}. Give the customer a clear timeline and next step first; the renewal conversation comes after.`);
+      `Fix the service issue before asking for payment: ${issues.join(', ')}. Give the customer a clear timeline and next step first. The renewal conversation comes after.`);
   }
   if (i.poorClaimExperience) {
     eligible.set('retention_call',
@@ -121,7 +121,7 @@ function eligibleActions(i: NbaInput): Map<NbaAction, string> {
       'Pays reliably but has no auto-pay mandate: invite them to turn on auto-renew so next year needs no action.');
   }
   eligible.set('standard_reminder', i.band === 'likely'
-    ? 'Likely to renew: the standard reminder schedule is enough; no extra intervention is needed.'
+    ? 'Likely to renew: the standard reminder schedule is enough. No extra intervention is needed.'
     : 'No targeted action applies: keep the standard reminder schedule.');
   return eligible;
 }
@@ -165,11 +165,11 @@ export function nextBestAction(input: NbaInput): NbaOutput {
   const capReached = input.contactsThisWeek >= input.weeklyContactCap;
   if (capReached) {
     if (action === 'service_recovery_first') {
-      guardrailNotes.push(`Weekly contact cap reached (${input.contactsThisWeek} of ${input.weeklyContactCap}); service recovery is a service contact and is not held back by the cap. Hold every sales message.`);
+      guardrailNotes.push(`Weekly contact cap reached (${input.contactsThisWeek} of ${input.weeklyContactCap}). Service recovery is a service contact and is not held back by the cap. Hold every sales message.`);
       ranked = ranked.filter((a) => a === 'service_recovery_first');
     } else {
       const deferred = action;
-      guardrailNotes.push(`Weekly contact cap reached (${input.contactsThisWeek} of ${input.weeklyContactCap}): hold "${deferred}" until next week; only the statutory renewal notice may go out now.`);
+      guardrailNotes.push(`Weekly contact cap reached (${input.contactsThisWeek} of ${input.weeklyContactCap}): hold "${deferred}" until next week. Only the statutory renewal notice may go out now.`);
       action = 'standard_reminder';
       reason = `Contact limit reached for this week, so only the statutory renewal notice goes now. Next week: ${eligible.get(deferred) ?? deferred}`;
       ranked = ['standard_reminder', ...ranked.filter((a) => a !== 'standard_reminder')];

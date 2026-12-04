@@ -235,7 +235,7 @@ export async function submitFinalInvoice(ctx: Ctx, claimId: string, input: { inv
   emit(ctx, 'claim.invoice.submitted', { claimId, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.garage_id] }, { invoiceNo: input.invoiceNo, total: input.invoicePaise });
   if (input.invoicePaise > auth.amount_paise * (1 + t.body.estimateTolerancePercent / 100) + 500_000) {
     await createTask(ctx, { type: 'estimate_review', title: `Invoice above authorisation on ${claim.claim_no}`, recordType: 'claim', recordId: claimId, recordRef: claim.claim_no, queueRole: 'motor_assessor', dueAt: new Date(ctx.now.getTime() + 86400_000), priority: 2 });
-    return { approved: false, payablePaise: payable, reason: 'Invoice is above the authorised amount — an assessor will review the difference' };
+    return { approved: false, payablePaise: payable, reason: 'Invoice is above the authorised amount. An assessor will review the difference' };
   }
   return asActor(ctx, MOTOR_ACTOR, async (inner) => {
     const fresh = await loadClaim(inner, claimId, { lock: true });
@@ -269,7 +269,7 @@ export async function settleTotalLoss(ctx: Ctx, claimId: string, input: { salvag
   await insertAssessment(ctx, claim, 'assessor', [
     { lineNo: 1, category: 'part', description: 'Insured declared value (total loss)', quantity: 1, claimedPaise: v.idvPaise, payablePaise: v.idvPaise },
     { lineNo: 2, category: 'labour', description: 'Compulsory deductible', quantity: 1, claimedPaise: deductible, payablePaise: 0, reasonCode: 'DEDUCTIBLE', clause: 'IMT compulsory deductible' },
-    { lineNo: 3, category: 'labour', description: 'Salvage retained by customer', quantity: 1, claimedPaise: Math.max(0, input.salvagePaise), payablePaise: 0, reasonCode: 'SALVAGE', clause: 'Total loss — salvage' },
+    { lineNo: 3, category: 'labour', description: 'Salvage retained by customer', quantity: 1, claimedPaise: Math.max(0, input.salvagePaise), payablePaise: 0, reasonCode: 'SALVAGE', clause: 'Total loss: salvage' },
   ], { claimed: v.idvPaise, payable: amount }, { totalLoss: true, steps: ['Registration cancellation with RTO', 'Salvage disposal', 'Financier no-objection'] });
   audit(ctx, 'claim.total_loss.proposed', 'claim', claim.claim_no, { idv: v.idvPaise, salvage: input.salvagePaise, amount }, input.note);
   void actor;
