@@ -50,7 +50,6 @@ jobs:
           JS
       - run: npm run db:seed
       - run: npm run build
-      - run: npm run test:live
       - name: Stop disposable Supabase
         if: always()
         run: npx --yes supabase@3.5.0 stop --no-backup

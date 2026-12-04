@@ -1,0 +1,158 @@
+// A8 Ops health: platform settings (demo mode, clock offset, failure toggles), kill switches, active catastrophe
+// events, work-queue depths and recent domain-event volume. Read-only this pass — kill switches are shown, not toggled.
+import type { Metadata } from 'next';
+import { formatDateTime } from '@/i18n';
+import { read } from '@/server/command';
+import { requirePageRole } from '@/server/portal';
+import { adminHealth } from '@/server/read/admin';
+import { Alert, Badge, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, KillSwitchConfirm, PageHeader, StatTile, StatusChip, SubmitButton, type DataTableColumn, type KeyValueItem } from '@/ui';
+import { setKillSwitchAction, endCatastropheAction } from './actions';
+import { killSwitchPhrase } from './phrase';
+import { ClockOffsetForm, DeclareCatastropheForm } from './HealthControls';
+
+export const metadata: Metadata = { title: 'Ops health' };
+export const dynamic = 'force-dynamic';
+
+export default async function AdminHealthPage() {
+  await requirePageRole('admin', 'integration_admin', 'security_admin');
+  const data = await read((db, at) => adminHealth(db, at.toISOString()));
+
+  const activeSwitches = data.killSwitches.filter((k) => k.active).length;
+  const activeCats = data.catastrophes.filter((c) => c.active);
+  const queueTotal = data.queues.reduce((n, q) => n + q.open + q.inProgress, 0);
+
+  const settingItems: KeyValueItem[] = data.settings.map((s) => ({
+    label: s.key.replace(/_/g, ' '),
+    value: formatSettingValue(s.value),
+    hint: s.updatedAt ? `updated ${formatDateTime(s.updatedAt)}` : undefined,
+  }));
+
+  return (
+    <div className="pg">
+      <PageHeader title="Ops health" subtitle="Platform settings, kill switches, catastrophe mode, queue depths and event volume." />
+
+      <section aria-label="Health summary" className="pg-grid pg-grid--wide">
+        <StatTile label="Active kill switches" value={activeSwitches} tone={activeSwitches ? 'critical' : 'good'} icon="power" />
+        <StatTile label="Active catastrophes" value={activeCats.length} tone={activeCats.length ? 'warning' : 'good'} icon="alert" />
+        <StatTile label="Items in work queues" value={queueTotal} icon="inbox" />
+        <StatTile label="Domain events (7 days)" value={data.domainEventsRecent} hint={`${data.domainEventsTotal} total`} icon="activity" />
+      </section>
+
+      {activeCats.length ? (
+        <Alert tone="warning" icon="alert" title={`${activeCats.length} catastrophe event${activeCats.length === 1 ? '' : 's'} active`}>
+          Relaxations (document grace, survey waivers) may apply in the affected regions:{' '}
+          {activeCats.map((c) => `${c.name} (${c.regions.join(', ')})`).join('; ')}.
+        </Alert>
+      ) : null}
+
+      <div className="pg-split">
+        <div className="pg-stack">
+          <Card>
+            <CardHeader title="Platform settings" icon="settings" />
+            <CardBody>
+              {settingItems.length ? <KeyValueList items={settingItems} /> : <EmptyState title="No settings" compact />}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Kill switches" subtitle="Each decision point can be paused independently. Shown read-only here." icon="power" />
+            <CardBody>
+              <DataTable
+                caption="Kill switches"
+                captionHidden
+                rowKey={(k) => `${k.decisionPoint}:${k.scope}`}
+                rows={data.killSwitches}
+                empty={<EmptyState title="No kill switches" icon="power" compact />}
+                columns={[
+                  { key: 'dp', header: 'Decision point', rowHeader: true, render: (k) => <strong>{k.decisionPoint.replace(/_/g, ' ')}</strong> },
+                  { key: 'scope', header: 'Scope', render: (k) => <Badge tone="outline">{k.scope}</Badge> },
+                  { key: 'state', header: 'State', render: (k) => <StatusChip tone={k.active ? 'critical' : 'good'} size="sm">{k.active ? 'Paused' : 'Running'}</StatusChip> },
+                  { key: 'reason', header: 'Reason', hideBelow: 'md', render: (k) => k.reason ?? <span className="pg-muted">—</span> },
+                  {
+                    key: 'action', header: 'Action',
+                    render: (k) => (
+                      <KillSwitchConfirm
+                        triggerLabel={k.active ? 'Resume' : 'Pause'}
+                        triggerVariant={k.active ? 'secondary' : 'danger'}
+                        title={`${k.active ? 'Resume' : 'Pause'} ${k.decisionPoint.replace(/_/g, ' ')}`}
+                        description={<p>Scope: {k.scope}. {k.active ? 'Automatic decisions at this point resume.' : 'Automatic decisions at this point stop until resumed.'}</p>}
+                        confirmPhrase={killSwitchPhrase(!k.active)}
+                        confirmLabel={k.active ? 'Resume' : 'Pause'}
+                        action={setKillSwitchAction}
+                        hiddenFields={{ decisionPoint: k.decisionPoint, scope: k.scope, active: String(!k.active) }}
+                      />
+                    ),
+                  },
+                ] satisfies DataTableColumn<(typeof data.killSwitches)[number]>[]}
+              />
+            </CardBody>
+          </Card>
+        </div>
+
+        <div className="pg-stack">
+          <Card as="aside">
+            <CardHeader title="Work-queue depths" subtitle="Open and in-progress tasks by queue." icon="inbox" />
+            <CardBody>
+              {data.queues.length ? (
+                <DataTable
+                  caption="Queue depths"
+                  captionHidden
+                  rowKey={(q) => q.queueRole}
+                  rows={data.queues}
+                  columns={[
+                    { key: 'role', header: 'Queue', rowHeader: true, render: (q) => q.queueRole.replace(/_/g, ' ') },
+                    { key: 'open', header: 'Open', align: 'end', render: (q) => <span className="pg-num">{q.open}</span> },
+                    { key: 'prog', header: 'In progress', align: 'end', render: (q) => <span className="pg-num">{q.inProgress}</span> },
+                  ] satisfies DataTableColumn<(typeof data.queues)[number]>[]}
+                />
+              ) : <EmptyState title="No queued work" icon="inbox" compact />}
+            </CardBody>
+          </Card>
+
+          <Card as="aside">
+            <CardHeader title="Catastrophe events" icon="alert" />
+            <CardBody>
+              {data.catastrophes.length ? (
+                <ul className="pg-list pg-list--divided" role="list">
+                  {data.catastrophes.map((c) => (
+                    <li key={c.id} className="pg-cluster pg-cluster--between">
+                      <span className="pg-stack pg-stack--tight">
+                        <strong>{c.name}</strong>
+                        <span className="pg-small pg-muted pg-num">{c.code} · {c.regions.join(', ')} · declared {formatDateTime(c.declaredAt)}</span>
+                      </span>
+                      <span className="pg-cluster" style={{ gap: '0.5rem' }}>
+                        <StatusChip tone={c.active ? 'warning' : 'neutral'} size="sm">{c.active ? 'Active' : 'Ended'}</StatusChip>
+                        {c.active ? (
+                          <form action={endCatastropheAction}>
+                            <input type="hidden" name="code" value={c.code} />
+                            <SubmitButton size="sm" variant="secondary" pendingLabel="Ending…">End</SubmitButton>
+                          </form>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <EmptyState title="No catastrophe events" icon="alert" compact />}
+            </CardBody>
+          </Card>
+
+          <Card as="aside">
+            <CardHeader title="Demo controls" subtitle="Time travel and catastrophe mode for demonstrations. Time travel needs demo mode on." icon="settings" />
+            <CardBody className="pg-stack">
+              <ClockOffsetForm />
+              <DeclareCatastropheForm />
+            </CardBody>
+          </Card>
+        </div>
+      </div>
+      <p className="pg-sample">Sample data · settings, switches and catastrophe events are seeded for the demo.</p>
+    </div>
+  );
+}
+
+function formatSettingValue(value: unknown): string {
+  if (value === null || value === undefined) return '—';
+  if (typeof value === 'boolean') return value ? 'on' : 'off';
+  if (typeof value === 'number' || typeof value === 'string') return String(value);
+  return JSON.stringify(value);
+}

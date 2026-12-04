@@ -1,0 +1,107 @@
+/*
+ * Workflow-section art (WelcomeDecisionTrail.tsx). Fills and strokes use theme tokens.
+ * Inside the SVG, px values are viewBox units and scale with the art; layout outside uses rem.
+ * Base styles are the full trail; the reveal runs only under prefers-reduced-motion: no-preference.
+ */
+
+.figure {
+  --trail-cycle: 10s;
+  width: 100%;
+  max-width: 31rem;
+  margin-inline: auto;
+}
+.scene { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
+
+.record { fill: var(--surface-page); stroke: var(--border-default); }
+.kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; fill: var(--accent); }
+.scene:lang(hi) .kicker { letter-spacing: 0; font-size: 11.5px; }
+.recordTitle { font-size: 16px; font-weight: 650; fill: var(--text-primary); }
+.rule { stroke: var(--border-default); }
+.skeleton { fill: var(--border-default); opacity: .75; }
+.attachment { fill: var(--surface-card); stroke: var(--border-strong); stroke-linejoin: round; }
+.fold { stroke: var(--border-strong); stroke-linejoin: round; }
+.attachmentLine { stroke: var(--text-tertiary); stroke-linecap: round; }
+.outcomeBox { fill: var(--accent-weak); stroke: var(--accent-border); }
+.outcomeTitle { font-size: 14px; font-weight: 700; fill: var(--accent); }
+.outcomeDetail { font-size: 12.5px; font-weight: 600; fill: var(--text-primary); }
+.accentIcon { color: var(--accent); }
+
+.route { stroke: var(--border-strong); stroke-dasharray: 2 5; stroke-linecap: round; }
+.trace { stroke: var(--accent); stroke-width: 2.5px; stroke-linecap: round; stroke-dasharray: .25 1.3; opacity: 0; }
+.dot { fill: var(--accent); opacity: 0; offset-rotate: 0deg; }
+.chain { stroke: var(--accent-border); stroke-width: 2px; }
+.chainDot { fill: var(--surface-card); stroke: var(--accent); stroke-width: 1.5px; }
+
+.entry { fill: var(--surface-card); stroke: var(--border-default); }
+.tile { fill: var(--accent-weak); stroke: var(--accent-border); }
+.entryTitle { font-size: 13.5px; font-weight: 600; fill: var(--text-primary); }
+.entryMeta { font-size: 11.5px; fill: var(--text-secondary); }
+.hash { font-family: var(--font-mono); font-size: 11px; fill: var(--text-tertiary); }
+
+.sealBox { fill: var(--accent-weak); stroke: var(--accent-border); }
+.sealText { font-size: 12px; font-weight: 600; fill: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* keyframe names stay literal: CSS Modules rewrites them, and would miss a name held in a variable */
+  .step1 { animation: trail-step-1 var(--trail-cycle) cubic-bezier(.2, 0, 0, 1) infinite; }
+  .step2 { animation: trail-step-2 var(--trail-cycle) cubic-bezier(.2, 0, 0, 1) infinite; }
+  .step3 { animation: trail-step-3 var(--trail-cycle) cubic-bezier(.2, 0, 0, 1) infinite; }
+  .step4 { animation: trail-step-4 var(--trail-cycle) cubic-bezier(.2, 0, 0, 1) infinite; }
+  .outcome { animation: trail-outcome var(--trail-cycle) cubic-bezier(.2, 0, 0, 1) infinite; }
+  .sealed { animation: trail-sealed var(--trail-cycle) cubic-bezier(.2, 0, 0, 1) infinite; }
+
+  /* the record sends each entry just before it lands: sends start 5% of the cycle ahead */
+  .dot { animation: trail-send var(--trail-cycle) ease-in-out infinite; }
+  .trace { animation: trail-trace var(--trail-cycle) ease-in-out infinite; }
+  .send1 { animation-delay: calc(var(--trail-cycle) * .01); }
+  .send2 { animation-delay: calc(var(--trail-cycle) * .19); }
+  .send3 { animation-delay: calc(var(--trail-cycle) * .37); }
+  .send4 { animation-delay: calc(var(--trail-cycle) * .55); }
+}
+
+@keyframes trail-step-1 {
+  0%, 6% { opacity: 0; transform: translateX(-10px); }
+  10%, 92% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes trail-step-2 {
+  0%, 24% { opacity: 0; transform: translateX(-10px); }
+  28%, 92% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes trail-step-3 {
+  0%, 42% { opacity: 0; transform: translateX(-10px); }
+  46%, 92% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes trail-step-4 {
+  0%, 60% { opacity: 0; transform: translateX(-10px); }
+  64%, 92% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes trail-outcome {
+  0%, 68% { opacity: 0; transform: translateY(6px); }
+  72%, 92% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes trail-sealed {
+  0%, 76% { opacity: 0; transform: translateY(6px); }
+  80%, 92% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; transform: none; }
+}
+@keyframes trail-send {
+  0% { opacity: 0; offset-distance: 0%; }
+  1% { opacity: 1; }
+  6% { opacity: 1; offset-distance: 100%; }
+  7.5%, 100% { opacity: 0; offset-distance: 100%; }
+}
+@keyframes trail-trace {
+  0% { opacity: 0; stroke-dashoffset: .25; }
+  1% { opacity: .9; }
+  6% { opacity: .9; stroke-dashoffset: -.75; }
+  7.5%, 100% { opacity: 0; stroke-dashoffset: -1; }
+}
+
+@media print {
+  .figure { display: none; }
+}

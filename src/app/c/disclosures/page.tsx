@@ -1,0 +1,75 @@
+import { now as clockNow } from '@/server/clock';
+// C16 Disclosure health-check: declare conditions mid-term, see waiting-period clocks and moratorium status.
+import type { Metadata } from 'next';
+import { getLocale, formatDate, formatRelative } from '@/i18n';
+import { read } from '@/server/command';
+import { requirePortal } from '@/server/portal';
+import { customerDisclosures } from '@/server/read/customer';
+import { Card, CardBody, CardHeader, PageHeader, StatusChip, EmptyState, Alert, Badge, type StatusTone } from '@/ui';
+import { DeclareForm } from './DeclareForm';
+
+export const metadata: Metadata = { title: 'Disclosure health-check' };
+export const dynamic = 'force-dynamic';
+
+const TONE: Record<string, StatusTone> = { accepted: 'good', accepted_with_waiting: 'warning', pending_review: 'info', referred: 'warning' };
+
+export default async function DisclosuresPage() {
+  const actor = await requirePortal('customer');
+  const [locale, data] = await Promise.all([getLocale(), read((db) => customerDisclosures(db, actor))]);
+  const hi = locale === 'hi';
+  const now = (await clockNow()).getTime();
+
+  return (
+    <div className="pg">
+      <PageHeader title={hi ? 'स्वास्थ्य जानकारी अपडेट' : 'Disclosure health-check'} subtitle={hi ? 'नई स्वास्थ्य स्थिति बताएँ ताकि क्लेम के समय कोई रुकावट न हो। प्रतीक्षा अवधि यहाँ दिखती है।' : 'Tell us about a new health condition so a claim is never held up later. Waiting-period clocks show here.'} />
+
+      <Alert tone="info" icon="info">{hi ? 'सही और समय पर जानकारी देने से क्लेम तेज़ी से निपटते हैं। छिपाई गई जानकारी क्लेम अस्वीकृति का कारण बन सकती है।' : 'Accurate, timely disclosure keeps claims smooth. Undisclosed conditions are a common reason claims are declined.'}</Alert>
+
+      {data.members.length ? (
+        <div className="pg-split">
+          <div className="pg-stack">
+            {data.members.map((m) => (
+              <Card key={m.id}>
+                <CardHeader title={`${m.name} · ${relationLabel(m.relation, hi)}`} subtitle={`${m.plan} · ${m.policyNo}`} level={3} />
+                <CardBody className="pg-stack">
+                  {m.preExisting.length ? (
+                    <div className="pg-cluster">
+                      <span className="pg-small pg-muted">{hi ? 'दर्ज स्थितियाँ:' : 'On record:'}</span>
+                      {m.preExisting.map((c) => <Badge key={c}>{c}</Badge>)}
+                    </div>
+                  ) : null}
+                  {m.disclosures.length ? (
+                    <ul className="pg-list pg-list--divided" role="list">
+                      {m.disclosures.map((d, i) => {
+                        const waiting = d.waitingUntil && Date.parse(d.waitingUntil) > now;
+                        return (
+                          <li key={i} className="pg-cluster pg-cluster--between">
+                            <span className="pg-stack pg-stack--tight">
+                              <strong>{d.condition}</strong>
+                              <span className="pg-small pg-muted">{hi ? 'घोषित' : 'Declared'} {formatDate(d.declaredAt, locale)}{d.diagnosedOn ? ` · ${hi ? 'निदान' : 'diagnosed'} ${formatDate(d.diagnosedOn, locale)}` : ''}</span>
+                            </span>
+                            <span className="pg-stack pg-stack--tight" style={{ alignItems: 'flex-end' }}>
+                              <StatusChip tone={TONE[d.status] ?? 'neutral'} size="sm">{statusLabel(d.status, hi)}</StatusChip>
+                              {waiting ? <span className="pg-small pg-muted">{hi ? 'प्रतीक्षा अवधि' : 'Waiting until'} {formatDate(d.waitingUntil!, locale)} ({formatRelative(d.waitingUntil!, locale, now)})</span> : null}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : <p className="pg-small pg-muted">{hi ? 'इस सदस्य के लिए कोई घोषणा नहीं।' : 'No declarations for this member.'}</p>}
+                </CardBody>
+              </Card>
+            ))}
+          </div>
+          <Card as="aside">
+            <CardHeader title={hi ? 'नई स्थिति बताएँ' : 'Declare a condition'} level={3} />
+            <CardBody><DeclareForm locale={locale} members={data.members.map((m) => ({ id: m.id, name: m.name, policyNo: m.policyNo }))} /></CardBody>
+          </Card>
+        </div>
+      ) : <EmptyState title={hi ? 'कोई सक्रिय स्वास्थ्य पॉलिसी नहीं' : 'No active health policy'} body={hi ? 'यह सुविधा स्वास्थ्य पॉलिसी के सदस्यों के लिए है।' : 'This is for members on a health policy.'} icon="heart-pulse" />}
+    </div>
+  );
+}
+
+function relationLabel(r: string, hi: boolean) { return (hi ? { self: 'स्वयं', spouse: 'जीवनसाथी', son: 'पुत्र', daughter: 'पुत्री', father: 'पिता', mother: 'माता' } : {} as Record<string, string>)[r] ?? r; }
+function statusLabel(s: string, hi: boolean) { return (hi ? { accepted: 'स्वीकृत', accepted_with_waiting: 'प्रतीक्षा अवधि के साथ', pending_review: 'समीक्षा लंबित', referred: 'संदर्भित' } : { accepted: 'Accepted', accepted_with_waiting: 'Accepted with waiting period', pending_review: 'Under review', referred: 'Referred' } as Record<string, string>)[s] ?? s; }

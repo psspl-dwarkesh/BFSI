@@ -1,0 +1,50 @@
+# CLAUDE.md — Insurance claims & renewal portal
+
+> Copy this file to the root of the code repository as `CLAUDE.md`, and copy this whole `portal-docs/` folder to `docs/`. AI coding assistants (Claude Code and similar) read CLAUDE.md at the start of every session.
+
+## What we are building
+
+One insurance platform with four role-based front doors — customer app/web, partner portal, operations workbench, control console — covering claims digitisation, renewal digitisation and claims-to-renewal intelligence for the Indian market. Full requirements: `docs/requirements/`. Build plan: `docs/BUILD_GUIDE.md`.
+
+## Where to look before changing something
+
+| Working on | Read |
+| --- | --- |
+| A page | `docs/requirements/18-page-by-page-portal.md` (page IDs C1–C18, P1–P11, O1–O12, A1–A8) and `21-design-system-brand-and.md` |
+| Claim logic | `06-claims-module.md`, `09-core-records-and-how.md` (§9.3 statuses) |
+| Renewal logic | `07-renewal-module.md`, `09-core-records-and-how.md` (§9.4 statuses) |
+| Permissions | `05-users-roles-and-portals.md` (§5.2 must-not list, §5.3 rules, §5.4 authority limits) |
+| Payments, security, deadlines | `12-security-payment-controls-and.md` |
+| AI / models / LLM | `10-ai-rules-and-decisioning.md` |
+| Admin console | `22-the-admin-user-and.md` |
+| Libraries | `23-technology-stack-libraries-and.md` |
+
+## Rules that are never broken
+
+1. Automation may approve; it never rejects or reduces a claim. Adverse outcomes need a named human with authority.
+2. Statuses change only through the domain service's state machine. No direct status writes.
+3. Money is integer paise in an append-only ledger. Never edit an amount; post a transaction.
+4. Maker ≠ checker for payments, payee changes, config changes and rejections — enforced on the server.
+5. Every automated decision stores rule/model ID + version and inputs.
+6. Medical, ID and bank fields are masked by default; every reveal is logged with a reason.
+7. Partners see only records assigned to them.
+8. No card data touches our servers — hosted payment fields only.
+9. LLM output explains and drafts; it never produces an amount or a decision.
+10. Customer pages meet WCAG 2.2 AA and work in at least two languages.
+
+## Conventions
+
+- TypeScript strict; Zod schemas in `packages/domain-types` shared by API and UI.
+- Use the tokens in `packages/design-tokens` (source: `docs/design/design-tokens.css`). Never hard-code colours. Red (`--status-critical`) is only for breaches and failures — deductions use `--money-deduction`.
+- Amounts: `₹` + Indian grouping (`1,00,000`), tabular numerals, never truncated.
+- Every mutating endpoint takes an `Idempotency-Key` header and emits a domain event.
+- Every external system goes through an adapter interface in `packages/adapters` with a mock implementation for demo mode.
+- Plain-language copy: "We paid ₹18,400 of ₹21,000 — here is why", never "adjudicated as per T&C".
+
+## Commands
+
+<!-- Fill in once the repo exists -->
+- Install: `pnpm install`
+- Dev (all apps): `pnpm dev`
+- Seed demo data: `pnpm seed:demo`
+- Tests: `pnpm test` · journeys: `pnpm test:e2e`

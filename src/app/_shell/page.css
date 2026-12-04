@@ -1,0 +1,56 @@
+/* Page layout primitives shared by every portal page (customer, partner, ops, admin). Spacing comes from the
+   token scale only; components bring their own look. Prefix `pg-` keeps these apart from the UI kit's `ui-`. */
+
+.pg { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.pg-stack { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.pg-stack--tight { gap: var(--space-2); }
+.pg-stack--loose { gap: var(--space-6); }
+.pg-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.pg-cluster--end { justify-content: flex-end; }
+.pg-cluster--between { justify-content: space-between; }
+
+/* Auto-fitting card grids: tiles shrink to the column minimum, then wrap. */
+.pg-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.pg-grid > *, .pg-split > * { min-width: 0; }
+ul.pg-grid { list-style: none; margin: 0; padding: 0; }
+.pg-grid--tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); }
+.pg-grid--wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+
+/* Main + side column; stacks on narrow screens. */
+.pg-split { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container portal-content (min-width: 48rem) {
+  .pg-split { grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr); }
+  .pg-split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container portal-content (min-width: 76rem) {
+  .pg-split { gap: var(--space-7); }
+  .pg-grid { gap: var(--space-5); }
+}
+
+.pg-section-title { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--text-primary); }
+.pg-muted { color: var(--text-secondary); }
+.pg-small { font-size: var(--text-sm); }
+.pg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.pg-list--divided > li + li { border-top: var(--border-width) solid var(--border-subtle); padding-top: var(--space-3); }
+.pg-sample { font-size: var(--text-xs); color: var(--text-secondary); }
+
+/* A clickable card row inside a list (whole card is the link target). */
+.pg-linkcard {
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default); border-radius: var(--radius-md);
+  background: var(--surface-card); color: inherit; text-decoration: none; min-width: 0;
+}
+.pg-linkcard:hover { border-color: var(--border-strong); }
+.pg-linkcard:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pg-linkcard__title { font-weight: 600; color: var(--text-primary); }
+.pg-linkcard__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+
+.pg-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.pg-form { display: flex; flex-direction: column; gap: var(--space-4); max-width: 40rem; }
+.pg-num { font-variant-numeric: tabular-nums; }
+.pg-input--search { min-width: min(16rem, 100%); }
+
+@media print {
+  .pg { gap: var(--space-4); }
+  .pg-actions, .pg-noprint { display: none !important; }
+}

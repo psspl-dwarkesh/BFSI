@@ -1,16 +1,38 @@
-import type { Metadata } from 'next';
-import '@fontsource-variable/instrument-sans';
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import '@fontsource-variable/inter';
+import '@fontsource/noto-sans-devanagari/400.css';
+import '@fontsource/noto-sans-devanagari/500.css';
+import '@fontsource/noto-sans-devanagari/600.css';
+import '@fontsource/noto-sans-devanagari/700.css';
 import './globals.css';
+import { getLocale, getTheme } from '@/i18n';
 
 export const metadata: Metadata = {
-  title: 'Casefile | Lending decisions with a record',
-  description: 'Review lending cases, resolve evidence gaps, and record who made each decision, all in one shared case file.',
+  title: {
+    template: '%s · Abhaya Insurance (demo)',
+    default: 'Abhaya Insurance (demo)',
+  },
+  description:
+    'Abhaya Insurance is a fictional insurer for demonstration: health and motor claims and renewals with visible promise clocks, named people and itemised money. Synthetic data only.',
+  applicationName: 'Abhaya Insurance (demo)',
+  robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F7F8FA' },
+    { media: '(prefers-color-scheme: dark)', color: '#14161A' },
+  ],
+};
+
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const [locale, theme] = await Promise.all([getLocale(), getTheme()]);
+  return (
+    <html lang={locale} data-theme={theme} suppressHydrationWarning>
+      <body>{children}</body>
+    </html>
+  );
 }

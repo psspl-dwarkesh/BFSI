@@ -1,0 +1,230 @@
+// PostgreSQL access for the domain services. One pool per process; every command runs in a transaction
+// that stamps the actor and the (possibly time-travelled) clock into session settings the triggers read.
+
+import pg from 'pg';
+import { randomUUID } from 'node:crypto';
+import { SUPABASE_CA } from './db-ca.ts';
+import type { Actor } from './core/types.ts';
+
+pg.types.setTypeParser(20, (v: string) => Number(v));    // int8 -> number (paise fit safely)
+pg.types.setTypeParser(1700, (v: string) => Number(v));  // numeric -> number
+
+export type Row = Record<string, unknown>;
+
+export interface Db {
+  query<T = Row>(sql: string, params?: unknown[]): Promise<T[]>;
+  one<T = Row>(sql: string, params?: unknown[]): Promise<T>;
+  maybe<T = Row>(sql: string, params?: unknown[]): Promise<T | null>;
+}
+
+type PendingEvent = {
+  type: string;
+  actor: string;
+  record_ref: string | null;
+  claim_id: string | null;
+  renewal_id: string | null;
+  policy_id: string | null;
+  party_id: string | null;
+  partner_ids: string[];
+  payload: unknown;
+};
+
+type PendingAudit = {
+  actor: string;
+  actor_label: string;
+  action: string;
+  record_type: string;
+  record_ref: string | null;
+  reason: string | null;
+  detail: unknown;
+};
+
+export type Ctx = {
+  db: Db;
+  actor: Actor;
+  now: Date;
+  /** Domain events flushed in one statement at commit (the outbox, BUILD_GUIDE §7). */
+  events: PendingEvent[];
+  audits: PendingAudit[];
+  /** Work to run after commit (e.g. follow-on automation in a new transaction). */
+  after: Array<() => Promise<void>>;
+};
+
+let pool: pg.Pool | null = null;
+
+export function databaseConfigured(): boolean {
+  return Boolean(process.env.DATABASE_URL);
+}
+
+export function getPool(): pg.Pool {
+  if (pool) return pool;
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error('DATABASE_URL is not configured');
+  const host = new URL(url).hostname;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
+  pool = new pg.Pool({
+    connectionString: url,
+    ssl: local ? false : { ca: SUPABASE_CA, rejectUnauthorized: true },
+    max: Number(process.env.DATABASE_POOL_MAX ?? 6),
+    idleTimeoutMillis: 20_000,
+    connectionTimeoutMillis: 15_000,
+    query_timeout: 30_000,
+  });
+  pool.on('error', () => { /* idle client errors are retried on next checkout */ });
+  return pool;
+}
+
+export async function closePool(): Promise<void> {
+  if (pool) { const p = pool; pool = null; await p.end(); }
+}
+
+function wrap(client: pg.Pool | pg.PoolClient): Db {
+  return {
+    async query<T>(sql: string, params: unknown[] = []) {
+      const result = await client.query(sql, params as unknown[]);
+      return result.rows as T[];
+    },
+    async one<T>(sql: string, params: unknown[] = []) {
+      const result = await client.query(sql, params as unknown[]);
+      if (result.rowCount === 0) throw new NotFoundError('Record not found');
+      return result.rows[0] as T;
+    },
+    async maybe<T>(sql: string, params: unknown[] = []) {
+      const result = await client.query(sql, params as unknown[]);
+      return (result.rows[0] as T) ?? null;
+    },
+  };
+}
+
+/** Read-only access outside a transaction (projections for pages). */
+export function readDb(): Db {
+  return wrap(getPool());
+}
+
+// ---------------------------------------------------------------- errors
+export class DomainError extends Error {
+  code: string;
+  status: number;
+  constructor(code: string, message: string, status = 422) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+export class NotFoundError extends DomainError {
+  constructor(message = 'Not found') { super('not_found', message, 404); }
+}
+export class ForbiddenError extends DomainError {
+  constructor(message = 'You do not have access to this action') { super('forbidden', message, 403); }
+}
+export class ConflictError extends DomainError {
+  constructor(message = 'Someone else changed this record. Reload to see the latest version.') { super('conflict', message, 409); }
+}
+
+/** Maps database guard failures (raised by triggers and checks) to domain errors with a readable message. */
+export function translateDbError(error: unknown): unknown {
+  if (error instanceof DomainError) return error;
+  const e = error as { code?: string; message?: string; constraint?: string };
+  if (e?.code === 'P0001') return new DomainError('rule', e.message ?? 'Blocked by a system rule', 422);
+  if (e?.code === '23514') return new DomainError('rule', `Blocked by a data rule (${e.constraint ?? 'check'})`, 422);
+  if (e?.code === '23505') return new ConflictError('This was already recorded.');
+  return error;
+}
+
+// ---------------------------------------------------------------- transactions
+export async function withTx<T>(actor: Actor, now: Date, fn: (ctx: Ctx) => Promise<T>): Promise<T> {
+  const client = await getPool().connect();
+  const ctx: Ctx = { db: wrap(client), actor, now, events: [], audits: [], after: [] };
+  let result: T;
+  try {
+    await client.query('begin');
+    await client.query("select set_config('insure.actor', $1, true), set_config('insure.at', $2, true)", [actor.id, now.toISOString()]);
+    result = await fn(ctx);
+    await flush(ctx);
+    await client.query('commit');
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw translateDbError(error);
+  } finally {
+    client.release();
+  }
+  for (const task of ctx.after) {
+    try { await task(); } catch (error) { console.error('Post-commit task failed', error); }
+  }
+  return result;
+}
+
+/** Runs a nested step as a different actor (e.g. `rule:STP@…`) inside the same transaction. */
+export async function asActor<T>(ctx: Ctx, actor: Actor, fn: (inner: Ctx) => Promise<T>): Promise<T> {
+  await ctx.db.query("select set_config('insure.actor', $1, true)", [actor.id]);
+  try {
+    return await fn({ ...ctx, actor });
+  } finally {
+    await ctx.db.query("select set_config('insure.actor', $1, true)", [ctx.actor.id]);
+  }
+}
+
+async function flush(ctx: Ctx) {
+  if (ctx.events.length) {
+    await ctx.db.query(
+      `insert into insure.domain_events(type, occurred_at, actor, record_ref, claim_id, renewal_id, policy_id, party_id, partner_ids, payload)
+       select e.type, $2::timestamptz, e.actor, e.record_ref, e.claim_id, e.renewal_id, e.policy_id, e.party_id, coalesce(e.partner_ids, '{}'), coalesce(e.payload, '{}')
+       from rows from (jsonb_to_recordset($1::jsonb) as (type text, actor text, record_ref text, claim_id uuid, renewal_id uuid, policy_id uuid, party_id uuid, partner_ids uuid[], payload jsonb)) with ordinality as e
+       order by e.ordinality`,
+      [JSON.stringify(ctx.events), ctx.now.toISOString()],
+    );
+    ctx.events.length = 0;
+  }
+  if (ctx.audits.length) {
+    await ctx.db.query(
+      `insert into insure.audit_events(at, actor, actor_label, action, record_type, record_ref, reason, detail)
+       select $2::timestamptz, a.actor, a.actor_label, a.action, a.record_type, a.record_ref, a.reason, coalesce(a.detail, '{}')
+       from rows from (jsonb_to_recordset($1::jsonb) as (actor text, actor_label text, action text, record_type text, record_ref text, reason text, detail jsonb)) with ordinality as a
+       order by a.ordinality`,
+      [JSON.stringify(ctx.audits), ctx.now.toISOString()],
+    );
+    ctx.audits.length = 0;
+  }
+}
+
+export function emit(ctx: Ctx, type: string, refs: { recordRef?: string | null; claimId?: string | null; renewalId?: string | null; policyId?: string | null; partyId?: string | null; partnerIds?: Array<string | null | undefined> }, payload: unknown = {}) {
+  ctx.events.push({
+    type,
+    actor: ctx.actor.id,
+    record_ref: refs.recordRef ?? null,
+    claim_id: refs.claimId ?? null,
+    renewal_id: refs.renewalId ?? null,
+    policy_id: refs.policyId ?? null,
+    party_id: refs.partyId ?? null,
+    partner_ids: (refs.partnerIds ?? []).filter((x): x is string => Boolean(x)),
+    payload,
+  });
+}
+
+export function audit(ctx: Ctx, action: string, recordType: string, recordRef: string | null, detail: unknown = {}, reason: string | null = null) {
+  ctx.audits.push({ actor: ctx.actor.id, actor_label: ctx.actor.name, action, record_type: recordType, record_ref: recordRef, reason, detail });
+}
+
+export function newId(): string {
+  return randomUUID();
+}
+
+/** Idempotent command wrapper (CLAUDE.md: every mutating endpoint takes an Idempotency-Key). */
+export async function idempotent<T>(ctx: Ctx, command: string, key: string | null | undefined, request: unknown, fn: () => Promise<T>): Promise<T> {
+  if (!key) return fn();
+  const hash = JSON.stringify(request ?? null);
+  const existing = await ctx.db.maybe<{ request_hash: string; response: T }>(
+    'select request_hash, response from insure.idempotency_receipts where actor = $1 and command = $2 and key = $3',
+    [ctx.actor.id, command, key],
+  );
+  if (existing) {
+    if (existing.request_hash !== hash) throw new DomainError('idempotency', 'This request key was already used for a different request.', 409);
+    return existing.response;
+  }
+  const response = await fn();
+  await ctx.db.query(
+    'insert into insure.idempotency_receipts(key, actor, command, request_hash, response) values ($1, $2, $3, $4, $5)',
+    [key, ctx.actor.id, command, hash, JSON.stringify(response ?? null)],
+  );
+  return response;
+}

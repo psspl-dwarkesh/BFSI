@@ -1,0 +1,15 @@
+import type { ReactNode } from 'react';
+import { requirePortal } from '@/server/portal';
+import { navFor } from '@/app/_shell/portal-nav';
+import { PortalFrame } from '@/app/_shell/PortalFrame';
+
+export const dynamic = 'force-dynamic';
+
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  const actor = await requirePortal('admin');
+  return (
+    <PortalFrame portal="admin" actor={actor} sections={navFor('admin', actor)}>
+      {children}
+    </PortalFrame>
+  );
+}

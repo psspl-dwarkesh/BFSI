@@ -1,0 +1,310 @@
+/*
+ * Welcome hero art (WelcomeClaimJourney.tsx).
+ * Layout outside the SVG uses rem. Inside the SVG, px values are viewBox units: they scale with the art.
+ * Base styles are the static "approved" frame. Animation is added only under
+ * prefers-reduced-motion: no-preference, and the Animate switch pauses it through --play.
+ */
+
+.figure {
+  --cycle: 12s;
+  --play: running;
+  container: hero-art / inline-size;
+  width: 100%;
+  max-width: 48rem;
+  min-width: 0;
+  margin-inline: auto;
+}
+.figure:has(.motionControl input:not(:checked)) { --play: paused; }
+
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+
+/* ---------- text inside the art ---------- */
+.nodeLabel {
+  font-size: 13.5px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: #dce9f6;
+  paint-order: stroke;
+  stroke: #0c2239;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.kicker { font-size: 11px; font-weight: 700; letter-spacing: .14em; fill: #8de3cf; }
+.mono { font-family: var(--font-mono); font-size: 12px; fill: #a9c1d8; }
+.cardTitle { font-size: 16px; font-weight: 650; fill: #f4f8ff; }
+.statusTitle { font-size: 17px; font-weight: 700; fill: #f4f8ff; }
+.statusDone { fill: #a6f7e2; }
+.statusDetail { font-size: 12.5px; fill: #a9c1d8; }
+.chipText { font-size: 13px; font-weight: 600; fill: #e3f1fb; }
+.scene:lang(hi) .kicker { letter-spacing: 0; font-size: 12px; }
+
+/* ---------- static frame ---------- */
+.packet, .trace, .ping, .processing, .scan, .burst, .ripple { opacity: 0; }
+.trace { stroke-dasharray: .2 1.2; }
+.packet, .satellite { offset-rotate: 0deg; }
+.satellite { offset-distance: calc(var(--sat) * 33.33% + 12%); }
+.check { stroke-dashoffset: 0; }
+.shieldGlow { opacity: .5; }
+.status { opacity: 0; }
+.status3 { opacity: 1; }
+.progress { transform-box: fill-box; transform-origin: left center; transform: scaleX(.75); }
+.ping, .burst, .ripple, .spinner { transform-box: fill-box; transform-origin: center; }
+
+/* ---------- caption: stage list and motion switch ---------- */
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  border-top: var(--border-width) solid var(--hero-line);
+  padding-top: var(--space-2);
+  color: var(--hero-muted);
+  font-size: var(--text-sm);
+}
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) clamp(.75rem, 2vw, 1.75rem);
+  list-style: none;
+  padding: 0;
+}
+.stage { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--hero-ink); }
+.stageIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  color: var(--hero-accent);
+}
+.stageIcon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--border-width) solid currentColor;
+  border-radius: var(--radius-sm);
+  background: rgb(155 226 209 / .16);
+  opacity: .3;
+}
+.stage:nth-child(3) .stageIcon::after { opacity: 1; }
+
+.motionControl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.motionControl input {
+  appearance: none;
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  width: 1.875rem;
+  height: 1.125rem;
+  padding-inline: .125rem;
+  border: var(--border-width) solid #89a7bb;
+  border-radius: var(--radius-pill);
+  background: #102b44;
+  color: #b1c5d6;
+  cursor: pointer;
+}
+.motionControl input::before {
+  content: '';
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.motionControl input:checked {
+  justify-items: end;
+  border-color: var(--hero-accent);
+  background: #28625e;
+  color: #cbfff0;
+}
+.motionControl input:focus-visible { outline: .125rem solid var(--hero-accent); outline-offset: .1875rem; }
+
+/* ---------- small art: drop secondary labels, then all text ---------- */
+/* margins in % of the figure width trim the bands those labels leave empty */
+@container hero-art (width < 30rem) {
+  .minor { display: none; }
+  .scene { margin-bottom: -8%; }
+}
+@container hero-art (width < 26rem) {
+  .card, .nodeLabel { display: none; }
+  .scene { margin-top: -10%; }
+}
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* ambient: always moving, never part of the story */
+  .flow { animation: hto-flow 14s linear infinite; }
+  .flowSlow { animation-duration: 60s; }
+  .flowMedium { animation-duration: 22s; }
+  .flowFast { animation-duration: 9s; }
+  .flowReverse { animation-direction: reverse; }
+  .rim { animation: hto-flow 8s linear infinite; }
+  .satellite { animation: hto-orbit 24s linear calc(var(--sat) * -8s) infinite; }
+  .float { animation: hto-float 6s ease-in-out infinite; }
+  .nodeBob { animation: hto-bob 7s ease-in-out infinite; }
+  .twinkle { animation: hto-twinkle 4.5s ease-in-out infinite; }
+  .beam { animation: hto-breathe 3.6s ease-in-out infinite; }
+  .halo { animation: hto-breathe 5s ease-in-out infinite; }
+  .pad { animation: hto-breathe 2.8s ease-in-out infinite; }
+  .live { animation: hto-blink 1.6s ease-in-out infinite; }
+  .spinner { animation: hto-spin 1.2s linear infinite; }
+
+  /* story: one --cycle; a delay of cycle × (start − 1) starts each beat at its share of the cycle */
+  .packet { animation: hto-travel var(--cycle) linear infinite; }
+  .trace { animation: hto-trace var(--cycle) linear infinite; }
+  .atPolicyIn { animation-delay: calc(var(--cycle) * -.98); }
+  .atHospitalIn { animation-delay: calc(var(--cycle) * -.93); }
+  .atBankOut { animation-delay: calc(var(--cycle) * -.24); }
+  .atPayout { animation-delay: calc(var(--cycle) * -.14); }
+
+  .ping { animation: hto-ping var(--cycle) ease-out infinite; }
+  .pingPolicy { animation-delay: calc(var(--cycle) * -.99); }
+  .pingHospital { animation-delay: calc(var(--cycle) * -.94); }
+  .pingBank { animation-delay: calc(var(--cycle) * -.15); }
+  .pingPolicyPaid { animation-delay: calc(var(--cycle) * -.03); }
+
+  .processing { animation: hto-processing var(--cycle) ease-in-out infinite; }
+  .scan { animation: hto-scan var(--cycle) ease-in-out infinite; }
+  .check { animation: hto-check var(--cycle) ease-out infinite; }
+  .shieldGlow { animation: hto-glow var(--cycle) ease-out infinite; }
+  .burst { animation: hto-burst var(--cycle) ease-out infinite; }
+  .ripple { animation: hto-ripple var(--cycle) ease-out infinite; }
+  .trust1 { animation: hto-trust-1 var(--cycle) ease-in-out infinite; }
+  .trust2 { animation: hto-trust-2 var(--cycle) ease-in-out infinite; }
+  .trust3 { animation: hto-trust-3 var(--cycle) ease-in-out infinite; }
+  .progress { animation: hto-progress var(--cycle) cubic-bezier(.2, 0, 0, 1) infinite; }
+
+  .status { animation: hto-status var(--cycle) ease-out infinite; }
+  .status1 { animation-delay: calc(var(--cycle) * -1); }
+  .status2 { animation-delay: calc(var(--cycle) * -.75); }
+  .status3 { animation-delay: calc(var(--cycle) * -.5); }
+  .status4 { animation-delay: calc(var(--cycle) * -.25); }
+
+  .stageIcon::after,
+  .stage:nth-child(3) .stageIcon::after {
+    animation: hto-stage var(--cycle) ease-in-out calc(var(--cycle) * (var(--stage) / 4 - 1)) infinite;
+  }
+
+  /* the switch pauses everything; keep this after the shorthands above */
+  .scene *, .stageIcon::after, .stage:nth-child(3) .stageIcon::after { animation-play-state: var(--play); }
+}
+
+@keyframes hto-flow { to { stroke-dashoffset: -100; } }
+@keyframes hto-orbit { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes hto-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes hto-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.5px); } }
+@keyframes hto-twinkle { 0%, 100% { opacity: .2; } 50% { opacity: .95; } }
+@keyframes hto-breathe { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
+@keyframes hto-blink { 50% { opacity: .3; } }
+@keyframes hto-spin { to { transform: rotate(360deg); } }
+
+@keyframes hto-travel {
+  0% { opacity: 0; offset-distance: 0%; }
+  1.5% { opacity: 1; }
+  12% { opacity: 1; offset-distance: 100%; }
+  13.5%, 100% { opacity: 0; offset-distance: 100%; }
+}
+@keyframes hto-trace {
+  0% { opacity: 0; stroke-dashoffset: .2; }
+  1.5% { opacity: .9; }
+  12% { opacity: .9; stroke-dashoffset: -.8; }
+  13.5%, 100% { opacity: 0; stroke-dashoffset: -1; }
+}
+@keyframes hto-ping {
+  0% { opacity: .9; transform: scale(.85); }
+  9%, 100% { opacity: 0; transform: scale(1.7); }
+}
+@keyframes hto-processing {
+  0%, 47% { opacity: 1; }
+  51%, 97% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes hto-scan {
+  0%, 26% { opacity: 0; transform: translateY(0); }
+  29% { opacity: 1; }
+  45% { opacity: 1; transform: translateY(150px); }
+  48%, 100% { opacity: 0; transform: translateY(150px); }
+}
+@keyframes hto-check {
+  0%, 50% { opacity: 0; stroke-dashoffset: 1; }
+  51% { opacity: 1; stroke-dashoffset: 1; }
+  57%, 95% { opacity: 1; stroke-dashoffset: 0; }
+  99%, 100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes hto-glow {
+  0%, 50% { opacity: .2; }
+  56% { opacity: 1; }
+  80% { opacity: .55; }
+  100% { opacity: .2; }
+}
+@keyframes hto-burst {
+  0%, 51% { opacity: 0; transform: scale(.7); }
+  52% { opacity: .9; }
+  64%, 100% { opacity: 0; transform: scale(1.9); }
+}
+@keyframes hto-ripple {
+  0%, 53% { opacity: 0; transform: scale(.8); }
+  54% { opacity: .75; }
+  70%, 100% { opacity: 0; transform: scale(2.15); }
+}
+/* each control waits dimmed, lights when the claim reaches it, and all reset together */
+@keyframes hto-trust-1 {
+  0%, 28% { opacity: .42; }
+  31%, 96% { opacity: 1; }
+  100% { opacity: .42; }
+}
+@keyframes hto-trust-2 {
+  0%, 56% { opacity: .42; }
+  59%, 96% { opacity: 1; }
+  100% { opacity: .42; }
+}
+@keyframes hto-trust-3 {
+  0%, 86% { opacity: .42; }
+  89%, 96% { opacity: 1; }
+  100% { opacity: .42; }
+}
+@keyframes hto-progress {
+  0% { transform: scaleX(.03); }
+  4%, 25% { transform: scaleX(.25); }
+  29%, 50% { transform: scaleX(.5); }
+  54%, 75% { transform: scaleX(.75); }
+  79%, 96% { transform: scaleX(1); }
+  100% { transform: scaleX(.03); }
+}
+@keyframes hto-status {
+  0% { opacity: 0; transform: translateY(6px); }
+  2.5%, 23% { opacity: 1; transform: translateY(0); }
+  25%, 100% { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes hto-stage {
+  0%, 23% { opacity: 1; }
+  26%, 100% { opacity: .3; }
+}
+
+@media (width < 25rem) {
+  .stages { gap: var(--space-1) var(--space-2); }
+  .stage { gap: var(--space-1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motionControl { display: none; }
+}
+@media (forced-colors: active) {
+  .motionControl input { appearance: auto; }
+}
+@media print {
+  .figure { display: none; }
+}

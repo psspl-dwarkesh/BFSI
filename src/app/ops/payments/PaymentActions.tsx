@@ -1,0 +1,66 @@
+'use client';
+
+import { useActionState } from 'react';
+import { Alert } from '@/ui/Alert';
+import { Input, Textarea } from '@/ui/Form';
+import { SubmitButton } from '@/ui/SubmitButton';
+import { confirmPaymentAction, failPaymentAction, releasePaymentAction, resolveBreakAction } from './actions';
+
+/** Release/confirm/fail a payment from the O8 queue, chosen by its status. */
+export function PaymentRowActions({ paymentNo, status }: { paymentNo: string; status: string }) {
+  const [releaseError, release] = useActionState(releasePaymentAction, null);
+  const [confirmError, confirm] = useActionState(confirmPaymentAction, null);
+  const [failError, fail] = useActionState(failPaymentAction, null);
+
+  if (status === 'awaiting_release') {
+    return (
+      <details>
+        <summary className="pg-small">Release</summary>
+        <form action={release} className="pg-stack pg-stack--tight" style={{ marginTop: 'var(--space-2)' }}>
+          <input type="hidden" name="paymentNo" value={paymentNo} />
+          {releaseError ? <Alert tone="critical" role="alert" compact>{releaseError}</Alert> : null}
+          <p className="pg-small pg-muted">Releasing instructs the bank. You cannot release a payment you created.</p>
+          <div className="pg-actions"><SubmitButton variant="danger" pendingLabel="Releasing…">Release now</SubmitButton></div>
+        </form>
+      </details>
+    );
+  }
+  if (status === 'instructed' || status === 'unknown') {
+    return (
+      <details>
+        <summary className="pg-small">Reconcile</summary>
+        <div className="pg-stack pg-stack--tight" style={{ marginTop: 'var(--space-2)', minWidth: '16rem' }}>
+          <form action={confirm} className="pg-stack pg-stack--tight">
+            <input type="hidden" name="paymentNo" value={paymentNo} />
+            {confirmError ? <Alert tone="critical" role="alert" compact>{confirmError}</Alert> : null}
+            <Input name="bankRef" label="Bank reference" required minLength={3} maxLength={60} placeholder="UTR / bank ref" />
+            <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Saving…">Confirm paid</SubmitButton></div>
+          </form>
+          <form action={fail} className="pg-stack pg-stack--tight">
+            <input type="hidden" name="paymentNo" value={paymentNo} />
+            {failError ? <Alert tone="critical" role="alert" compact>{failError}</Alert> : null}
+            <Input name="reason" label="Mark failed — reason" minLength={5} maxLength={200} placeholder="e.g. account closed" />
+            <div className="pg-actions"><SubmitButton variant="secondary" pendingLabel="Saving…">Mark failed</SubmitButton></div>
+          </form>
+        </div>
+      </details>
+    );
+  }
+  return <span className="pg-muted pg-small">—</span>;
+}
+
+/** Resolve an open reconciliation break. */
+export function ResolveBreakForm({ breakId }: { breakId: string }) {
+  const [error, submit] = useActionState(resolveBreakAction, null);
+  return (
+    <details>
+      <summary className="pg-small">Resolve break</summary>
+      <form action={submit} className="pg-stack pg-stack--tight" style={{ marginTop: 'var(--space-2)' }}>
+        <input type="hidden" name="breakId" value={breakId} />
+        {error ? <Alert tone="critical" role="alert" compact>{error}</Alert> : null}
+        <Textarea name="resolution" label="How was it resolved?" required rows={2} minLength={10} />
+        <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Saving…">Resolve</SubmitButton></div>
+      </form>
+    </details>
+  );
+}

@@ -1,0 +1,62 @@
+// Front-door guards for server components (§5.1 four front doors, §5.3). Each portal layout calls requirePortal();
+// pages that need a specific role call requirePageRole(). A person is only ever let into their own front door.
+import 'server-only';
+import { forbidden, redirect } from 'next/navigation';
+import { headers } from 'next/headers';
+import type { Portal, Role, UserActor } from './core/types.ts';
+import { getSessionState } from './session.ts';
+import { readDb } from './db.ts';
+import { clockOffsetMs } from './clock.ts';
+
+export const PORTAL_PATH: Record<Portal, string> = { customer: '/c', partner: '/p', ops: '/ops', admin: '/admin' };
+export const PORTAL_KEY: Record<Portal, 'c' | 'p' | 'ops' | 'admin'> = { customer: 'c', partner: 'p', ops: 'ops', admin: 'admin' };
+const PORTAL_OF_KIND: Record<UserActor['userKind'], Portal> = { customer: 'customer', partner: 'partner', staff: 'ops', admin: 'admin' };
+
+export function portalOf(actor: UserActor): Portal {
+  return PORTAL_OF_KIND[actor.userKind];
+}
+
+async function currentPath(): Promise<string> {
+  const h = await headers();
+  return h.get('x-invoke-path') ?? h.get('next-url') ?? '';
+}
+
+/** Signed-in user of this front door, or a redirect to sign in (or to their own front door). */
+export async function requirePortal(portal: Portal): Promise<UserActor> {
+  const state = await getSessionState();
+  if (state.status === 'unavailable') redirect(`/sign-in?portal=${PORTAL_KEY[portal]}&error=unavailable`);
+  if (state.status === 'signed-out') {
+    const next = await currentPath();
+    redirect(`/sign-in?portal=${PORTAL_KEY[portal]}${next.startsWith(PORTAL_PATH[portal]) ? `&next=${encodeURIComponent(next)}` : ''}`);
+  }
+  const own = portalOf(state.actor);
+  if (own !== portal) redirect(PORTAL_PATH[own]);
+  return state.actor;
+}
+
+/** For pages inside a portal that only some roles may open (renders the 403 page otherwise). */
+export async function requirePageRole(portal: Portal, ...roles: Role[]): Promise<UserActor> {
+  const actor = await requirePortal(portal);
+  if (roles.length && !actor.roles.some((r) => roles.includes(r)) && !actor.roles.includes('compliance_auditor')) forbidden();
+  return actor;
+}
+
+export type DemoState = { enabled: boolean; clockOffsetMs: number; personas: Array<{ id: string; name: string; persona: string; portal: Portal; roleLabel: string }> };
+
+/** Demo strip data: whether demo controls are on, the time-travel offset and the persona list for the switcher. */
+export async function demoState(): Promise<DemoState> {
+  const db = readDb();
+  const flag = await db.maybe<{ value: unknown }>("select value from insure.settings where key = 'demo_mode'");
+  const enabled = flag?.value === true && process.env.DEMO_MODE !== 'false';
+  if (!enabled) return { enabled: false, clockOffsetMs: 0, personas: [] };
+  const [offset, rows] = await Promise.all([
+    clockOffsetMs(),
+    db.query<{ id: string; name: string; persona: string; kind: UserActor['userKind']; title: string | null }>(
+      "select id, display_name as name, persona, kind, title from insure.users where persona is not null and active order by array_position(array['customer','partner','staff','admin'], kind), display_name"),
+  ]);
+  return {
+    enabled,
+    clockOffsetMs: offset,
+    personas: rows.map((r) => ({ id: r.id, name: r.name, persona: r.persona, portal: PORTAL_OF_KIND[r.kind], roleLabel: r.title ?? r.kind })),
+  };
+}

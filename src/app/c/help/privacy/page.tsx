@@ -1,0 +1,36 @@
+import type { Metadata } from 'next';
+import { getLocale } from '@/i18n';
+import { requirePortal } from '@/server/portal';
+import { Alert, Card, CardBody, CardHeader, PageHeader } from '@/ui';
+
+export const metadata: Metadata = { title: 'Privacy notice' };
+
+export default async function PrivacyPage() {
+  await requirePortal('customer');
+  const hi = (await getLocale()) === 'hi';
+  const sections = hi
+    ? [
+        { h: 'हम कौन-सा डेटा रखते हैं', p: 'पॉलिसी, क्लेम और संपर्क विवरण — केवल सेवा देने के लिए ज़रूरी जानकारी। संवेदनशील क्षेत्र मास्क रहते हैं और हर बार देखने का रिकॉर्ड रहता है।' },
+        { h: 'हम इसका उपयोग कैसे करते हैं', p: 'क्लेम निपटाने, रिन्यूअल और नियामक रिपोर्टिंग के लिए। मार्केटिंग केवल आपकी सहमति से, जिसे आप कभी भी प्रोफ़ाइल में बंद कर सकते हैं।' },
+        { h: 'आपके अधिकार (DPDP)', p: 'अपना डेटा देखना, सुधारना और सहमति वापस लेना आपका अधिकार है। खुली शिकायत के दौरान हम कोई प्रचार संदेश नहीं भेजते।' },
+        { h: 'हम क्या कभी नहीं माँगते', p: 'फ़ोन, ईमेल या WhatsApp पर OTP, PIN या कार्ड नंबर कभी नहीं माँगते।' },
+      ]
+    : [
+        { h: 'What data we hold', p: 'Policy, claim and contact details — only what we need to serve you. Sensitive fields stay masked and every reveal is logged.' },
+        { h: 'How we use it', p: 'To settle claims, process renewals and meet regulatory reporting. Marketing only with your consent, which you can switch off any time in your profile.' },
+        { h: 'Your rights (DPDP)', p: 'You can see your data, correct it and withdraw consent. While a complaint is open we send no promotional messages.' },
+        { h: 'What we never ask for', p: 'We never ask for your OTP, PIN or card number by phone, email or WhatsApp.' },
+      ];
+  return (
+    <div className="pg">
+      <PageHeader title={hi ? 'गोपनीयता सूचना' : 'Privacy notice'} subtitle={hi ? 'आपका डेटा, आपके नियंत्रण में।' : 'Your data, under your control.'} breadcrumbs={[{ label: hi ? 'मदद' : 'Help', href: '/c/help' }, { label: hi ? 'गोपनीयता' : 'Privacy' }]} />
+      <Alert tone="info" icon="shield" title={hi ? 'डेमो सूचना' : 'Demo notice'}>{hi ? 'यह एक काल्पनिक बीमाकर्ता का डेमो है। सभी डेटा सिंथेटिक है।' : 'This is a demo of a fictional insurer. All data is synthetic.'}</Alert>
+      {sections.map((s) => (
+        <Card key={s.h}>
+          <CardHeader title={s.h} level={2} />
+          <CardBody><p>{s.p}</p></CardBody>
+        </Card>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,328 @@
+/*
+ * Abhaya Insurance (demo) design tokens. Source: docs/design/design-tokens.css (requirements §21).
+ * Starting palette: confirm against the client's brand book. Every value is a tenant-level token (§21.5).
+ *
+ * Usage
+ *  - data-theme="dark" on <html> switches the theme (the root layout sets it from the `theme` cookie).
+ *  - data-portal="customer|partner|ops|admin" on any element picks the accent and density for that subtree
+ *    (PortalShell sets it). To preview a theme inside a sub-tree, set data-theme and data-portal on the same element.
+ *  - Colour is meaning: status colours only for state; --status-critical only for breaches and failures;
+ *    deductions use --money-deduction, never red.
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Source tokens (light)                                            */
+/* ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --brand-primary: #0B3C5D;
+  --brand-primary-pressed: #082C45;
+
+  /* Front-door accents: one per surface, never mixed */
+  --accent-customer: #0E7C66;
+  --accent-partner: #275D8C;
+  --accent-ops: #4A4E69;
+  --accent-admin: #5B3E8C;
+  --accent: var(--accent-customer);
+
+  /* Status: reserved for state, never decorative */
+  --status-good: #1E7A46;
+  --status-warning: #B7791F;   /* clock under 25% remaining, pending items */
+  --status-critical: #B3362B;  /* breach, rejection recommended, failed payment only */
+  --status-info: #2F6DAE;
+
+  /* Money: deductions are explained, not alarming, so never the critical red */
+  --money-positive: #1E7A46;
+  --money-deduction: #8C4A2F;
+
+  /* Surfaces and text */
+  --surface-page: #F7F8FA;
+  --surface-card: #FFFFFF;
+  --text-primary: #1A1D21;
+  --text-secondary: #5A6470;
+  --border-default: #D8DDE3;
+
+  /* Trust */
+  --security-verified: #0E7C66;
+
+  /* Typography (Inter + Noto Sans Devanagari, self-hosted via @fontsource) */
+  --font-sans: "Inter Variable", "Inter", "Noto Sans Devanagari", "Noto Sans", system-ui, -apple-system,
+               "Segoe UI", sans-serif;
+  --font-numeric: "Inter Variable", "Inter", "Noto Sans Devanagari", system-ui, sans-serif; /* + tabular-nums */
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --leading-tight: 1.25;
+  --leading-snug: 1.4;
+  --leading-body: 1.55;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing: 8-point grid */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Shape */
+  --radius: 0.5rem;
+  --radius-sm: 0.25rem;
+  --radius-pill: 62.4375rem;
+  --border-width: 0.0625rem;
+
+  /* Motion: movement means progress, nothing else moves */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Density: comfortable for customers, compact for operations */
+  --row-height: 3rem;
+  --control-height: 2.75rem;
+  --control-height-sm: 2rem;
+  --control-height-lg: 3.25rem;
+  --cell-pad-y: var(--space-3);
+  --cell-pad-x: var(--space-4);
+  --card-pad: var(--space-5);
+  --page-pad: var(--space-5);
+  --section-gap: var(--space-6);
+  --control-font-size: var(--text-md);
+  --table-font-size: var(--text-md);
+  --card-title-size: var(--text-lg);
+  --nav-item-height: 2.75rem;
+
+  /* Layout */
+  --container-sm: 40rem;
+  --container-md: 55rem;
+  --container-lg: 75rem;
+  --container-xl: 90rem;
+  --sidebar-width: 16rem;
+  --topbar-height: 3.75rem;
+  --tabbar-height: 4rem;
+
+  /* Layers */
+  --z-sticky: 20;
+  --z-topbar: 30;
+  --z-tabbar: 35;
+  --z-toast: 60;
+  --z-skip: 100;
+
+  /* Overlays are the only place a shadow is allowed (0.0625rem borders everywhere else) */
+  --shadow-overlay: 0 0.75rem 2rem rgb(16 24 40 / 0.18), 0 0.125rem 0.375rem rgb(16 24 40 / 0.08);
+
+  /* Text that sits on filled brand / accent / critical surfaces */
+  --on-brand: #FFFFFF;
+  --on-accent: #FFFFFF;
+  --on-critical: #FFFFFF;
+
+  /* Status text that must meet 4.5:1 on card and weak backgrounds.
+     --status-warning (#B7791F) is 3.6:1 on white: fine for rings and rails (3:1), not for small text. */
+  --status-good-ink: var(--status-good);
+  --status-warning-ink: #8A5B14;
+  --status-critical-ink: var(--status-critical);
+  --status-info-ink: var(--status-info);
+
+  /* Data visualisation (validated with the dataviz palette validator against --surface-card).
+     Categorical slots in fixed order, never cycled; light slots 2-5 sit under 3:1 so charts ship labels/tables. */
+  --viz-1: #257DE0;
+  --viz-2: #F47230;
+  --viz-3: #00B894;
+  --viz-4: #F2A600;
+  --viz-5: #EE7FAC;
+  --viz-6: #008A17;
+  /* Ordinal ramp (funnels, tiers): light end clears 2:1 on the card */
+  --viz-ord-1: #84B9F3;
+  --viz-ord-2: #519CED;
+  --viz-ord-3: #2370CD;
+  --viz-ord-4: #1757AC;
+  --viz-ord-5: #0E3D7E;
+  /* Sequential ramp (heat maps): near-zero recedes toward the surface */
+  --viz-seq-0: #EEF3F9;
+  --viz-seq-1: #CCE3FD;
+  --viz-seq-2: #84B9F3;
+  --viz-seq-3: #338CED;
+  --viz-seq-4: #1B64BE;
+  --viz-seq-5: #0E3D7E;
+  /* Label ink per heat-map step (>= 4.5:1 on its fill) */
+  --viz-seq-ink-0: #1A1D21;
+  --viz-seq-ink-1: #0B0B0B;
+  --viz-seq-ink-2: #0B0B0B;
+  --viz-seq-ink-3: #0B0B0B;
+  --viz-seq-ink-4: #FFFFFF;
+  --viz-seq-ink-5: #FFFFFF;
+  --viz-grid: #E7E9EC;
+  --viz-axis: #C2C7CE;
+  --viz-muted: #A9B1BB;          /* de-emphasis (sparkline history, "other") */
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Front-door accents and density                                    */
+/* ------------------------------------------------------------------ */
+[data-portal="customer"] { --accent: var(--accent-customer); }
+[data-portal="partner"]  { --accent: var(--accent-partner); }
+[data-portal="ops"]      {
+  --accent: var(--accent-ops);
+  --row-height: 2.25rem;
+  --control-height: 2.25rem;
+  --control-height-sm: 1.75rem;
+  --control-height-lg: 2.75rem;
+  --cell-pad-y: var(--space-2);
+  --cell-pad-x: var(--space-3);
+  --card-pad: var(--space-4);
+  --page-pad: var(--space-4);
+  --section-gap: var(--space-5);
+  --control-font-size: var(--text-sm);
+  --table-font-size: var(--text-sm);
+  --card-title-size: var(--text-md);
+  --nav-item-height: 2.25rem;
+}
+[data-portal="admin"]    {
+  --accent: var(--accent-admin);
+  --row-height: 2.25rem;
+  --control-height: 2.25rem;
+  --control-height-sm: 1.75rem;
+  --control-height-lg: 2.75rem;
+  --cell-pad-y: var(--space-2);
+  --cell-pad-x: var(--space-3);
+  --card-pad: var(--space-4);
+  --page-pad: var(--space-4);
+  --section-gap: var(--space-5);
+  --control-font-size: var(--text-sm);
+  --table-font-size: var(--text-sm);
+  --card-title-size: var(--text-md);
+  --nav-item-height: 2.25rem;
+}
+/* Opt-in density override (e.g. a workbench comfort toggle) */
+[data-density="comfortable"] {
+  --row-height: 3rem;
+  --control-height: 2.75rem;
+  --cell-pad-y: var(--space-3);
+  --cell-pad-x: var(--space-4);
+  --table-font-size: var(--text-md);
+}
+[data-density="compact"] {
+  --row-height: 2.25rem;
+  --control-height: 2.25rem;
+  --cell-pad-y: var(--space-2);
+  --cell-pad-x: var(--space-3);
+  --table-font-size: var(--text-sm);
+}
+/* Phones: inputs stay at 1rem so iOS does not zoom on focus */
+@media (max-width: 40rem) {
+  :root, [data-portal] { --control-font-size: var(--text-md); --page-pad: var(--space-4); }
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Dark theme (selected values, not an automatic flip)               */
+/* ------------------------------------------------------------------ */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-primary: #7FB3D5;
+  --brand-primary-pressed: #9CC6E3;
+  --accent-customer: #4FD1B5;
+  --accent-partner: #6FA8DC;
+  --accent-ops: #9A9EC2;
+  --accent-admin: #B39DDB;
+  --status-good: #57C784;
+  --status-warning: #E5B567;
+  --status-critical: #E8766B;
+  --status-info: #82B1E0;
+  --money-positive: #57C784;
+  --money-deduction: #D99A7E;
+  --surface-page: #14161A;
+  --surface-card: #1D2026;
+  --text-primary: #ECEEF1;
+  --text-secondary: #9BA3AE;
+  --border-default: #333842;
+  --security-verified: #4FD1B5;
+
+  --on-brand: #0B1A26;
+  --on-accent: #10131A;
+  --on-critical: #1A0B09;
+  --status-warning-ink: var(--status-warning);
+  --shadow-overlay: 0 1rem 2.5rem rgb(0 0 0 / 0.5), 0 0.125rem 0.5rem rgb(0 0 0 / 0.4);
+
+  --viz-1: #338CED;
+  --viz-2: #E76624;
+  --viz-3: #00A888;
+  --viz-4: #D28E05;
+  --viz-5: #E24D8B;
+  --viz-6: #0AAC23;
+  /* On dark, "more" is lighter: the ramp runs from near-surface blue to pale blue */
+  --viz-ord-1: #1757AC;
+  --viz-ord-2: #2370CD;
+  --viz-ord-3: #338CED;
+  --viz-ord-4: #6AABF1;
+  --viz-ord-5: #9DC8F7;
+  --viz-seq-0: #22272F;
+  --viz-seq-1: #0F4A96;
+  --viz-seq-2: #1B64BE;
+  --viz-seq-3: #338CED;
+  --viz-seq-4: #6AABF1;
+  --viz-seq-5: #B6D5F8;
+  --viz-seq-ink-0: #ECEEF1;
+  --viz-seq-ink-1: #FFFFFF;
+  --viz-seq-ink-2: #FFFFFF;
+  --viz-seq-ink-3: #0B0B0B;
+  --viz-seq-ink-4: #0B0B0B;
+  --viz-seq-ink-5: #0B0B0B;
+  --viz-grid: #2A2F37;
+  --viz-axis: #474D57;
+  --viz-muted: #5E6671;
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Derived tokens. Re-declared wherever an input can change          */
+/*    (theme or portal), because custom properties resolve where they   */
+/*    are declared, not where they are used.                            */
+/* ------------------------------------------------------------------ */
+:root,
+[data-portal],
+[data-theme] {
+  --accent-weak: color-mix(in srgb, var(--accent) 10%, var(--surface-card));
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface-card));
+  --accent-border: color-mix(in srgb, var(--accent) 45%, var(--border-default));
+  --brand-weak: color-mix(in srgb, var(--brand-primary) 8%, var(--surface-card));
+
+  --surface-muted: color-mix(in srgb, var(--text-primary) 4%, var(--surface-card));
+  --surface-hover: color-mix(in srgb, var(--text-primary) 6%, var(--surface-card));
+  --surface-sunken: color-mix(in srgb, var(--text-primary) 3%, var(--surface-page));
+  --border-strong: color-mix(in srgb, var(--text-secondary) 55%, var(--border-default));
+  --text-tertiary: color-mix(in srgb, var(--text-secondary) 80%, var(--surface-card));
+
+  --status-good-weak: color-mix(in srgb, var(--status-good) 11%, var(--surface-card));
+  --status-warning-weak: color-mix(in srgb, var(--status-warning) 14%, var(--surface-card));
+  --status-critical-weak: color-mix(in srgb, var(--status-critical) 10%, var(--surface-card));
+  --status-info-weak: color-mix(in srgb, var(--status-info) 10%, var(--surface-card));
+  --status-neutral: var(--text-secondary);
+  --status-neutral-ink: var(--text-secondary);
+  --status-neutral-weak: var(--surface-muted);
+
+  --status-good-border: color-mix(in srgb, var(--status-good) 40%, var(--border-default));
+  --status-warning-border: color-mix(in srgb, var(--status-warning) 50%, var(--border-default));
+  --status-critical-border: color-mix(in srgb, var(--status-critical) 45%, var(--border-default));
+  --status-info-border: color-mix(in srgb, var(--status-info) 40%, var(--border-default));
+
+  --money-deduction-weak: color-mix(in srgb, var(--money-deduction) 9%, var(--surface-card));
+  --money-positive-weak: color-mix(in srgb, var(--money-positive) 9%, var(--surface-card));
+  --security-verified-weak: color-mix(in srgb, var(--security-verified) 10%, var(--surface-card));
+
+  --focus-color: var(--accent);
+  --focus-ring: 0 0 0 0.125rem var(--surface-card), 0 0 0 0.25rem var(--focus-color);
+}
+
+/* Respect reduced motion: kill transitions and the clock's eased sweep */
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-fast: 0ms; --motion-base: 0ms; }
+}

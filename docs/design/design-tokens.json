@@ -1,0 +1,48 @@
+{
+  "$description": "Design tokens for the insurance claims & renewal portal (requirements section 21). Starting palette; confirm against the client's brand book.",
+  "color": {
+    "brand": {
+      "primary": { "light": "#0B3C5D", "dark": "#7FB3D5", "use": "Headers, primary buttons, links" },
+      "primary-pressed": { "light": "#082C45", "dark": "#9CC6E3", "use": "Pressed/hover" }
+    },
+    "accent": {
+      "customer": { "light": "#0E7C66", "dark": "#4FD1B5", "use": "Customer portal" },
+      "partner": { "light": "#275D8C", "dark": "#6FA8DC", "use": "Partner portal" },
+      "ops": { "light": "#4A4E69", "dark": "#9A9EC2", "use": "Operations workbench" },
+      "admin": { "light": "#5B3E8C", "dark": "#B39DDB", "use": "Control console: you are changing the system" }
+    },
+    "status": {
+      "good": { "light": "#1E7A46", "dark": "#57C784", "use": "Paid, approved, within SLA" },
+      "warning": { "light": "#B7791F", "dark": "#E5B567", "use": "Clock under 25% remaining, pending" },
+      "critical": { "light": "#B3362B", "dark": "#E8766B", "use": "Breach, rejection recommended, failed payment" },
+      "info": { "light": "#2F6DAE", "dark": "#82B1E0", "use": "Neutral updates" }
+    },
+    "money": {
+      "positive": { "light": "#1E7A46", "dark": "#57C784", "use": "Amount payable" },
+      "deduction": { "light": "#8C4A2F", "dark": "#D99A7E", "use": "Deducted lines; never error red" }
+    },
+    "surface": {
+      "page": { "light": "#F7F8FA", "dark": "#14161A" },
+      "card": { "light": "#FFFFFF", "dark": "#1D2026" }
+    },
+    "text": {
+      "primary": { "light": "#1A1D21", "dark": "#ECEEF1" },
+      "secondary": { "light": "#5A6470", "dark": "#9BA3AE" }
+    },
+    "border": {
+      "default": { "light": "#D8DDE3", "dark": "#333842" }
+    },
+    "security": {
+      "verified": { "light": "#0E7C66", "dark": "#4FD1B5", "use": "Verified payee, device, signed document (with lock glyph)" }
+    }
+  },
+  "typography": {
+    "family": ["Inter", "Noto Sans", "Noto Sans Devanagari", "system-ui", "sans-serif"],
+    "scale": [12, 14, 16, 20, 24, 32],
+    "numerals": "tabular-nums"
+  },
+  "spacing": { "grid": 8, "scale": [4, 8, 12, 16, 24, 32, 48, 64] },
+  "shape": { "radius": 8, "border": 1 },
+  "motion": { "fast": "150ms", "base": "200ms" },
+  "density": { "customer": "comfortable", "partner": "comfortable", "ops": "compact", "admin": "compact" }
+}

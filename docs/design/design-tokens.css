@@ -1,0 +1,107 @@
+/*
+ * Design tokens for the insurance claims & renewal portal (requirements §21).
+ * Starting palette: confirm against the client's brand book.
+ * Usage: set data-portal="customer|partner|ops|admin" on <html> to pick the accent,
+ * and data-theme="dark" for dark mode. Every value is a tenant-level token (§21.5).
+ */
+
+:root {
+  /* Brand */
+  --brand-primary: #0B3C5D;
+  --brand-primary-pressed: #082C45;
+
+  /* Front-door accents: one per surface, never mixed */
+  --accent-customer: #0E7C66;
+  --accent-partner: #275D8C;
+  --accent-ops: #4A4E69;
+  --accent-admin: #5B3E8C;
+  --accent: var(--accent-customer);
+
+  /* Status: reserved for state, never decorative */
+  --status-good: #1E7A46;
+  --status-warning: #B7791F;   /* clock under 25% remaining, pending items */
+  --status-critical: #B3362B;  /* breach, rejection recommended, failed payment only */
+  --status-info: #2F6DAE;
+
+  /* Money: deductions are explained, not alarming, so never the critical red */
+  --money-positive: #1E7A46;
+  --money-deduction: #8C4A2F;
+
+  /* Surfaces and text */
+  --surface-page: #F7F8FA;
+  --surface-card: #FFFFFF;
+  --text-primary: #1A1D21;
+  --text-secondary: #5A6470;
+  --border-default: #D8DDE3;
+
+  /* Trust */
+  --security-verified: #0E7C66;
+
+  /* Typography (Inter + Noto Sans for Indic scripts) */
+  --font-sans: "Inter", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil",
+               "Noto Sans Telugu", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-numeric: "Inter", system-ui, sans-serif;  /* use font-variant-numeric: tabular-nums */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+
+  /* Spacing: 8-point grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Shape */
+  --radius: 8px;
+  --border-width: 1px;
+
+  /* Motion: movement means progress, nothing else moves */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Density: comfortable for customers, compact for operations */
+  --row-height: 48px;
+}
+
+[data-portal="customer"] { --accent: var(--accent-customer); }
+[data-portal="partner"]  { --accent: var(--accent-partner); }
+[data-portal="ops"]      { --accent: var(--accent-ops); --row-height: 36px; }
+[data-portal="admin"]    { --accent: var(--accent-admin); --row-height: 36px; }
+
+[data-theme="dark"] {
+  --brand-primary: #7FB3D5;
+  --brand-primary-pressed: #9CC6E3;
+  --accent-customer: #4FD1B5;
+  --accent-partner: #6FA8DC;
+  --accent-ops: #9A9EC2;
+  --accent-admin: #B39DDB;
+  --status-good: #57C784;
+  --status-warning: #E5B567;
+  --status-critical: #E8766B;
+  --status-info: #82B1E0;
+  --money-positive: #57C784;
+  --money-deduction: #D99A7E;
+  --surface-page: #14161A;
+  --surface-card: #1D2026;
+  --text-primary: #ECEEF1;
+  --text-secondary: #9BA3AE;
+  --border-default: #333842;
+  --security-verified: #4FD1B5;
+}
+
+/* Amounts: rupee symbol, Indian grouping (1,00,000), aligned, never truncated */
+.amount {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.amount--deduction { color: var(--money-deduction); }
+.amount--payable   { color: var(--money-positive); }

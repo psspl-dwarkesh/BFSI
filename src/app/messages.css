@@ -1,0 +1,3 @@
+/* Full-page messages: error, not found, forbidden. */
+.ui-page-message { min-height: 70dvh; display: grid; place-items: center; padding: var(--space-6) var(--page-pad); }
+.ui-page-message__actions { display: inline-flex; gap: var(--space-3); flex-wrap: wrap; justify-content: center; }

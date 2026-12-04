@@ -1,0 +1,83 @@
+// P3 Discharge & billing (hospital_desk, tpa): cashless claims at this hospital with line-level bill
+// adjudication (payable / non-payable + clause) and the discharge pre-auth clock. Read-only.
+import type { Metadata } from 'next';
+import { formatDate, getLocale } from '@/i18n';
+import { clockOffsetMs } from '@/server/clock';
+import { read } from '@/server/command';
+import { requirePageRole } from '@/server/portal';
+import { hospitalDischarge, type PreauthRequest } from '@/server/read/partner';
+import {
+  Amount, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, LineItemTable, PageHeader, PromiseClock,
+  StatTile, type DataTableColumn,
+} from '@/ui';
+import { DischargeForm } from './DischargeForm';
+
+export const metadata: Metadata = { title: 'Discharge & billing' };
+export const dynamic = 'force-dynamic';
+
+export default async function DischargePage() {
+  const [actor, locale] = await Promise.all([requirePageRole('partner', 'hospital_desk', 'tpa'), getLocale()]);
+  const { data, offsetMs } = await read(async (db, at) => ({ data: await hospitalDischarge(db, actor, at), offsetMs: await clockOffsetMs() }));
+  const adjudicated = data.cases.filter((c) => c.lines.length);
+  const totalDeducted = adjudicated.reduce((s, c) => s + c.lines.reduce((t, l) => t + Number(l.deductionPaise), 0), 0);
+  const dischargeOptions = data.cases.filter((c) => c.claimNo).map((c) => ({ claimNo: c.claimNo as string, patient: c.patient }));
+
+  const reqColumns: DataTableColumn<PreauthRequest>[] = [
+    { key: 'requestNo', header: 'Request', rowHeader: true, render: (r) => <span className="pg-num">{r.requestNo}</span> },
+    { key: 'patient', header: 'Patient', render: (r) => r.patient ?? '—' },
+    { key: 'bill', header: 'Final bill', align: 'end', render: (r) => <Amount paise={r.estimatePaise} locale={locale} /> },
+    { key: 'approved', header: 'Approved', align: 'end', render: (r) => (r.approvedPaise != null ? <Amount paise={r.approvedPaise} locale={locale} variant="payable" /> : '—') },
+    { key: 'clock', header: '3-hour clock', render: (r) => <PromiseClock startedAt={r.requestedAt} dueAt={r.dueAt} label="3-hour discharge decision" compact serverNowOffsetMs={offsetMs} locale={locale} /> },
+  ];
+
+  return (
+    <div className="pg">
+      <PageHeader title="Discharge & billing" subtitle={actor.partnerName ?? undefined}
+        meta={<span className="pg-sample">Sample data · invented for the demo.</span>} />
+
+      <div className="pg-grid pg-grid--wide">
+        <StatTile label="Cashless claims" value={String(data.cases.length)} icon="hospital" />
+        <StatTile label="Bills adjudicated" value={String(adjudicated.length)} icon="receipt" tone="info" />
+        <StatTile label="Deducted (non-payable)" value={<Amount paise={totalDeducted} locale={locale} variant="deduction" />} icon="percent" tone={totalDeducted ? 'warning' : 'neutral'} />
+      </div>
+
+      <Card>
+        <CardHeader title="Discharge requests" subtitle="Final-bill pre-authorisation with the 3-hour promise clock" icon="clock" />
+        <CardBody>
+          <DataTable caption="Discharge requests" captionHidden rowKey={(r) => r.requestNo} rows={data.requests} columns={reqColumns}
+            empty={<EmptyState title="No discharge requests open" body="Discharge pre-authorisation opens in the full demo. Adjudicated bills are shown below." icon="inbox" compact />} />
+        </CardBody>
+      </Card>
+
+      {dischargeOptions.length ? (
+        <Card>
+          <CardHeader title="Raise a discharge request" subtitle="Submit the final bill for the 3-hour discharge authorisation" icon="receipt" />
+          <CardBody><DischargeForm cases={dischargeOptions} /></CardBody>
+        </Card>
+      ) : null}
+
+      <section className="pg-stack" aria-labelledby="adj-title">
+        <h2 id="adj-title" className="pg-section-title">Bill adjudication</h2>
+        {adjudicated.length ? adjudicated.map((c, i) => (
+          <Card key={c.claimNo ?? `row-${i}`}>
+            <CardHeader
+              title={<span className="pg-num">{c.claimNo ?? '—'}</span>}
+              subtitle={c.patient}
+              level={3}
+              actions={<ClaimStatusChip status={c.status} audience="staff" size="sm" />}
+            />
+            <CardBody className="pg-stack">
+              {c.reportedAt ? <p className="pg-small pg-muted">Reported {formatDate(c.reportedAt, locale)}</p> : null}
+              <LineItemTable locale={locale} caption={`Bill adjudication for ${c.claimNo ?? 'claim'}`} captionHidden
+                items={c.lines.map((l) => ({
+                  id: l.id, description: l.description, category: l.category,
+                  claimedPaise: Number(l.claimedPaise), payablePaise: Number(l.payablePaise), deductedPaise: Number(l.deductionPaise),
+                  reason: l.explanation ?? undefined, clause: l.clause ? { label: `Clause ${l.clause}` } : undefined,
+                }))} />
+            </CardBody>
+          </Card>
+        )) : <EmptyState title="No adjudicated bills" body="Bill lines appear once a cashless claim has been assessed." icon="receipt" headingLevel={3} compact />}
+      </section>
+    </div>
+  );
+}
