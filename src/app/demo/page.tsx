@@ -22,10 +22,10 @@ export default function DemoPage() {
           <FlowDiagram onDark />
         </div>
         <div className={styles.authTagline}>
-          <h1>One case. Every handoff. <span className="serif-accent" style={{ color: 'var(--emerald-glow)' }}>One record.</span></h1>
-          <p>Follow a lending case from intake and evidence review to an independent decision. Each desk has its own queue, context and actions.</p>
+          <h1>One case, from intake to a recorded <span className="serif-accent" style={{ color: 'var(--emerald-glow)' }}>decision</span>.</h1>
+          <p>Follow a lending case from intake and evidence review to an independent decision. Each desk has its own queue, context, and actions.</p>
           <ul className={styles.authFacts}>
-            <li><b>4</b><span>Roles</span></li>
+            <li><b>{roles.length}</b><span>Roles</span></li>
             <li><b>7</b><span>Case stages</span></li>
             <li><b>2</b><span>Workspaces</span></li>
           </ul>
@@ -35,8 +35,8 @@ export default function DemoPage() {
       <section className={styles.authMain}>
         <div className={styles.authMainHead}>
           <p className="kicker">The lending operations workspace</p>
-          <h2>Choose your desk.</h2>
-          <p>Pick a role — the demo credentials fill in and sign you in automatically.</p>
+          <h2>Choose your desk</h2>
+          <p>Pick a role. The demo credentials fill in and sign you in automatically.</p>
         </div>
         <p className={styles.demoBanner}>
           <Icon name="shield" size={18} style={{ flex: 'none' }} />

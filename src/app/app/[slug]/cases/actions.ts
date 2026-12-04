@@ -7,11 +7,15 @@ import { getSession } from '@/lib/supabase/server';
 
 export type ActionState = { message: string; fields?: Record<string, string[]>; conflict?: boolean; saved?: boolean };
 
+const MAX_AMOUNT_MINOR = 1000000000n; // ₹1,00,00,000.00 — matches the server and database cap.
+
 function readAmount(value: string) {
   if (!value) return null;
   const match = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(value);
   if (!match) return undefined;
-  return (BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))).toString();
+  const minor = BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
+  if (minor < 1n || minor > MAX_AMOUNT_MINOR) return undefined;
+  return minor.toString();
 }
 
 export async function caseAction(slug: string, reference: string | null, version: number | null, _state: ActionState, form: FormData): Promise<ActionState> {
@@ -25,7 +29,7 @@ export async function caseAction(slug: string, reference: string | null, version
   const command = form.get('intent');
   const isDraft = command === 'saveDraft' || reference === null;
   const amount = isDraft ? readAmount(String(form.get('amount') ?? '').trim()) : null;
-  if (amount === undefined) return { message: 'Check the amount.', fields: { 'payload.amountMinor': ['Use a plain amount in rupees with up to two decimal places.'] } };
+  if (amount === undefined) return { message: 'Check the amount.', fields: { 'payload.amountMinor': ['Enter an amount in rupees between 1 and 1,00,00,000, with up to two decimal places.'] } };
 
   const payload = isDraft ? {
     applicantName: String(form.get('name') ?? '').trim() || null,

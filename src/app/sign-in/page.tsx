@@ -21,10 +21,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <FlowDiagram onDark />
         </div>
         <div className={styles.authTagline}>
-          <h1>Every decision has a <span className="serif-accent" style={{ color: 'var(--emerald-glow)' }}>record</span>.</h1>
-          <p>Review lending cases, resolve evidence and record independent decisions — every handoff kept.</p>
+          <h1>Your lending cases, with a full <span className="serif-accent" style={{ color: 'var(--emerald-glow)' }}>record</span>.</h1>
+          <p>Review lending cases, resolve evidence, and record independent decisions. Every handoff is kept.</p>
           <ul className={styles.authFacts}>
-            <li><b>4</b><span>Roles</span></li>
+            <li><b>{roles.length}</b><span>Roles</span></li>
             <li><b>7</b><span>Case stages</span></li>
             <li><b>100%</b><span>Audited</span></li>
           </ul>
@@ -35,7 +35,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <div className={styles.authMainHead}>
           <p className="kicker">Workspace access</p>
           <h2>Sign in to Casefile</h2>
-          <p>Use your workspace account, or open a demo desk — the credentials fill in for you.</p>
+          <p>Use your workspace account, or open a demo desk with credentials filled in for you.</p>
         </div>
         {ready
           ? <AuthPanel next={typeof next === 'string' ? next : '/app'} roles={roles} supabaseReady variant="signin" />

@@ -14,6 +14,10 @@ export function CaseForm({ slug, reference, version, retryKey, values }: {
   const [fields, setFields] = useState(values);
   const [key, setKey] = useState(retryKey);
   const [state, action, pending] = useActionState(caseAction.bind(null, slug, reference, version), initial);
+  // The form stays mounted across version bumps (keyed by reference in the page) so the "Draft saved."
+  // confirmation survives revalidation. Suffixing the idempotency key with the current version keeps
+  // the next distinct command (e.g. submit after save) from reusing a spent key.
+  const submitKey = `${key}-v${version ?? 0}`;
   const isNew = reference === null;
   const dirty = (Object.keys(fields) as (keyof Fields)[]).some((field) => fields[field] !== values[field]);
   const complete = Object.values(values).every(Boolean);
@@ -26,7 +30,7 @@ export function CaseForm({ slug, reference, version, retryKey, values }: {
 
   return (
     <form action={action} className="form-stack">
-      <input type="hidden" name="retryKey" value={key} />
+      <input type="hidden" name="retryKey" value={submitKey} />
       <div className={styles.fields}>
         <label>Applicant or business name<input name="name" value={fields.name} minLength={2} maxLength={120}
           onChange={(event) => update('name', event.target.value)} aria-invalid={!!error('applicantName')}
@@ -36,7 +40,7 @@ export function CaseForm({ slug, reference, version, retryKey, values }: {
           onChange={(event) => update('amount', event.target.value)} aria-invalid={!!error('amountMinor')}
           aria-describedby={error('amountMinor') ? 'amount-error' : 'amount-hint'} />
           {error('amountMinor') ? <span id="amount-error" className="field-error">{error('amountMinor')}</span>
-            : <span id="amount-hint" className={styles.muted}>Example 1800000.00</span>}</label>
+            : <span id="amount-hint" className={styles.muted}>Example 1800000.00. Maximum 1,00,00,000.</span>}</label>
       </div>
       <label>Purpose<textarea name="purpose" rows={4} minLength={10} maxLength={1000} value={fields.purpose}
         onChange={(event) => update('purpose', event.target.value)} aria-invalid={!!error('purpose')}

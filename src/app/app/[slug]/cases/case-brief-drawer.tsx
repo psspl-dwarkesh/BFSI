@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import type { CaseDetail } from '@/features/cases/http';
 import { buildCaseCsv } from '@/features/cases/csv';
 import { displayAmount, displayDate, nextSteps, stageLabels } from '@/features/cases/presentation';
@@ -13,13 +14,17 @@ const FOCUSABLE =
 export function CaseToolbar({ item, workspaceName }: { item: CaseDetail; workspaceName: string }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const jumpTo = (selector: string) => {
+  const jumpTo = (selector: string, tab: 'evidence' | 'review') => {
     setOpen(false);
     requestAnimationFrame(() => {
       const target = document.querySelector<HTMLElement>(selector);
       if (!target) {
-        triggerRef.current?.focus();
+        // The section is hidden by the active tab filter; open the tab that holds it.
+        const hash = tab === 'review' ? '#review-heading' : '#evidence-heading';
+        router.push(`${pathname}?tab=${tab}${hash}`);
         return;
       }
       document.querySelectorAll<HTMLElement>('[data-hot="true"]').forEach((el) => {
@@ -78,7 +83,7 @@ function CaseBriefDrawer({
 }: {
   item: CaseDetail;
   onClose: () => void;
-  onJump: (selector: string) => void;
+  onJump: (selector: string, tab: 'evidence' | 'review') => void;
 }) {
   const asideRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -166,7 +171,7 @@ function CaseBriefDrawer({
           <div>
             <p className={styles.context}>{item.caseRef} · v{item.version}</p>
             <h2 id="brief-heading" ref={headingRef} tabIndex={-1} style={{ margin: 0, outline: 'none' }}>
-              Case brief & provenance
+              Case brief
             </h2>
           </div>
           <button type="button" className="button secondary" onClick={onClose} aria-label="Close case brief">
@@ -178,7 +183,7 @@ function CaseBriefDrawer({
           <section className={styles.drawerSection}>
             <h3>Current state</h3>
             <p>
-              <strong>{stageLabels[item.stage]}</strong> — {nextSteps[item.stage]}.
+              <strong>{stageLabels[item.stage]}.</strong> {nextSteps[item.stage]}.
               {item.dueAt ? ` Target due ${displayDate(item.dueAt)}.` : ''}
             </p>
           </section>
@@ -187,13 +192,13 @@ function CaseBriefDrawer({
             <h3>Cited evidence</h3>
             <p>
               Business registration:{' '}
-              <button type="button" className={styles.citeBtn} onClick={() => onJump('[data-slot="registration"]')}>
+              <button type="button" className={styles.citeBtn} onClick={() => onJump('[data-slot="registration"]', 'evidence')}>
                 {regLatest ? `v${regLatest.revision} · ${regLatest.verifiedAt ? 'Verified' : 'Awaiting review'}` : 'None yet'}
               </button>
             </p>
             <p>
               Inventory statement:{' '}
-              <button type="button" className={styles.citeBtn} onClick={() => onJump('[data-slot="inventory"]')}>
+              <button type="button" className={styles.citeBtn} onClick={() => onJump('[data-slot="inventory"]', 'evidence')}>
                 {invLatest ? `v${invLatest.revision} · ${invLatest.verifiedAt ? 'Verified' : 'Awaiting review'}` : 'None yet'}
               </button>
             </p>
@@ -208,7 +213,7 @@ function CaseBriefDrawer({
             <section className={styles.drawerSection}>
               <h3>Recommendation snapshot</h3>
               <p>
-                <button type="button" className={styles.citeBtn} onClick={() => onJump('#review-heading')}>
+                <button type="button" className={styles.citeBtn} onClick={() => onJump('#review-heading', 'review')}>
                   Revision {item.assessment.revision} · {item.assessment.outcome}
                 </button>{' '}
                 against {item.assessment.evidence.length} snapshotted documents.

@@ -16,7 +16,11 @@ export default async function OverviewPage({ params }: { params: Promise<{ slug:
     <section className={styles.empty}>
       <Icon name="lock" size={32} />
       <h1>Workspace administration</h1>
-      <p className={styles.muted}>Your account has administrative access. Case operations require an operational role.</p>
+      <p className={styles.muted}>Your account manages this workspace and its membership. Reading or acting on cases needs an operational role: intake, analyst, approver, or auditor.</p>
+      <div className={styles.actions}>
+        <Link href="/demo" className="button">Open a demo desk</Link>
+        <Link href="/app" className="button secondary">All workspaces</Link>
+      </div>
     </section>
   );
   const data = await readOverview(db, slug);

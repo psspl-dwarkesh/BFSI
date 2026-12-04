@@ -21,14 +21,14 @@ export default async function Home() {
           <div className={styles.heroInner}>
             <div>
               <p className={`${styles.kicker} ${styles.heroEyebrow}`}>Lending operations · Synthetic demo</p>
-              <h1 id="intro" className={styles.heroTitle}>Every decision has a <span className="serif-accent">record</span>.</h1>
+              <h1 id="intro" className={styles.heroTitle}>Lending decisions with a clear <span className="serif-accent">record</span>.</h1>
               <p className={styles.heroLede}>{site.description}</p>
               <div className={styles.heroActions}>
                 <Link className={styles.btnPrimary} href="/demo">Explore the sample case<ArrowIcon /></Link>
                 <Link className={styles.btnGhost} href="/sign-in">{site.signInLabel}</Link>
               </div>
               <dl className={styles.heroMeta}>
-                <div><dt>4</dt><dd>Roles</dd></div>
+                <div><dt>{roles.length}</dt><dd>Roles</dd></div>
                 <div><dt>7</dt><dd>Case stages</dd></div>
                 <div><dt>100%</dt><dd>Audited actions</dd></div>
               </dl>
@@ -41,8 +41,8 @@ export default async function Home() {
         <section className={styles.section} aria-labelledby="flow-heading">
           <div className={styles.sectionHead}>
             <p className={styles.kicker}>The flow</p>
-            <h2 id="flow-heading">One application, five desks, one unbroken record.</h2>
-            <p>Each handoff is written down. When a document is missing the case returns to an earlier desk — and that return is recorded too.</p>
+            <h2 id="flow-heading">How a case moves between desks</h2>
+            <p>Each handoff is recorded. If a document is missing, the case goes back to an earlier desk, and that return is recorded too.</p>
           </div>
           <div className={styles.flowFrame}>
             <FlowDiagram />
@@ -53,8 +53,8 @@ export default async function Home() {
         <section className={styles.section} aria-labelledby="story-heading">
           <div className={styles.sectionHead}>
             <p className={styles.kicker}>The lifecycle</p>
-            <h2 id="story-heading">One file, from first draft to a decision someone signed.</h2>
-            <p>Follow case LC-1042 through four stages. Each names the person responsible, the artifact they leave behind, and the rule that keeps the next step honest.</p>
+            <h2 id="story-heading">From first draft to a recorded decision</h2>
+            <p>Follow case {site.sample.reference} through four stages. Each stage names who is responsible, what they produce, and the rule that has to hold.</p>
           </div>
           <ol className={styles.story}>
             {steps.map((step) => (
@@ -80,8 +80,8 @@ export default async function Home() {
         <section className={styles.section} aria-labelledby="roles-heading">
           <div className={styles.sectionHead}>
             <p className={styles.kicker}>Perspectives</p>
-            <h2 id="roles-heading">The same case looks different from every desk.</h2>
-            <p>Each role sees only the queue, context and outcome that belongs to it. Switch desks in the demo to watch one case change hands.</p>
+            <h2 id="roles-heading">What each desk sees</h2>
+            <p>Each role sees only the queue, context, and outcome that belongs to it. Switch desks in the demo to follow one case as it changes hands.</p>
           </div>
           <div className={styles.roleGrid}>
             {roles.map((role) => (
@@ -103,8 +103,8 @@ export default async function Home() {
         <section className={styles.section} aria-labelledby="controls-heading">
           <div className={styles.sectionHead}>
             <p className={styles.kicker}>Controls with proof</p>
-            <h2 id="controls-heading">Claims you can check against a test.</h2>
-            <p>Each control below is enforced at the database boundary and covered by an automated check, not a screenshot.</p>
+            <h2 id="controls-heading">Controls you can verify</h2>
+            <p>Each control below is enforced in the database and covered by an automated test.</p>
           </div>
           <div className={styles.controlGrid}>
             {controls.map((control) => (
@@ -124,8 +124,8 @@ export default async function Home() {
         <section className={styles.finalCta} aria-labelledby="cta-heading">
           <div className={styles.finalInner}>
             <p className={styles.kicker}>Try it yourself</p>
-            <h2 id="cta-heading">Walk the sample case from intake to a signed decision.</h2>
-            <p>No credentials needed. Pick a desk, follow the work, and see the record it leaves behind.</p>
+            <h2 id="cta-heading">Try the sample case</h2>
+            <p>No sign-in needed. Pick a desk and follow a case from intake to decision.</p>
             <Link className={styles.btnOnAccent} href="/demo">Explore the sample case<ArrowIcon /></Link>
           </div>
         </section>

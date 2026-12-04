@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import { PublicHeader } from '@/features/site/public-header';
 import { PublicFooter } from '@/features/site/public-footer';
 import { ArrowIcon } from '@/features/site/icons';
-import { steps, sampleCase } from '@/features/site/content';
+import { steps } from '@/features/site/content';
+import { readPublicSite } from '@/features/site/read';
 import styles from '@/features/site/marketing.module.css';
 
 export const metadata: Metadata = {
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
   description: 'How a lending case moves from intake through evidence and assessment to an independent decision.',
 };
 
-export default function WorkflowPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function WorkflowPage() {
+  const site = await readPublicSite();
   return (
     <div className={styles.page}>
       <PublicHeader />
@@ -20,8 +24,8 @@ export default function WorkflowPage() {
           <div className={styles.gridlines} aria-hidden="true" />
           <div className={styles.pageHeroInner}>
             <p className={styles.kicker}>The lifecycle</p>
-            <h1 id="wf-title">Four stages. One accountable file.</h1>
-            <p>Case {sampleCase.reference} starts as a draft and ends as a decision someone put their name to. At each handover the system records who acted, what they produced and the rule that had to hold.</p>
+            <h1 id="wf-title">The four stages</h1>
+            <p>Case {site.sample.reference} starts as a draft and ends as a recorded decision. At each handover the system records who acted, what they produced, and the rule that had to hold.</p>
           </div>
         </section>
 
@@ -47,7 +51,7 @@ export default function WorkflowPage() {
           </div>
 
           <div className={styles.note}>
-            <h2>Everything above is written down</h2>
+            <h2>All of this is recorded</h2>
             <p>Each transition writes a single audit event inside the same database transaction as the change itself. The <Link className={styles.roleLink} href="/trust">audit trail</Link> shows those events in order, with personal identifiers and document text left out.</p>
           </div>
 

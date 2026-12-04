@@ -8,7 +8,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Casefile | Lending decisions with a record',
-  description: 'Review lending cases, resolve evidence gaps, and record who made each decision — from one shared case file.',
+  description: 'Review lending cases, resolve evidence gaps, and record who made each decision, all in one shared case file.',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

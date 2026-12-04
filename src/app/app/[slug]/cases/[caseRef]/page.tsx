@@ -112,11 +112,11 @@ export default async function CasePage({
               <h2 id="detail-heading">Case details</h2>
               <div className={styles.handoff}><p><strong>Next action</strong> · {nextSteps[item.stage]}</p>
                 {item.dueAt && <p className={styles.muted}>Due {displayDate(item.dueAt)}</p>}
-                <a href="#evidence-heading">Open evidence checklist</a>
+                <Link href={`${queue}/${reference}?tab=evidence#evidence-heading`}>Open evidence checklist</Link>
                 {item.actions.includes('claimCase') && <ClaimForm key={item.version} slug={slug} reference={reference}
                   version={item.version} retryKey={crypto.randomUUID()} />}
               </div>
-              {item.actions.includes('saveDraft') ? <CaseForm key={item.version} slug={slug} reference={reference} version={item.version}
+              {item.actions.includes('saveDraft') ? <CaseForm key={reference} slug={slug} reference={reference} version={item.version}
                 retryKey={crypto.randomUUID()} values={{ name: item.applicantName ?? '', amount: decimalAmount(item.amountMinor), purpose: item.purpose ?? '' }} />
                 : <dl className={styles.details}>
                   <div><dt>Request amount</dt><dd>{displayAmount(item.amountMinor)}</dd></div>

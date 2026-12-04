@@ -1,10 +1,13 @@
-import type { CaseDetail } from './http';
+import type { CaseDetail, CaseSummary } from './http';
+import type { Analytics } from '@/features/workspaces/analytics';
 import { displayAmount, stageLabels } from './presentation';
 
 /** Quote a cell and neutralize formula-like leading characters (=, +, -, @, tab, CR). */
 function cell(value: string | number | null | undefined): string {
   let s = value == null ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // Neutralize formula-like cells, including a formula character hidden behind leading whitespace
+  // (spreadsheets trim leading spaces before evaluating, so " =1+1" is still a formula).
+  if (/^[=+\-@\t\r]/.test(s) || /^[=+\-@]/.test(s.trimStart())) s = `'${s}`;
   if (/[",\n\r]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
   return s;
 }
@@ -76,5 +79,60 @@ export function buildAuditCsv(rows: AuditCsvRow[], workspaceSlug: string): strin
   for (const r of rows) {
     lines.push(row([workspaceSlug, r.id, r.caseRef, r.action, r.stage, r.version, r.createdAt]));
   }
+  return lines.join('\r\n') + '\r\n';
+}
+
+const stageLabel = (stage: string) => stageLabels[stage as CaseSummary['stage']] ?? stage;
+
+export function buildReportCsv(analytics: Analytics, workspaceName: string): string {
+  const k = analytics.kpis;
+  const lines: string[] = [];
+  lines.push(row(['# Casefile analytics export (synthetic demonstration · aggregates only, no personal identifiers)']));
+  lines.push(row(['workspace', workspaceName]));
+  lines.push(row(['generated_at', analytics.asOf]));
+  lines.push(row(['events_considered', analytics.eventsConsidered]));
+
+  lines.push(row([]));
+  lines.push(row(['# Key metrics']));
+  lines.push(row(['metric', 'value']));
+  lines.push(row(['Total cases', k.total]));
+  lines.push(row(['Overdue actions', k.overdue]));
+  lines.push(row(['Decisions recorded', k.decisions]));
+  lines.push(row(['Approved', k.approved]));
+  lines.push(row(['Declined', k.declined]));
+  lines.push(row(['Approval rate %', k.approvalRate ?? '–']));
+  lines.push(row(['Avg decision turnaround (days)', k.avgTurnaroundDays ?? '–']));
+  lines.push(row(['Activity (last 7 days)', k.activity7d]));
+
+  lines.push(row([]));
+  lines.push(row(['# Pipeline by stage']));
+  lines.push(row(['stage', 'count']));
+  for (const [stage, count] of Object.entries(analytics.stages)) {
+    lines.push(row([stageLabel(stage), count]));
+  }
+
+  lines.push(row([]));
+  lines.push(row(['# Case ageing by stage']));
+  lines.push(row(['stage', 'open_cases', 'avg_days_in_stage', 'oldest_days']));
+  for (const a of analytics.ageing) {
+    lines.push(row([stageLabel(a.stage), a.openCount, a.avgDaysInStage, a.oldestDays]));
+  }
+
+  lines.push(row([]));
+  lines.push(row(['# Decision turnaround']));
+  lines.push(row(['case_ref', 'days', 'outcome']));
+  for (const c of analytics.turnaround.cases) {
+    lines.push(row([c.caseRef, c.days, stageLabel(c.outcome)]));
+  }
+
+  if (analytics.priority) {
+    lines.push(row([]));
+    lines.push(row(['# Heuristic prioritisation (synthetic demonstration · not a credit score or ML model)']));
+    lines.push(row(['case_ref', 'applicant', 'amount', 'stage', 'priority_score', 'reasons']));
+    for (const p of analytics.priority) {
+      lines.push(row([p.caseRef, p.applicantName ?? '', displayAmount(p.amountMinor), stageLabel(p.stage), p.score, p.reasons.join('; ')]));
+    }
+  }
+
   return lines.join('\r\n') + '\r\n';
 }

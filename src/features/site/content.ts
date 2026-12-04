@@ -1,5 +1,6 @@
-// Static synthetic projection for the public marketing pages.
-// No tenant data is read here; every figure is illustrative and labelled.
+// Static marketing scaffolding for the public pages: section narrative, role summaries and controls.
+// No tenant data is read here. The sample case shown on these pages comes from the database via
+// casefile_public_site (see features/site/read.ts); it is not duplicated here.
 
 export const BRAND = 'Casefile';
 
@@ -8,16 +9,6 @@ export const nav = [
   { href: '/roles', label: 'Roles' },
   { href: '/trust', label: 'Trust' },
 ] as const;
-
-export const sampleCase = {
-  reference: 'LC-1042',
-  name: 'Tamarind Office Supply',
-  product: 'Working capital',
-  amount: '₹18,00,000',
-  stage: 'Needs evidence',
-  request: 'November inventory statement requested',
-  notice: 'Illustrative case',
-};
 
 export type Step = {
   id: 'intake' | 'evidence' | 'review' | 'decision';
@@ -36,40 +27,40 @@ export const steps: Step[] = [
     index: '01',
     actor: 'Intake officer',
     title: 'Open the case',
-    summary: 'A lending request becomes a structured file: applicant, amount, purpose and a checklist of the evidence it needs.',
-    artifact: 'Draft LC-1042 · ₹18,00,000 working capital',
+    summary: 'An intake officer turns a lending request into a structured file: applicant, amount, purpose, and the documents it needs.',
+    artifact: 'Draft LC-1042, ₹18,00,000 working capital',
     transition: 'Submitted for review',
-    exception: 'An incomplete draft stays private until every required field is valid.',
+    exception: 'An incomplete draft stays private until every required field is filled in.',
   },
   {
     id: 'evidence',
     index: '02',
     actor: 'Credit analyst',
-    title: 'Resolve the evidence',
-    summary: 'The analyst compares the supplied documents, requests a current version where one is stale, and keeps every revision in view.',
-    artifact: 'October statement replaced · November version supplied',
-    transition: 'Returned, then requeued',
-    exception: 'The October version is never deleted — it stays in history beside its replacement.',
+    title: 'Review the evidence',
+    summary: 'The analyst checks the supplied documents and asks for a current version when one is out of date. Every revision stays on file.',
+    artifact: 'October statement replaced by the November version',
+    transition: 'Returned, then back in the queue',
+    exception: 'The October version is kept. It stays in history next to its replacement.',
   },
   {
     id: 'review',
     index: '03',
     actor: 'Credit analyst',
     title: 'Record the recommendation',
-    summary: 'With both documents verified, the analyst writes a recommendation that freezes exactly the evidence it was based on.',
-    artifact: 'Recommend approval · 2 verified documents',
+    summary: 'Once both documents are verified, the analyst writes a recommendation and locks in the exact evidence it is based on.',
+    artifact: 'Recommend approval, 2 verified documents',
     transition: 'Sent for an independent decision',
-    exception: 'Approval cannot be recommended until the current checklist is fully verified.',
+    exception: 'A recommendation to approve needs the current checklist fully verified first.',
   },
   {
     id: 'decision',
     index: '04',
     actor: 'Approver',
     title: 'Decide independently',
-    summary: 'A second person reviews the frozen recommendation and records a decision, or returns the case for reassessment.',
-    artifact: 'Simulated approval recorded · evidence snapshot attached',
-    transition: 'Closed with a complete trail',
-    exception: 'The analyst who recommended a case can never be the one who decides it.',
+    summary: 'A second person reviews the locked recommendation and records a decision, or sends the case back for reassessment.',
+    artifact: 'Simulated approval recorded with the evidence snapshot',
+    transition: 'Closed with a full history',
+    exception: 'The analyst who recommended a case cannot be the one who decides it.',
   },
 ];
 
@@ -88,59 +79,59 @@ export const roles: Role[] = [
     id: 'analyst',
     name: 'Credit analyst',
     icon: 'scale',
-    tagline: 'Resolve outdated evidence · Submit recommendation',
-    queue: 'Cases assigned for review',
-    context: 'The current checklist, every document revision, and the verification state of each one.',
-    outcome: 'A recommendation that names the exact evidence it relied on.',
+    tagline: 'Review documents and recommend',
+    queue: 'Cases assigned to you for review',
+    context: 'The current checklist, every document revision, and whether each one is verified.',
+    outcome: 'A recommendation that lists the exact evidence behind it.',
   },
   {
     id: 'intake',
     name: 'Intake officer',
     icon: 'file',
-    tagline: 'Open applications · Supply requested evidence',
-    queue: 'Your drafts and cases needing evidence',
-    context: 'What the request is for and which documents a reviewer has asked to see.',
-    outcome: 'A complete file that is ready for a reviewer to claim.',
+    tagline: 'Open applications and supply evidence',
+    queue: 'Your drafts and cases that need evidence',
+    context: 'What the request is for, and which documents a reviewer has asked to see.',
+    outcome: 'A complete file, ready for a reviewer to pick up.',
   },
   {
     id: 'approver',
     name: 'Approver',
     icon: 'stamp',
-    tagline: 'Review recommendations · Record a decision',
+    tagline: 'Review recommendations and record a decision',
     queue: 'Cases waiting for an independent decision',
-    context: 'A frozen recommendation and the snapshot of evidence behind it.',
+    context: 'The locked recommendation and the evidence snapshot behind it.',
     outcome: 'A recorded decision, or a return for reassessment with a reason.',
   },
   {
     id: 'auditor',
     name: 'Auditor',
     icon: 'eye',
-    tagline: 'Inspect activity · Follow the pipeline',
-    queue: 'Workspace-wide reports and the audit trail',
-    context: 'Who did what and when, without personal identifiers or document text.',
-    outcome: 'Confidence that every stage change is accounted for.',
+    tagline: 'Inspect activity and reports',
+    queue: 'Workspace reports and the full audit trail',
+    context: 'Who did what and when, without personal details or document text.',
+    outcome: 'A clear account of every stage change.',
   },
 ];
 
 export const controls = [
   {
     title: 'Role separation',
-    body: 'The analyst who recommends a case is blocked from deciding it. Enforced in the database, not only the interface.',
-    proof: 'Tested: same-person rejection for combined roles',
+    body: 'The analyst who recommends a case cannot decide it. The rule is enforced in the database, not just the interface.',
+    proof: 'Tested: the same person is blocked from approving their own recommendation',
   },
   {
     title: 'Versioned evidence',
-    body: 'Replacing a document keeps the earlier revision and its verification history. Decisions freeze exactly what they saw.',
-    proof: 'Tested: October version retained after November replacement',
+    body: 'Replacing a document keeps the earlier version and its verification history. A decision records the exact versions it used.',
+    proof: 'Tested: the October version is kept after the November replacement',
   },
   {
     title: 'Tenant isolation',
-    body: 'Business tables are private. Every read and write passes an identity and membership check before any row is reached.',
-    proof: 'Tested: cross-tenant denial and direct-table denial',
+    body: 'Business tables are private. Every read and write checks identity and membership before any row is returned.',
+    proof: 'Tested: cross-tenant and direct-table access are denied',
   },
   {
     title: 'Accountable trail',
-    body: 'Every stage change writes one audit event in the same transaction, so the record and the action can never diverge.',
-    proof: 'Tested: one persisted result under concurrent decisions',
+    body: 'Every stage change writes one audit event in the same transaction, so the record and the action stay in step.',
+    proof: 'Tested: one result is kept under concurrent decisions',
   },
 ] as const;

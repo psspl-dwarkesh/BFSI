@@ -16,7 +16,7 @@ const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: '
 const date = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
 
 export function displayAmount(amount: string | null) {
-  return amount === null ? '—' : currency.format(Number(amount) / 100);
+  return amount === null ? '–' : currency.format(Number(amount) / 100);
 }
 
 export function displayDate(value: string) {

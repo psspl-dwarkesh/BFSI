@@ -4,6 +4,7 @@ import { queryCases, workspaceSlug } from '@/features/cases/http';
 import { displayAmount, displayDate, nextSteps, stageLabels } from '@/features/cases/presentation';
 import { requireWorkspace } from '@/features/workspaces/access';
 import { canReadCases, roleLabels } from '@/features/workspaces/read';
+import { Icon } from '@/features/site/icons';
 import styles from '../../workspace.module.css';
 
 export const metadata = { title: 'Case queue | Casefile' };
@@ -51,7 +52,7 @@ export default async function CasesPage({ params, searchParams }: {
       <div className={styles.heading}>
         <div><p className={styles.context}>{membership.name} · {membership.roles.map((role) => roleLabels[role]).join(' · ')}</p>
           <h1>Case queue</h1><p className={styles.muted}>Open a case to see who has the next action.</p></div>
-        {canCreate && <Link className="button" href={`${path}/new`}>New case</Link>}
+        {canCreate && <Link className="button" href={`${path}/new`}><Icon name="plus" size={16} />New case</Link>}
       </div>
       <form className={styles.search} method="get"><label htmlFor="case-search">Find a case</label>
         <input id="case-search" name="q" placeholder="Name or case reference" defaultValue={search} maxLength={100} />

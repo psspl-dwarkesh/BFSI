@@ -42,6 +42,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent; color: transparent;
 }
+/* Forced-colors mode ignores clipped-gradient text and would render it blank: restore a solid system color. */
+@media (forced-colors: active) {
+  .ink-text { background: none; color: CanvasText; -webkit-text-fill-color: CanvasText; }
+}
 
 /* ---- Buttons ---- */
 .button, .btn {

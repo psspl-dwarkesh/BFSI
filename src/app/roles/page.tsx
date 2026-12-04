@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 import { PublicHeader } from '@/features/site/public-header';
 import { PublicFooter } from '@/features/site/public-footer';
 import { ArrowIcon } from '@/features/site/icons';
-import { roles, sampleCase } from '@/features/site/content';
+import { roles } from '@/features/site/content';
+import { readPublicSite } from '@/features/site/read';
 import styles from '@/features/site/marketing.module.css';
 
 export const metadata: Metadata = {
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
   description: 'How intake, analyst, approver and auditor each see the same lending case differently.',
 };
 
-export default function RolesPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function RolesPage() {
+  const site = await readPublicSite();
   return (
     <div className={styles.page}>
       <PublicHeader />
@@ -20,8 +24,8 @@ export default function RolesPage() {
           <div className={styles.gridlines} aria-hidden="true" />
           <div className={styles.pageHeroInner}>
             <p className={styles.kicker}>Perspectives</p>
-            <h1 id="roles-title">Four desks, one case, no overlap.</h1>
-            <p>Access follows the job. Each role is shown the queue it owns, the context it needs and the outcome it is accountable for — and nothing from another desk. Watch case {sampleCase.reference} change hands in the demo.</p>
+            <h1 id="roles-title">What each desk sees</h1>
+            <p>Access follows the job. Each role is shown the queue it owns, the context it needs, and the outcome it is responsible for, and nothing from another desk. Watch case {site.sample.reference} change hands in the demo.</p>
           </div>
         </section>
 
@@ -43,7 +47,7 @@ export default function RolesPage() {
 
           <div className={styles.note}>
             <h2>Administration is separate from case work</h2>
-            <p>An administrator can manage a workspace and its membership but holds no operational case role by default. Reading or acting on a case always requires an explicit operational role — intake, analyst, approver or auditor — checked at the database before any row is reached.</p>
+            <p>An administrator can manage a workspace and its membership but holds no operational case role by default. Reading or acting on a case always requires an operational role (intake, analyst, approver, or auditor), checked in the database before any row is reached.</p>
           </div>
 
           <p style={{ marginBlockStart: '2rem' }}>

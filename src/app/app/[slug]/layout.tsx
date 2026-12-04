@@ -42,8 +42,7 @@ export default async function TenantLayout({ children, params }: { children: Rea
     {
       label: 'Account',
       links: [
-        { href: '/app', label: 'Workspaces', icon: 'layers', external: true },
-        { href: '/demo', label: 'Switch desk', icon: 'switch', external: true },
+        { href: '/app', label: 'All workspaces', icon: 'layers', external: true },
       ],
     },
   ];

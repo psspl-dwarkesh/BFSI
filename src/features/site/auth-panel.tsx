@@ -67,7 +67,7 @@ export function AuthPanel({
               <span className={styles.rolePickIcon}><Icon name={role.icon} size={22} /></span>
               <span className={styles.rolePickText}>
                 <strong>{role.name}</strong>
-                <span>{busy ? 'Filling credentials — signing in…' : role.blurb}</span>
+                <span>{busy ? 'Signing you in…' : role.blurb}</span>
               </span>
               <span className={styles.rolePickGo} aria-hidden="true">
                 <Icon name={busy ? 'check' : 'arrowRight'} size={18} />
@@ -93,7 +93,7 @@ export function AuthPanel({
   return (
     <div className={styles.authStack}>
       {manualForm}
-      <div className={styles.authDivider}><span>or open a demo desk instantly</span></div>
+      <div className={styles.authDivider}><span>or open a demo desk</span></div>
       {roleCards}
     </div>
   );
