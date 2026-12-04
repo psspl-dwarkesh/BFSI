@@ -6,6 +6,9 @@ import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { customerDashboard, type PolicyCard } from '@/server/read/customer';
 import { customerOverview, type CustomerOverview } from '@/server/read/customer-overview';
+import { renewalCtas, type RenewalCta } from '@/server/domain/renewals/checkout';
+import { randomUUID } from 'node:crypto';
+import { OneStepRenew } from './renew/OneStepRenew';
 import { getLocale, formatDate, getDictionary } from '@/i18n';
 import {
   PageHeader, Card, CardHeader, CardBody, StatTile, Meter, Timeline, StatusChip, ClaimStatusChip, PromiseClock, Amount, ButtonLink, EmptyState, Alert, Icon,
@@ -33,7 +36,9 @@ const COPY = {
     kpiDays: (d: number) => (d > 0 ? `In ${d} day${d === 1 ? '' : 's'}` : d === 0 ? 'Due today' : `${-d} day${d === -1 ? '' : 's'} overdue`),
     usedLabel: 'Paid out against cover', usedHint: (n: number) => `${n} claim${n === 1 ? '' : 's'} on this policy`,
     renewalTitle: 'Renewal', renewalBody: 'Renew early to keep your benefits and bonus running without a break.', renewalNone: 'No renewal is open. We will remind you before your cover ends.',
-    reviewRenewal: 'Review renewal', activity: 'Recent activity', activityNone: 'Nothing new yet. Updates on your claims and messages show here.',
+    reviewRenewal: 'Review and renew',
+    specialist: (name: string | null) => (name ? `${name} will help you with this renewal.` : 'A specialist from our team will help you with this renewal.'),
+    activity: 'Recent activity', activityNone: 'Nothing new yet. Updates on your claims and messages show here.',
     allClaims: 'All claims', allMessages: 'All messages', newMessage: 'New message', claimUpdated: 'Claim updated',
     summary: 'Your numbers', paidOut: 'Paid to you so far', yearlyPremium: 'Yearly premium, active policies',
     quickHint: { claim: 'Takes a few minutes', renew: 'Review and pay', hospital: 'Cashless network', docs: 'Keep your record current' },
@@ -54,7 +59,9 @@ const COPY = {
     kpiDays: (d: number) => (d > 0 ? `${d} दिन में` : d === 0 ? 'आज देय' : `${-d} दिन की देरी`),
     usedLabel: 'कवर के मुकाबले भुगतान', usedHint: (n: number) => `इस पॉलिसी पर ${n} क्लेम`,
     renewalTitle: 'रिन्यूअल', renewalBody: 'जल्दी रिन्यू करें ताकि आपके लाभ और बोनस बिना रुकावट चलते रहें।', renewalNone: 'कोई रिन्यूअल खुला नहीं है। कवर खत्म होने से पहले हम याद दिलाएँगे।',
-    reviewRenewal: 'रिन्यूअल देखें', activity: 'हाल की गतिविधि', activityNone: 'अभी कुछ नया नहीं। क्लेम और संदेशों के अपडेट यहाँ दिखेंगे।',
+    reviewRenewal: 'देखें और रिन्यू करें',
+    specialist: (name: string | null) => (name ? `${name} इस रिन्यूअल में आपकी मदद करेंगे।` : 'हमारी टीम का एक विशेषज्ञ इस रिन्यूअल में आपकी मदद करेगा।'),
+    activity: 'हाल की गतिविधि', activityNone: 'अभी कुछ नया नहीं। क्लेम और संदेशों के अपडेट यहाँ दिखेंगे।',
     allClaims: 'सभी क्लेम', allMessages: 'सभी संदेश', newMessage: 'नया संदेश', claimUpdated: 'क्लेम अपडेट हुआ',
     summary: 'आपके आँकड़े', paidOut: 'अब तक आपको मिला भुगतान', yearlyPremium: 'सक्रिय पॉलिसियों का वार्षिक प्रीमियम',
     quickHint: { claim: 'कुछ ही मिनट', renew: 'देखें और भुगतान करें', hospital: 'कैशलेस नेटवर्क', docs: 'रिकॉर्ड अद्यतन रखें' },
@@ -70,14 +77,18 @@ export default async function CustomerHome() {
   const actor = await requirePortal('customer');
   const locale = await getLocale();
   const t = COPY[locale];
-  const { data, overview, offsetMs } = await read(async (db, at) => {
-    const [data, overview, offsetMs] = await Promise.all([customerDashboard(db, actor, at), customerOverview(db, actor, at), clockOffsetMs()]);
-    return { data, overview, offsetMs };
+  const { data, overview, offsetMs, ctas } = await read(async (db, at) => {
+    const [data, overview, offsetMs, ctas] = await Promise.all([
+      customerDashboard(db, actor, at), customerOverview(db, actor, at), clockOffsetMs(),
+      actor.partyId ? renewalCtas(db, actor.partyId, at) : Promise.resolve({} as Record<string, RenewalCta>),
+    ]);
+    return { data, overview, offsetMs, ctas };
   });
   const firstName = actor.name.split(' ')[0];
   const labels = getDictionary(locale).claimStatus;
   const usage = new Map(overview.usage.map((u) => [u.policyNo, u]));
   const renewal = overview.nextRenewal;
+  const renewalCta = renewal ? ctas[renewal.renewalNo] : undefined;
 
   return (
     <div className="pg">
@@ -150,7 +161,17 @@ export default async function CustomerHome() {
                   <p className="pg-section-title">{renewal.plan}</p>
                   <p>{t.kpiDays(renewal.daysToRenewal)} · {formatDate(renewal.dueDate, locale)}</p>
                   <p className="pg-small pg-muted">{t.renewalBody}</p>
-                  <div><ButtonLink href="/c/renew" size="sm" icon="refresh">{t.reviewRenewal}</ButtonLink></div>
+                  {renewalCta && (renewalCta.riskClass === 'red' || renewalCta.riskClass === 'amber') ? (
+                    <p className="pg-small">{t.specialist(renewalCta.specialist)}</p>
+                  ) : null}
+                  <div className="pg-actions">
+                    <ButtonLink href={renewal.status === 'paid' ? `/c/renew/${renewal.renewalNo}/done` : `/c/renew/${renewal.renewalNo}`} size="sm" icon="refresh"
+                      variant={renewalCta?.oneStep ? 'secondary' : 'primary'}>{t.reviewRenewal}</ButtonLink>
+                    {renewalCta?.oneStep ? (
+                      <OneStepRenew renewalNo={renewal.renewalNo} quoteId={renewalCta.oneStep.quoteId} amountPaise={renewalCta.oneStep.amountPaise}
+                        method={renewalCta.oneStep.method} requestKey={randomUUID()} plan={renewal.plan} locale={locale} />
+                    ) : null}
+                  </div>
                 </>
               ) : <p className="pg-muted">{t.renewalNone}</p>}
             </CardBody>

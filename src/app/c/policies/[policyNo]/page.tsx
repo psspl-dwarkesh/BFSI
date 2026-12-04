@@ -127,7 +127,11 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
                   <div><dt>{hi ? 'देय तारीख' : 'Due'}</dt><dd>{formatDate(activity.renewal.dueDate, locale)}</dd></div>
                   {activity.renewal.premiumPaise !== null ? <div><dt>{hi ? 'प्रस्तावित प्रीमियम' : 'Quoted premium'}</dt><dd>{money(activity.renewal.premiumPaise)}</dd></div> : null}
                 </dl>
-                <div><ButtonLink href="/c/renew" size="sm" icon="refresh">{hi ? 'रिन्यूअल देखें' : 'Review renewal'}</ButtonLink></div>
+                <div>
+                  <ButtonLink href={activity.renewal.status === 'paid' ? `/c/renew/${activity.renewal.renewalNo}/done` : `/c/renew/${activity.renewal.renewalNo}`} size="sm" icon="refresh">
+                    {activity.renewal.status === 'paid' ? (hi ? 'रसीद देखें' : 'View receipt') : (hi ? 'देखें और रिन्यू करें' : 'Review and renew')}
+                  </ButtonLink>
+                </div>
               </CardBody>
             </Card>
           ) : null}

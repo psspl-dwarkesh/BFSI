@@ -1,16 +1,61 @@
+import type { Metadata } from 'next';
+import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
-import { formatDate, getLocale } from '@/i18n';
+import { formatDate, getLocale, type Locale } from '@/i18n';
 import { now as clockNow } from '@/server/clock';
 import { read } from '@/server/command';
+import { renewalCtas, type RenewalCta } from '@/server/domain/renewals/checkout';
 import { requirePortal } from '@/server/portal';
-import { customerRenewals } from '@/server/read/customer';
+import { customerRenewals, type RenewalCard } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, KeyValue, PageHeader, RenewalStatusChip, StatTile, StatusChip } from '@/ui';
+import { OneStepRenew } from './OneStepRenew';
+
+export const metadata: Metadata = { title: 'Renewals' };
+export const dynamic = 'force-dynamic';
 
 const DAY = 86_400_000;
 
+/** Card actions: the checkout link, the one-step green path when offered, or the named specialist for red and amber. */
+function RenewalActions({ renewal, cta, locale }: { renewal: RenewalCard; cta: RenewalCta | undefined; locale: Locale }) {
+  const hi = locale === 'hi';
+  const href = `/c/renew/${renewal.renewalNo}`;
+  const label = renewal.status === 'lapsed' ? (hi ? 'पुनः चालू करने का तरीका' : 'How to reinstate')
+    : renewal.status === 'referred' ? (hi ? 'स्थिति देखें' : 'See the status')
+      : renewal.status === 'paid' ? (hi ? 'रसीद देखें' : 'View receipt')
+        : (hi ? 'देखें और रिन्यू करें' : 'Review and renew');
+  const specialist = cta && (cta.riskClass === 'red' || cta.riskClass === 'amber');
+  return (
+    <div className="pg-stack pg-stack--tight">
+      {specialist ? (
+        <p className="pg-small pg-muted">
+          <Icon name="user" size={14} />{' '}
+          {cta.specialist
+            ? (hi ? `${cta.specialist} इस रिन्यूअल में आपकी मदद करेंगे।` : `${cta.specialist} will help you with this renewal.`)
+            : (hi ? 'हमारी टीम का एक विशेषज्ञ इस रिन्यूअल में आपकी मदद करेगा।' : 'A specialist from our team will help you with this renewal.')}
+        </p>
+      ) : null}
+      <div className="pg-actions">
+        <ButtonLink href={renewal.status === 'paid' ? `${href}/done` : href} size="sm" variant={cta?.oneStep ? 'secondary' : 'primary'} iconEnd="arrow-right">{label}</ButtonLink>
+        {cta?.oneStep ? (
+          <OneStepRenew renewalNo={renewal.renewalNo} quoteId={cta.oneStep.quoteId} amountPaise={cta.oneStep.amountPaise} method={cta.oneStep.method}
+            requestKey={randomUUID()} plan={renewal.plan} locale={locale} />
+        ) : null}
+        <ButtonLink href={`/c/policies/${renewal.policyNo}`} size="sm" variant="link">{hi ? 'पॉलिसी देखें' : 'View policy'}</ButtonLink>
+      </div>
+    </div>
+  );
+}
+
 export default async function RenewalsPage() {
   const actor = await requirePortal('customer');
-  const [locale, renewals, nowDate] = await Promise.all([getLocale(), read((db) => customerRenewals(db, actor)), clockNow()]);
+  const [locale, { renewals, ctas }, nowDate] = await Promise.all([
+    getLocale(),
+    read(async (db, at) => {
+      const [renewals, ctas] = await Promise.all([customerRenewals(db, actor), actor.partyId ? renewalCtas(db, actor.partyId, at) : Promise.resolve({} as Record<string, RenewalCta>)]);
+      return { renewals, ctas };
+    }),
+    clockNow(),
+  ]);
   const hi = locale === 'hi';
   const nowMs = nowDate.getTime();
   const daysTo = (due: string) => Math.ceil((Date.parse(due) - nowMs) / DAY);
@@ -54,7 +99,7 @@ export default async function RenewalsPage() {
                         ...(renewal.lastYearPaise !== null ? [{ label: hi ? 'पिछला प्रीमियम' : 'Previous premium', value: <Amount paise={renewal.lastYearPaise} locale={locale} /> }] : []),
                         ...(delta !== null ? [{ label: hi ? 'बदलाव' : 'Change', value: delta === 0 ? (hi ? 'कोई बदलाव नहीं' : 'No change') : <Amount paise={Math.abs(delta)} locale={locale} sign={delta > 0 ? 'plus' : 'minus'} /> }] : []),
                       ]} />
-                      <div className="pg-actions"><ButtonLink href={`/c/policies/${renewal.policyNo}`} size="sm" variant="secondary">{hi ? 'पॉलिसी देखें' : 'View policy'}</ButtonLink></div>
+                      <RenewalActions renewal={renewal} cta={ctas[renewal.renewalNo]} locale={locale} />
                     </CardBody>
                   </Card>
                 </li>

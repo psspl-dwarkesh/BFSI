@@ -1,5 +1,6 @@
 // P3 Discharge & billing (hospital_desk, tpa): cashless claims at this hospital with line-level bill
-// adjudication (payable / non-payable + clause) and the discharge pre-auth clock. Read-only.
+// adjudication (payable / non-payable + clause) and the discharge pre-auth clock. The desk raises the discharge
+// request here with the itemised final bill; those lines are what the settlement adjudicates.
 import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { clockOffsetMs } from '@/server/clock';
@@ -63,7 +64,7 @@ export default async function DischargePage() {
 
       {dischargeOptions.length ? (
         <Card>
-          <CardHeader title="Raise a discharge request" subtitle="Submit the final bill for the 3-hour discharge authorisation" icon="receipt" />
+          <CardHeader title="Raise a discharge request" subtitle="Submit the itemised final bill for the 3-hour discharge authorisation" icon="receipt" />
           <CardBody><DischargeForm cases={dischargeOptions} /></CardBody>
         </Card>
       ) : null}

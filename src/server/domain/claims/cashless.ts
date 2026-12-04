@@ -14,7 +14,9 @@ import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
 import { loadClaim, moveClaim, nextNumber, post, shortRef, slaMinutes, type ClaimRow } from './common.ts';
 import { createDraft, saveDraft, submitClaim } from './intake.ts';
-import { adjudicateBill, mockBillLines, runCoverage, runFraud } from './pipeline.ts';
+import { adjudicateBill, runCoverage, runFraud } from './pipeline.ts';
+import { billLineFacts, saveHospitalBillLines } from './bill-entry.ts';
+import { toEngineLines, type BillLineInput } from './bill-lines.ts';
 import { recordApproval } from './decisions.ts';
 
 export const PREAUTH_ACTOR = systemActor('rule:PREAUTH@2026.11', 'Pre-authorisation rules');
@@ -120,16 +122,23 @@ async function autoAdjudicate(outer: Ctx, requestId: string) {
       customerShare = Math.round((approvedPaise * policy.copay_percent) / 100);
       approvedPaise = Math.min(approvedPaise - customerShare, coverage.availableSumInsuredPaise);
     } else {
-      // Discharge: line-level adjudication of the final bill against what was authorised.
+      // Discharge: line-level adjudication of the itemised final bill the hospital entered, against what was authorised.
       const draft = claim.draft_data as Record<string, unknown>;
-      const roomRent = Number(draft.roomRentPerDayPaise ?? 450000);
-      const days = Number(draft.losDays ?? req.expected_days ?? 3);
-      const bill = await adjudicateBill(ctx, claim, mockBillLines(req.estimate_paise, req.diagnosis, days, roomRent, req.estimate_paise % 89), { roomCategory: String(draft.roomCategory ?? req.room_category ?? 'single_private'), roomRentPerDayPaise: roomRent, diagnosis: req.diagnosis, kind: 'settlement' });
-      approvedPaise = bill.netPayablePaise;
-      customerShare = req.estimate_paise - bill.netPayablePaise;
-      const authorised = await authorisedSoFar(ctx, claim.id);
-      if (approvedPaise > authorised * 1.1) reasons.push({ code: 'ABOVE_AUTHORISED', text: `Payable ${formatINR(approvedPaise)} exceeds the authorised ${formatINR(authorised)} by more than 10%` });
-      if (bill.flaggedCount > 0) reasons.push({ code: 'LOW_CONFIDENCE_LINES', text: `${bill.flaggedCount} bill line(s) need confirmation` });
+      const roomRent = Number(draft.roomRentPerDayPaise ?? 0);
+      const facts = await billLineFacts(ctx.db, claim);
+      if (!facts.breakup?.lines.length) {
+        approvedPaise = 0;
+        reasons.push({ code: 'NO_BILL_LINES', text: 'The final bill has no itemised lines. A medical officer or processor enters them from the bill before settlement' });
+      } else {
+        const bill = await adjudicateBill(ctx, claim, toEngineLines(facts.breakup), { roomCategory: String(draft.roomCategory ?? req.room_category ?? 'single_private'), roomRentPerDayPaise: roomRent, diagnosis: req.diagnosis, kind: 'settlement' });
+        approvedPaise = bill.netPayablePaise;
+        customerShare = Math.max(0, req.estimate_paise - bill.netPayablePaise);
+        const authorised = await authorisedSoFar(ctx, claim.id);
+        if (approvedPaise > authorised * 1.1) reasons.push({ code: 'ABOVE_AUTHORISED', text: `Payable ${formatINR(approvedPaise)} exceeds the authorised ${formatINR(authorised)} by more than 10%` });
+        if (bill.flaggedCount > 0) reasons.push({ code: 'LOW_CONFIDENCE_LINES', text: `${bill.flaggedCount} bill line(s) need confirmation` });
+        for (const m of facts.mismatches) reasons.push({ code: `BILL_${m.code}`, text: m.text });
+        if (!facts.stp.ok && facts.stp.reason) reasons.push({ code: facts.stp.code ?? 'BILL_LINES', text: facts.stp.reason });
+      }
       const openAlert = await ctx.db.maybe("select 1 from insure.fraud_alerts where claim_id = $1 and status = 'open'", [claim.id]);
       if (openAlert) reasons.push({ code: 'OPEN_ALERT', text: 'Open fraud alert on this claim' });
     }
@@ -276,7 +285,7 @@ export async function requestEnhancement(ctx: Ctx, claimId: string, input: { est
 }
 
 /** P3: final bill at discharge. 3-hour clock; line-level adjudication; final authorisation is the claim decision. */
-export async function requestDischarge(ctx: Ctx, claimId: string, input: { finalBillPaise: number; roomRentPerDayPaise: number; days: number; dischargeAt?: string; note?: string }) {
+export async function requestDischarge(ctx: Ctx, claimId: string, input: { finalBillPaise: number; roomRentPerDayPaise: number; days: number; lines: BillLineInput[]; dischargeAt?: string; note?: string }) {
   const actor = requireRole(ctx.actor, 'hospital_desk', 'tpa');
   const claim = await loadClaim(ctx, claimId);
   if (claim.hospital_id !== actor.partnerId) throw new ForbiddenError();
@@ -285,6 +294,7 @@ export async function requestDischarge(ctx: Ctx, claimId: string, input: { final
   if (open) throw new DomainError('state', 'A discharge request is already with us');
   const initial = await ctx.db.maybe<{ diagnosis: string }>("select diagnosis from insure.preauth_requests where claim_id = $1 and status = 'approved' order by requested_at limit 1", [claimId]);
   if (!initial) throw new DomainError('state', 'There is no approved authorisation on this admission');
+  await saveHospitalBillLines(ctx, claim, input.lines, input.finalBillPaise);
   await ctx.db.query("update insure.claims set claimed_paise = $2, draft_data = draft_data || $3::jsonb where id = $1",
     [claimId, input.finalBillPaise, JSON.stringify({ roomRentPerDayPaise: input.roomRentPerDayPaise, losDays: input.days, dischargeDate: (input.dischargeAt ?? ctx.now.toISOString()).slice(0, 10) })]);
   const req = await insertRequest(ctx, claimId, actor.partnerId!, 'discharge', { diagnosis: initial.diagnosis, estimatePaise: input.finalBillPaise, expectedDays: input.days, note: input.note });

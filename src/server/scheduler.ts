@@ -6,7 +6,7 @@ import { asActor, readDb, withTx, type Ctx } from './db.ts';
 import { systemActor } from './core/types.ts';
 import { now } from './clock.ts';
 import { createTask } from './domain/tasks.ts';
-import { notifyParty } from './domain/notify.ts';
+import { dispatchOutbox, notifyParty } from './domain/notify.ts';
 import { activateDueConfigs } from './domain/admin.ts';
 import { autoCloseGrievances } from './domain/grievances.ts';
 import { closeOverdueQueries, sendQueryReminders } from './domain/claims/queries.ts';
@@ -70,6 +70,8 @@ export const JOBS: Job[] = [
   { name: 'partners.deadlines', run: partnerDeadlines },
   { name: 'grievances.auto_close', run: autoCloseGrievances },
   ...renewalJobs,
+  // Outbound WhatsApp, SMS and email: sends what earlier jobs and commands queued (own connections, not this transaction).
+  { name: 'messaging.dispatch', run: () => dispatchOutbox({ limit: 100 }) },
 ];
 
 export async function tick(at?: Date): Promise<Array<{ job: string; ok: boolean; result?: unknown; error?: string }>> {

@@ -9,13 +9,15 @@ import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { ageOn } from '../../clock.ts';
 import {
   evaluateCoverage, scoreFraud, triageClaim, evaluateStp, adjudicateHealthBill, resolveCopayPercent,
-  type CoverageInput, type HealthBillLine, type HealthProductRules, type MotorProductRules, type ProductRules,
+  type CoverageInput, type HealthBillLine, type HealthProductRules, type ProductRules,
 } from '../../engines/index.ts';
 import { notifyParty } from '../notify.ts';
 import { createTask } from '../tasks.ts';
 import { loadClaim, moveClaim, pauseClock, resumeClock, shortRef, type ClaimRow } from './common.ts';
 import { missingMandatory } from './documents.ts';
 import { recordApproval } from './decisions.ts';
+import { billLineFacts } from './bill-entry.ts';
+import { toEngineLines } from './bill-lines.ts';
 
 export const VALIDATION_ACTOR = systemActor('rule:VALIDATION@2026.11', 'Validation rules');
 
@@ -89,26 +91,6 @@ export async function runCoverage(ctx: Ctx, claim: ClaimRow) {
   );
   emit(ctx, 'claim.coverage.evaluated', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id }, { version, overall: out.overall, rulesVersion: out.rulesVersion });
   return { ...out, version };
-}
-
-/** Mock line-item extraction of a final hospital bill (the extraction gateway returns lines with confidence). */
-export function mockBillLines(claimedPaise: number, diagnosis: string, days: number, roomRentPerDayPaise: number, seed: number): HealthBillLine[] {
-  const room = roomRentPerDayPaise * days;
-  const rest = Math.max(claimedPaise - room, 1_000_000);
-  const share = (p: number) => Math.round((rest * p) / 100 / 100) * 100;
-  const lines: HealthBillLine[] = [
-    { lineNo: 1, category: 'room', description: `Room rent (${days} days)`, days, quantity: days, claimedPaise: room, confidence: 0.97 },
-    { lineNo: 2, category: 'nursing', description: 'Nursing charges', days, quantity: days, claimedPaise: share(8), confidence: 0.93 },
-    { lineNo: 3, category: 'surgeon', description: 'Surgeon / consultant fees', quantity: 1, claimedPaise: share(22), confidence: 0.91 },
-    { lineNo: 4, category: 'investigations', description: 'Blood tests and imaging', quantity: 1, claimedPaise: share(14), confidence: 0.9 },
-    { lineNo: 5, category: 'medicines', description: 'Pharmacy (medicines)', quantity: 1, claimedPaise: share(30), confidence: 0.84 + (seed % 5) / 100 },
-    { lineNo: 6, category: 'consumables', description: 'Surgical consumables', quantity: 1, claimedPaise: share(12), confidence: 0.82 },
-    { lineNo: 7, category: 'non_medical', description: 'Admission kit and toiletries', quantity: 1, claimedPaise: share(3), confidence: 0.95 },
-    { lineNo: 8, category: 'other', description: `Procedure charges: ${diagnosis || 'treatment'}`, quantity: 1, claimedPaise: 0, confidence: 0.88 },
-  ];
-  const allocated = lines.reduce((t, l) => t + l.claimedPaise, 0);
-  lines[7].claimedPaise = Math.max(0, claimedPaise - allocated);
-  return lines.filter((l) => l.claimedPaise > 0);
 }
 
 export async function adjudicateBill(ctx: Ctx, claim: ClaimRow, billLines: HealthBillLine[], opts: { roomCategory: string; roomRentPerDayPaise: number; diagnosis: string; kind?: 'bill' | 'settlement' }) {
@@ -246,17 +228,29 @@ export async function runValidation(outer: Ctx, claimId: string): Promise<{ stat
       `select count(*)::int as n from insure.claims c join insure.policies p on p.id = c.policy_id where p.party_id = $1 and c.id <> $2 and c.status <> 'draft' and c.created_at > $3::timestamptz - interval '365 days'`,
       [claim.party_id, claim.id, ctx.now.toISOString()]);
 
-    // Health reimbursement: line-item adjudication of the extracted final bill.
+    // Health reimbursement: line-item adjudication of the itemised bill that people entered. No lines, no guess:
+    // the claim goes to a person with a task to enter them, and straight-through stays closed.
     let payable = claim.claimed_paise ?? 0;
+    const billBlockers: string[] = [];
+    let billTask: string | null = null;
     if (claim.line === 'health' && claim.claim_type === 'reimbursement') {
-      const existing = await ctx.db.maybe<{ id: string; total_payable_paise: number }>("select id, total_payable_paise from insure.assessments where claim_id = $1 and kind = 'bill' and status <> 'superseded' order by version desc limit 1", [claim.id]);
-      if (existing) payable = existing.total_payable_paise;
-      else if (claim.claimed_paise) {
-        const days = Number(draft.losDays ?? 3);
-        const lines = mockBillLines(claim.claimed_paise, String(draft.diagnosis ?? ''), days, Number(draft.roomRentPerDayPaise ?? 450000), claim.claimed_paise % 97);
-        const bill = await adjudicateBill(ctx, claim, lines, { roomCategory: String(draft.roomCategory ?? 'single_private'), roomRentPerDayPaise: Number(draft.roomRentPerDayPaise ?? 450000), diagnosis: String(draft.diagnosis ?? '') });
+      const facts = await billLineFacts(ctx.db, claim);
+      if (facts.breakup?.lines.length) {
+        const bill = await adjudicateBill(ctx, claim, toEngineLines(facts.breakup), {
+          roomCategory: String(draft.roomCategory ?? 'single_private'), roomRentPerDayPaise: Number(draft.roomRentPerDayPaise ?? 0), diagnosis: String(draft.diagnosis ?? ''),
+        });
         payable = bill.netPayablePaise;
+        billBlockers.push(...facts.mismatches.map((m) => m.text));
+        if (facts.mismatches.length) billTask = `Check the bill lines on ${claim.claim_no}: ${facts.mismatches.map((m) => m.text.toLowerCase()).join('; ')}`;
       }
+      if (!facts.stp.ok && facts.stp.reason) {
+        billBlockers.push(facts.stp.reason);
+        billTask = facts.stp.code === 'NO_BILL_LINES' ? `Enter the itemised bill lines on ${claim.claim_no}` : `Confirm the customer's bill lines on ${claim.claim_no}`;
+      }
+      audit(ctx, 'decision.bill_lines', 'claim', claim.claim_no, {
+        lines: facts.breakup?.lines.length ?? 0, sources: [...new Set(facts.breakup?.lines.map((l) => l.source) ?? [])], totalPaise: facts.totalPaise,
+        claimedPaise: facts.claimedPaise, finalBillPaise: facts.finalBillPaise, mismatches: facts.mismatches.map((m) => m.code), stpReady: facts.stp.ok,
+      });
     }
 
     const triage = triageClaim({
@@ -266,33 +260,43 @@ export async function runValidation(outer: Ctx, claimId: string): Promise<{ stat
       multiplePolicies: Number(draft.otherPolicies ?? 0) > 0, legalNotice: Boolean(draft.legalNotice), catastrophe: Boolean(claim.catastrophe_event_id),
       thresholds: { fastMaxPaise: thresholds.body.fastLaneMaxPaise, standardMaxPaise: thresholds.body.standardMaxPaise, confidenceThreshold: thresholds.body.confidenceThreshold },
     });
-    await ctx.db.query('update insure.claims set lane = $2, lane_reasons = $3, lane_set_by = $4 where id = $1', [claim.id, triage.lane, JSON.stringify(triage.reasons), triage.ruleRef]);
-    emit(ctx, 'claim.triaged', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id }, { lane: triage.lane, reasons: triage.reasons, ruleRef: triage.ruleRef });
-    audit(ctx, 'decision.triage', 'claim', claim.claim_no, { lane: triage.lane, reasons: triage.reasons, ruleRef: triage.ruleRef, thresholds: thresholds.ref });
+    let lane: Lane = triage.lane;
+    let laneReasons = [...billBlockers, ...triage.reasons];
+    if (lane === 'fast' && billBlockers.length) {
+      lane = 'standard';
+      laneReasons = [`Not eligible for straight-through: ${billBlockers.join('; ')}`, ...triage.reasons];
+    }
+    await ctx.db.query('update insure.claims set lane = $2, lane_reasons = $3, lane_set_by = $4 where id = $1', [claim.id, lane, JSON.stringify(laneReasons), triage.ruleRef]);
+    emit(ctx, 'claim.triaged', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id }, { lane, reasons: laneReasons, ruleRef: triage.ruleRef });
+    audit(ctx, 'decision.triage', 'claim', claim.claim_no, { lane, reasons: laneReasons, ruleRef: triage.ruleRef, thresholds: thresholds.ref, billBlockers });
 
-    // Straight-through processing: only claims with a settled amount (reimbursement bill) qualify here.
-    if (triage.lane === 'fast' && claim.line === 'health' && claim.claim_type === 'reimbursement') {
+    // Straight-through processing: only reimbursement claims with a settled bill from trusted lines qualify here.
+    if (lane === 'fast' && claim.line === 'health' && claim.claim_type === 'reimbursement') {
       const stp = await stpGate(ctx, claim, payable, coverage.overall, minConf, docs.reduce((n, d) => n + (d.forensic_flags?.length ?? 0), 0), fraud.band, thresholds.body);
       audit(ctx, 'decision.stp_gate', 'claim', claim.claim_no, { eligible: stp.eligible, failed: stp.failed, ruleRef: stp.ruleRef, thresholds: thresholds.ref });
       if (stp.eligible) {
         await recordApproval(ctx, claim, { amountPaise: payable, rationale: null, ruleRef: stp.ruleRef, configVersions: { thresholds: thresholds.ref, coverage: coverage.rulesVersion }, sampled: stp.sampleForAudit });
-        return { status: 'approved', lane: triage.lane, stp: true };
+        return { status: 'approved', lane, stp: true };
       }
+      lane = 'standard';
       await ctx.db.query('update insure.claims set lane = $2, lane_reasons = $3 where id = $1',
-        [claim.id, 'standard', JSON.stringify([`Not eligible for straight-through: ${stp.failed.map((f) => f.text).join('; ')}`, ...triage.reasons])]);
+        [claim.id, lane, JSON.stringify([`Not eligible for straight-through: ${stp.failed.map((f) => f.text).join('; ')}`, ...triage.reasons])]);
     }
 
-    claim = await moveClaim(ctx, claim, 'under_assessment', `Triaged to the ${triage.lane} lane`);
-    const assignee = await assignClaim(ctx, claim, triage.lane, payable);
+    claim = await moveClaim(ctx, claim, 'under_assessment', `Triaged to the ${lane} lane`);
+    const assignee = await assignClaim(ctx, claim, lane, payable);
     if (assignee) {
-      await createTask(ctx, { type: 'assess_claim', title: `Assess ${claim.claim_no}`, recordType: 'claim', recordId: claim.id, recordRef: claim.claim_no, assigneeId: assignee, dueAt: claim.sla_due_at ? new Date(claim.sla_due_at) : null, priority: triage.lane === 'complex' ? 2 : 3 });
+      await createTask(ctx, { type: 'assess_claim', title: `Assess ${claim.claim_no}`, recordType: 'claim', recordId: claim.id, recordRef: claim.claim_no, assigneeId: assignee, dueAt: claim.sla_due_at ? new Date(claim.sla_due_at) : null, priority: lane === 'complex' ? 2 : 3 });
     }
-    if (triage.lane === 'suspicious') {
+    if (billTask) {
+      await createTask(ctx, { type: 'enter_bill_lines', title: billTask, recordType: 'claim', recordId: claim.id, recordRef: claim.claim_no, assigneeId: assignee, queueRole: assignee ? null : 'claims_processor', dueAt: claim.sla_due_at ? new Date(claim.sla_due_at) : null, priority: 2, payload: { reasons: billBlockers } });
+    }
+    if (lane === 'suspicious') {
       await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.verification', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no } });
     } else {
       await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.status', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, status: 'being assessed by our team' } });
     }
-    return { status: 'under_assessment', lane: triage.lane };
+    return { status: 'under_assessment', lane };
   });
 }
 

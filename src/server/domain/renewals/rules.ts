@@ -163,9 +163,12 @@ export function commissionPercent(line: Line, rules: Record<string, unknown>): n
   return num(rules.renewalCommissionPercent) ?? DEFAULT_COMMISSION_PERCENT[line];
 }
 
-/** Renewed policy number: the original number with the new period's start year (unique per policy and year). */
+/**
+ * Renewed policy number: the original number with the new period's start year (unique per policy and year). A hyphen,
+ * not a slash, so the number works as one path segment in /c/policies/[policyNo].
+ */
 export function renewedPolicyNo(oldNo: string, newStart: string): string {
-  return `${oldNo.replace(/\/R\d{4}$/, '')}/R${newStart.slice(0, 4)}`;
+  return `${oldNo.replace(/[-/]R\d{4}$/, '')}-R${newStart.slice(0, 4)}`;
 }
 
 // ------------------------------------------------------------------ last year's premium

@@ -11,15 +11,18 @@ import { DayBars } from '../AdminWidgets';
 import { setKillSwitchAction, endCatastropheAction } from './actions';
 import { killSwitchPhrase } from './phrase';
 import { ClockOffsetForm, DeclareCatastropheForm } from './HealthControls';
+import { ChannelsPanel } from './ChannelsPanel';
+import { messagingHealth } from './channels';
 
 export const metadata: Metadata = { title: 'System health' };
 export const dynamic = 'force-dynamic';
 
 export default async function AdminHealthPage() {
   await requirePageRole('admin', 'integration_admin', 'security_admin');
-  const [data, events] = await Promise.all([
+  const [data, events, messaging] = await Promise.all([
     read((db, at) => adminHealth(db, at.toISOString())),
     read((db, at) => adminEventInsights(db, at.toISOString())),
+    read((db) => messagingHealth(db)),
   ]);
 
   const activeSwitches = data.killSwitches.filter((k) => k.active).length;
@@ -34,7 +37,7 @@ export default async function AdminHealthPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="System health" subtitle="Platform settings, kill switches, catastrophe mode, queue depths and event volume." />
+      <PageHeader title="System health" subtitle="Platform settings, kill switches, catastrophe mode, messaging channels, queue depths and event volume." />
 
       <section aria-label="Health summary" className="pg-grid pg-grid--tiles">
         <StatTile label="Active kill switches" value={activeSwitches} tone={activeSwitches ? 'critical' : 'good'} icon="power" />
@@ -59,6 +62,8 @@ export default async function AdminHealthPage() {
               {settingItems.length ? <KeyValueList items={settingItems} /> : <EmptyState title="No settings" compact />}
             </CardBody>
           </Card>
+
+          <ChannelsPanel data={messaging} />
 
           <Card>
             <CardHeader title="Kill switches" subtitle="Each decision point can be paused independently. Shown read-only here." icon="power" />

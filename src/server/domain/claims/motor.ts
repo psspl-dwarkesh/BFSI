@@ -4,7 +4,7 @@
 // after the final invoice and the customer's delivery confirmation. Total loss and on-the-spot cash settlement are
 // alternative paths. The AI figure is never the decision of record.
 
-import type { Ctx } from '../../db.ts';
+import type { Ctx, Db } from '../../db.ts';
 import { DomainError, ForbiddenError, asActor, audit, emit } from '../../db.ts';
 import { systemActor } from '../../core/types.ts';
 import { formatINR } from '../../core/money.ts';
@@ -13,7 +13,10 @@ import { assertNotConflicted, assertWithinAuthority, requireRole } from '../../p
 import { aiDamageEstimate, calculateMotor, compareEstimates, type MotorEstimateLine, type MotorProductRules, type AiEstimate } from '../../engines/index.ts';
 import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
-import { loadClaim, shortRef, type ClaimRow } from './common.ts';
+import { CLAIM_SELECT, loadClaim, shortRef, type ClaimRow } from './common.ts';
+import { runValidation } from './pipeline.ts';
+import { missingMandatory } from './documents.ts';
+import { cashOfferIneligibility, cashOfferState, readCashOffer, type CashOfferState } from './cash-offer.ts';
 import { approveClaim, recordApproval } from './decisions.ts';
 import { allocateSurvey } from './surveys.ts';
 
@@ -69,15 +72,28 @@ export async function runAiEstimate(outer: Ctx, claimId: string): Promise<AiEsti
     const est = aiDamageEstimate({ make: v.make, model: v.model, city, panels, vehicleAgeMonths: vehicleAgeMonths(v.manufactureYear, ctx.now), seed: claim.claim_no ?? claim.id });
     await insertAssessment(ctx, claim, 'ai_estimate', est.lines.map((l) => ({ ...l })), { claimed: est.totalPaise, payable: est.totalPaise }, { modelRef: est.modelRef, advisory: true }, { id: est.modelRef, label: 'AI damage estimate (advisory)' });
     await ctx.db.query("update insure.claims set repair_stage = coalesce(repair_stage, 'awaiting_estimate') where id = $1", [claimId]);
-    // On-the-spot cash option for minor damage (§6.8): offered from photos alone when small and clean.
-    const t = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
-    const cashMax = Math.min(t.body.stpCapPaise.own_damage ?? 0, 2_500_000);
-    if (est.totalPaise <= cashMax && panels.every((p) => p.severity !== 'severe') && (claim.fraud_band ?? 'low') === 'low') {
-      const { rules, addOns, voluntaryDeductiblePaise } = await vehicleOf(ctx, claim);
-      const calc = calculateMotor({ lines: est.lines, rules, vehicleAgeMonths: vehicleAgeMonths(v.manufactureYear, ctx.now), cc: v.cc, idvPaise: v.idvPaise, addOns, voluntaryDeductiblePaise });
-      if (calc.netPayablePaise > 0) {
-        await ctx.db.query("update insure.claims set draft_data = draft_data || jsonb_build_object('cashOffer', $2::jsonb) where id = $1",
-          [claimId, JSON.stringify({ amountPaise: calc.netPayablePaise, validUntil: new Date(ctx.now.getTime() + 7 * 86400_000).toISOString(), basis: est.modelRef })]);
+    // On-the-spot cash option for minor damage (§6.8): offered from photos alone when small and clean. An offer the
+    // customer already answered is never replaced; when no offer is made, the reason is kept for the customer.
+    const draft = claim.draft_data as Record<string, unknown>;
+    if (!draft.cashAccepted && !draft.cashDeclined && claim.claim_type === 'own_damage') {
+      const t = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
+      const cashMax = Math.min(t.body.stpCapPaise.own_damage ?? 0, 2_500_000);
+      let reason = cashOfferIneligibility({ estimatePaise: est.totalPaise, capPaise: cashMax, anySevere: panels.some((p) => p.severity === 'severe'), fraudBand: claim.fraud_band });
+      let amount = 0;
+      if (!reason) {
+        const { rules, addOns, voluntaryDeductiblePaise } = await vehicleOf(ctx, claim);
+        const calc = calculateMotor({ lines: est.lines, rules, vehicleAgeMonths: vehicleAgeMonths(v.manufactureYear, ctx.now), cc: v.cc, idvPaise: v.idvPaise, addOns, voluntaryDeductiblePaise });
+        amount = calc.netPayablePaise;
+        reason = cashOfferIneligibility({ estimatePaise: est.totalPaise, capPaise: cashMax, anySevere: false, fraudBand: claim.fraud_band, netPayablePaise: amount });
+      }
+      if (!reason) {
+        await ctx.db.query("update insure.claims set draft_data = (draft_data - 'cashOfferIneligible') || jsonb_build_object('cashOffer', $2::jsonb) where id = $1",
+          [claimId, JSON.stringify({ amountPaise: amount, validUntil: new Date(ctx.now.getTime() + 7 * 86400_000).toISOString(), basis: est.modelRef, offeredAt: ctx.now.toISOString() })]);
+        emit(ctx, 'claim.cash_offer.made', { claimId, recordRef: claim.claim_no, partyId: claim.party_id }, { amount });
+        audit(ctx, 'claim.cash_offer.made', 'claim', claim.claim_no, { amount, estimate: est.totalPaise, modelRef: est.modelRef, capPaise: cashMax });
+      } else {
+        await ctx.db.query("update insure.claims set draft_data = (draft_data - 'cashOffer') || jsonb_build_object('cashOfferIneligible', $2::jsonb) where id = $1",
+          [claimId, JSON.stringify({ reason, estimatePaise: est.totalPaise, at: ctx.now.toISOString() })]);
       }
     }
     emit(ctx, 'claim.ai_estimate', { claimId, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.garage_id] }, { total: est.totalPaise });
@@ -85,21 +101,84 @@ export async function runAiEstimate(outer: Ctx, claimId: string): Promise<AiEsti
   });
 }
 
-/** Customer accepts the on-the-spot cash offer and repairs anywhere: approved straight-through within the cap. */
+async function offerStateFor(ctx: Pick<Ctx, 'db' | 'now'>, claim: ClaimRow): Promise<CashOfferState> {
+  const early = claim.status === 'registered' || claim.status === 'documents_pending';
+  const missing = early ? await missingMandatory(ctx, claim) : [];
+  return cashOfferState({ draft: claim.draft_data, status: claim.status, fraudBand: claim.fraud_band, repairStage: claim.repair_stage, now: ctx.now, missingDocuments: missing.length });
+}
+
+function assertOwnClaim(ctx: Ctx, claim: ClaimRow) {
+  const a = ctx.actor;
+  if (a.kind !== 'user' || a.partyId !== claim.party_id || !a.roles.some((r) => r === 'policyholder' || r === 'member_delegate')) throw new ForbiddenError('This claim is not on your account');
+}
+
+/**
+ * Customer accepts the on-the-spot cash offer and repairs anywhere: approved by the cash rule within the cap and
+ * paid to the customer's bank. Any network-garage work on the claim stops.
+ */
 export async function acceptCashOffer(ctx: Ctx, claimId: string) {
-  const claim = await loadClaim(ctx, claimId, { lock: true });
-  if (ctx.actor.kind !== 'user' || ctx.actor.partyId !== claim.party_id) throw new ForbiddenError();
-  const offer = (claim.draft_data as Record<string, unknown>).cashOffer as { amountPaise: number; validUntil: string } | undefined;
-  if (!offer) throw new DomainError('state', 'There is no cash offer on this claim');
-  if (Date.parse(offer.validUntil) < ctx.now.getTime()) throw new DomainError('expired', 'This offer has expired. Your claim continues on the normal route.');
-  if (!['under_validation', 'under_assessment'].includes(claim.status)) throw new DomainError('state', 'This claim is past the point where the offer applies');
-  await ctx.db.query("update insure.claims set draft_data = draft_data || '{\"repairMode\":\"reimbursement\",\"cashAccepted\":true}'::jsonb, garage_id = null where id = $1", [claimId]);
-  audit(ctx, 'claim.cash_offer.accepted', 'claim', claim.claim_no, { amount: offer.amountPaise });
+  let claim = await loadClaim(ctx, claimId, { lock: true });
+  assertOwnClaim(ctx, claim);
+  let state = await offerStateFor(ctx, claim);
+  if (state.kind === 'none' || !state.offer) throw new DomainError('state', 'There is no cash offer on this claim');
+  if (state.kind === 'expired') throw new DomainError('expired', state.reason!.en);
+  if (!state.canAccept) throw new DomainError('state', state.reason?.en ?? 'This offer can no longer be accepted');
+  // Never pay before the cover and risk checks: a claim not yet validated is validated first, then re-checked.
+  if (claim.status === 'registered' || claim.status === 'documents_pending') {
+    await runValidation(ctx, claimId);
+    claim = await loadClaim(ctx, claimId, { lock: true });
+    state = await offerStateFor(ctx, claim);
+    if (!state.canAccept || !state.offer) throw new DomainError('state', state.reason?.en ?? 'This offer can no longer be accepted');
+  }
+  const cover = await ctx.db.maybe<{ summary: { overall?: string } }>('select summary from insure.coverage_sheets where claim_id = $1 order by version desc limit 1', [claimId]);
+  if (cover?.summary?.overall !== 'pass') throw new DomainError('state', 'Our team needs to check your cover before a cash settlement. Your claim continues on the normal route.');
+  const offer = state.offer;
+  await ctx.db.query("update insure.claims set draft_data = draft_data || jsonb_build_object('repairMode', 'reimbursement', 'cashAccepted', true, 'cashAcceptedAt', $2::text), garage_id = null where id = $1", [claimId, ctx.now.toISOString()]);
+  audit(ctx, 'claim.cash_offer.accepted', 'claim', claim.claim_no, { amount: offer.amountPaise, validUntil: offer.validUntil });
+  emit(ctx, 'claim.cash_offer.accepted', { claimId, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.garage_id] }, { amount: offer.amountPaise });
   return asActor(ctx, MOTOR_ACTOR, async (inner) => {
     const fresh = await loadClaim(inner, claimId, { lock: true });
+    await completeTasks(inner, fresh.id, ['assess_claim', 'estimate_review']);
     return recordApproval(inner, fresh, { amountPaise: offer.amountPaise, rationale: null, ruleRef: 'rule:MOTOR-CASH@2026.11' });
   });
 }
+
+/** Customer keeps the network-garage route. The offer is recorded as declined and the claim continues as before. */
+export async function declineCashOffer(ctx: Ctx, claimId: string, reason?: string) {
+  const claim = await loadClaim(ctx, claimId, { lock: true });
+  assertOwnClaim(ctx, claim);
+  const state = await offerStateFor(ctx, claim);
+  if (!state.offer || !state.canDecline) throw new DomainError('state', state.reason?.en ?? 'There is no open cash offer on this claim');
+  await ctx.db.query("update insure.claims set draft_data = draft_data || jsonb_build_object('cashDeclined', $2::jsonb) where id = $1",
+    [claimId, JSON.stringify({ at: ctx.now.toISOString(), reason: reason?.trim() || null })]);
+  audit(ctx, 'claim.cash_offer.declined', 'claim', claim.claim_no, { amount: state.offer.amountPaise }, reason?.trim() || null);
+  emit(ctx, 'claim.cash_offer.declined', { claimId, recordRef: claim.claim_no, partyId: claim.party_id }, { amount: state.offer.amountPaise });
+}
+
+/** Read for the customer and staff claim pages: the advisory estimate and where the cash offer stands. */
+export async function motorOfferView(db: Db, now: Date, claimNo: string, opts: { partyId?: string } = {}) {
+  const claim = await db.maybe<ClaimRow>(`${CLAIM_SELECT} where c.claim_no = $1${opts.partyId ? ' and p.party_id = $2' : ''}`, opts.partyId ? [claimNo, opts.partyId] : [claimNo]);
+  if (!claim || claim.line !== 'motor') return null;
+  const ai = await db.maybe<{ id: string; total_claimed_paise: number; created_at: string; author: string }>(
+    "select a.id, a.total_claimed_paise, a.created_at::text, a.author from insure.assessments a where a.claim_id = $1 and a.kind = 'ai_estimate' order by a.version desc limit 1", [claim.id]);
+  const aiLines = ai ? await db.query<{ line_no: number; description: string; category: string; action: string | null; claimed_paise: number }>(
+    'select line_no, description, category, action, claimed_paise from insure.assessment_lines where assessment_id = $1 order by line_no', [ai.id]) : [];
+  const state = await offerStateFor({ db, now }, claim);
+  const draft = claim.draft_data as Record<string, unknown>;
+  const declined = draft.cashDeclined as { at?: string; reason?: string | null } | undefined;
+  return {
+    claimId: claim.id, status: claim.status, claimType: claim.claim_type,
+    panels: (draft.panels as Array<{ panel: string; severity: string }> | undefined) ?? [],
+    estimate: ai ? {
+      totalPaise: Number(ai.total_claimed_paise), createdAt: ai.created_at, modelRef: ai.author,
+      lines: aiLines.map((l) => ({ lineNo: l.line_no, description: l.description, category: l.category, action: l.action, amountPaise: Number(l.claimed_paise) })),
+    } : null,
+    offer: readCashOffer(draft), state,
+    acceptedAt: (draft.cashAcceptedAt as string | undefined) ?? null, declinedAt: declined?.at ?? null, declineReason: declined?.reason ?? null,
+  };
+}
+
+export type MotorOfferView = NonNullable<Awaited<ReturnType<typeof motorOfferView>>>;
 
 /** P5: the garage enters its estimate (or a supplementary one). Compared with the AI estimate line by line. */
 export async function submitGarageEstimate(ctx: Ctx, claimId: string, input: { lines: MotorEstimateLine[]; supplementary?: boolean; note?: string }) {

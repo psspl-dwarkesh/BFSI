@@ -6,6 +6,7 @@ import { command } from '@/server/command';
 import { DomainError } from '@/server/db';
 import { uploadDocument } from '@/server/domain/claims/documents';
 import { loadClaimByNo } from '@/server/domain/claims/common';
+import { afterDocumentArrived } from '@/server/domain/claims/queries';
 import { requirePortal } from '@/server/portal';
 
 const MAX = 5_500_000;
@@ -25,12 +26,16 @@ export async function uploadClaimDocument(_prev: string | null, form: FormData):
   const result = await command('customer.upload_document', async (ctx) => {
     const claim = await loadClaimByNo(ctx, claimNo);
     if (claim.party_id !== actor.partyId) throw new DomainError('forbidden', 'This claim is not on your account.', 403);
-    return uploadDocument(ctx, {
+    const receipt = await uploadDocument(ctx, {
       claimId: claim.id, checklistCode: checklistCode.data, fileName: file.name || 'document',
       mime: file.type, bytes, source: 'upload',
     });
+    // A new document moves the claim on: validation once the checklist is complete, or re-triage while in review.
+    if (receipt.state !== 'rejected_infected') await afterDocumentArrived(ctx, claim.id);
+    return receipt;
   }, { actor });
   if (!result.ok) return result.error;
   revalidatePath(`/c/claims/${claimNo}/documents`);
+  revalidatePath(`/c/claims/${claimNo}`);
   return null;
 }

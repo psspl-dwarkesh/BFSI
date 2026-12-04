@@ -51,12 +51,17 @@ export async function gatherFacts(ctx: Ctx, r: RenewalRow): Promise<RenewalFacts
        (select count(*)::int from insure.grievances g where g.party_id = $1 and g.raised_at > $3::timestamptz - interval '365 days') as complaints_12m,
        (select count(*)::int from insure.grievances g where g.party_id = $1 and g.raised_at > $3::timestamptz - interval '30 days')
          + (select count(*)::int from insure.service_requests s where s.party_id = $1 and s.raised_at > $3::timestamptz - interval '30 days') as contacts_30d,
-       (select count(*)::int from insure.communications m where m.party_id = $1 and m.category in ('renewal','statutory') and m.status <> 'suppressed'
-          and m.channel <> 'app' and m.sent_at > $3::timestamptz - interval '365 days') as reminders_sent,
-       (select count(*)::int from insure.communications m where m.party_id = $1 and m.category in ('renewal','statutory') and m.channel <> 'app'
+       -- One reminder can leave a failed row plus a fallback row on another channel. Count only rows that went out,
+       -- and each (template_key, sent_at) once, so a reminder counts once with or without the fallback_of column.
+       (select count(distinct (m.template_key, m.sent_at))::int from insure.communications m where m.party_id = $1 and m.category in ('renewal','statutory')
+          and m.status in ('sent','delivered','read') and m.channel <> 'app' and m.sent_at > $3::timestamptz - interval '365 days') as reminders_sent,
+       (select count(distinct (m.template_key, m.sent_at))::int from insure.communications m where m.party_id = $1 and m.category in ('renewal','statutory')
+          and m.status in ('sent','delivered','read') and m.channel <> 'app'
           and m.read_at is not null and m.sent_at > $3::timestamptz - interval '365 days') as reminders_read,
-       (select count(*)::int from insure.communications m where m.renewal_id = $4 and m.category in ('renewal','statutory') and m.channel <> 'app'
-          and m.status in ('sent','delivered') and m.read_at is null) as unopened,
+       (select count(distinct (m.template_key, m.sent_at))::int from insure.communications m where m.renewal_id = $4 and m.category in ('renewal','statutory')
+          and m.channel <> 'app' and m.status in ('sent','delivered') and m.read_at is null
+          and not exists (select 1 from insure.communications o where o.renewal_id = m.renewal_id and o.template_key = m.template_key
+            and o.sent_at = m.sent_at and o.read_at is not null)) as unopened,
        exists (select 1 from insure.login_events le join insure.users u on u.id = le.user_id where u.party_id = $1 and le.at > $3::timestamptz - interval '90 days') as digital_active,
        (select count(*)::int from insure.policies p2 where p2.party_id = $1 and p2.status in ('active','grace') and p2.id <> $2) as other_policies,
        exists (select 1 from insure.mandates md where md.party_id = $1 and md.status in ('active','needs_approval')) as has_mandate,

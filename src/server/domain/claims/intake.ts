@@ -11,6 +11,7 @@ import { notifyParty } from '../notify.ts';
 import { createTask } from '../tasks.ts';
 import { assertVersion, loadClaim, moveClaim, nextNumber, post, startClock, type ClaimRow } from './common.ts';
 import { addSignal } from '../c2r.ts';
+import { runAiEstimate } from './motor.ts';
 
 export function checklistKey(line: Line, type: ClaimType): string {
   if (type === 'death') return 'death';
@@ -20,7 +21,7 @@ export function checklistKey(line: Line, type: ClaimType): string {
   return 'motor_own_damage';
 }
 
-export async function checklistFor(ctx: Ctx, claim: Pick<ClaimRow, 'line' | 'claim_type' | 'catastrophe_event_id'>): Promise<ChecklistItem[]> {
+export async function checklistFor(ctx: Pick<Ctx, 'db'>, claim: Pick<ClaimRow, 'line' | 'claim_type' | 'catastrophe_event_id'>): Promise<ChecklistItem[]> {
   const cfg = await liveConfig<{ items: ChecklistItem[] }>('checklist', checklistKey(claim.line, claim.claim_type), ctx.db);
   let items = cfg.body.items;
   if (claim.catastrophe_event_id) items = items.map((i) => (i.catastropheRelaxed ? { ...i, mandatory: false } : i));
@@ -170,6 +171,9 @@ export async function submitClaim(ctx: Ctx, claimId: string, expectedVersion?: n
   emit(ctx, 'claim.registered', { claimId: claim.id, recordRef: claimNo, policyId: claim.policy_id, partyId: claim.party_id, partnerIds: [claim.hospital_id, claim.garage_id] },
     { channel: claim.channel, emergency: claim.emergency, reserve: formatINR(reserve) });
   await addSignal(ctx, { partyId: claim.party_id, policyId: claim.policy_id, code: 'claim_open_near_renewal', sourceRef: claimNo, detail: `Claim ${claimNo} registered` });
+  // Motor own damage with damage panels: the advisory estimate (and any cash offer) is ready from the start (§6.8).
+  const panels = (claim.draft_data as DraftFields).panels;
+  if (claim.line === 'motor' && claim.claim_type === 'own_damage' && panels?.length) await runAiEstimate(ctx, claim.id);
   return { claimNo, duplicateOf: dup?.claim_no ?? null, checklist };
 }
 

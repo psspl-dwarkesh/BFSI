@@ -1,0 +1,84 @@
+/* Itemised bill editor and bill-line views (hospital discharge, customer bill break-up, processor correction). */
+
+.bl-editor { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+
+.bl-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+
+.bl-row__set {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  min-width: 0;
+}
+
+.bl-row__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.bl-row__fields {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+}
+
+.bl-f { min-width: 0; }
+.bl-f--desc { grid-column: 1 / -1; }
+.bl-f--act { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+
+@media (min-width: 48rem) {
+  .bl-row__fields {
+    grid-template-columns: minmax(9rem, 1.1fr) minmax(12rem, 2fr) minmax(6rem, 0.7fr) minmax(8rem, 1fr) auto;
+  }
+  .bl-f--desc, .bl-f--act { grid-column: auto; }
+}
+
+.bl-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.bl-total__figures { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; }
+.bl-total__figures div { display: flex; flex-direction: column; gap: 0.125rem; }
+.bl-total__figures dt { font-size: var(--text-xs); color: var(--text-secondary); }
+.bl-total__figures dd { margin: 0; font-weight: 600; font-size: var(--text-md); }
+
+/* Read-only list of saved lines with their source. */
+.bl-saved { display: flex; flex-direction: column; gap: var(--space-2); }
+.bl-saved__meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); }
+
+/* Motor cash offer: two routes side by side on wide screens. */
+.co-routes { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.co-route {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius);
+}
+.co-route--cash { border-color: var(--status-good-border); background: var(--status-good-weak); }
+.co-route h4 { margin: 0; font-size: var(--text-md); }
+.co-route ul { margin: 0; padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: var(--space-1); }
+
+@media print {
+  .bl-row__set { break-inside: avoid; }
+  .bl-f--act, .bl-editor .ui-btn { display: none; }
+}
+
+/* Status chips that sit inline, e.g. inside a <summary>. */
+.bl-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); vertical-align: middle; }

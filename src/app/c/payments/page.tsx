@@ -6,17 +6,24 @@ import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerPayments } from '@/server/read/customer';
+import { renewalReceipts, type RenewalReceipt } from '@/server/domain/renewals/checkout';
+import Link from 'next/link';
 import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Amount, DataTable, VerifiedBadge, CoolingOffBadge, KeyValueList, Icon, type StatusTone } from '@/ui';
+import { methodLabel } from '../renew/copy';
 
 export const metadata: Metadata = { title: 'Payments & mandates' };
 export const dynamic = 'force-dynamic';
 
 const PAY_TONE: Record<string, StatusTone> = { confirmed: 'good', instructed: 'info', awaiting_release: 'neutral', failed: 'critical', returned: 'critical', unknown: 'warning' };
+const PREMIUM_TONE: Record<string, StatusTone> = { success: 'good', failed: 'critical', initiated: 'info', refunded: 'neutral' };
 const MANDATE_TONE: Record<string, StatusTone> = { active: 'good', paused: 'warning', cancelled: 'neutral', pending_authentication: 'info', needs_approval: 'warning' };
 
 export default async function PaymentsPage() {
   const actor = await requirePortal('customer');
-  const [locale, data] = await Promise.all([getLocale(), read((db) => customerPayments(db, actor))]);
+  const [locale, { data, receipts }] = await Promise.all([getLocale(), read(async (db) => {
+    const [data, receipts] = await Promise.all([customerPayments(db, actor), actor.partyId ? renewalReceipts(db, actor.partyId) : Promise.resolve([] as RenewalReceipt[])]);
+    return { data, receipts };
+  })]);
   const hi = locale === 'hi';
   const now = (await clockNow()).getTime();
   const confirmed = data.received.filter((r) => r.status === 'confirmed');
@@ -27,7 +34,7 @@ export default async function PaymentsPage() {
 
   return (
     <div className="pg">
-      <PageHeader title={hi ? 'भुगतान और मैंडेट' : 'Payments & mandates'} subtitle={hi ? 'आपको मिले भुगतान, आपके सत्यापित बैंक खाते और ऑटो-डेबिट मैंडेट।' : 'Money we have paid you, your verified bank accounts, and any auto-debit mandates.'} />
+      <PageHeader title={hi ? 'भुगतान और मैंडेट' : 'Payments & mandates'} subtitle={hi ? 'रिन्यूअल की रसीदें, आपको मिले भुगतान, आपके सत्यापित बैंक खाते और ऑटो-डेबिट मैंडेट।' : 'Your renewal receipts, money we have paid you, your verified bank accounts, and any auto-debit mandates.'} />
 
       <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
         <StatTile icon="rupee" tone={total > 0 ? 'good' : undefined} label={hi ? 'अब तक मिला भुगतान' : 'Paid to you so far'} value={<Amount paise={total} locale={locale} size="lg" />}
@@ -57,6 +64,29 @@ export default async function PaymentsPage() {
                   ]}
                 />
               ) : <EmptyState compact title={hi ? 'अभी कोई भुगतान नहीं' : 'No payments yet'} body={hi ? 'क्लेम निपटने पर भुगतान यहाँ दिखेगा।' : 'When a claim is settled, the payment shows here.'} icon="receipt" headingLevel={4} />}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title={hi ? 'रिन्यूअल की रसीदें' : 'Renewal receipts'} icon="receipt" level={3} />
+            <CardBody>
+              {receipts.length ? (
+                <DataTable
+                  caption={hi ? 'रिन्यूअल के लिए आपके भुगतान' : 'Premiums you paid for renewals'}
+                  rowKey={(r) => r.receiptNo}
+                  rows={receipts}
+                  columns={[
+                    { key: 'receipt', header: hi ? 'रसीद' : 'Receipt', rowHeader: true, render: (r) => r.renewalNo && r.status !== 'initiated'
+                      ? <Link href={r.status === 'failed' ? `/c/renew/${r.renewalNo}` : `/c/renew/${r.renewalNo}/done`} className="pg-num">{r.receiptNo}</Link>
+                      : <span className="pg-num">{r.receiptNo}</span> },
+                    { key: 'policy', header: hi ? 'पॉलिसी' : 'Policy', hideBelow: 'sm', render: (r) => <span className="pg-num">{r.newPolicyNo && r.status === 'success' ? r.newPolicyNo : r.policyNo}</span> },
+                    { key: 'amount', header: hi ? 'राशि' : 'Amount', align: 'end', render: (r) => <Amount paise={r.amountPaise} locale={locale} /> },
+                    { key: 'method', header: hi ? 'तरीका' : 'Method', hideBelow: 'md', render: (r) => methodLabel(r.method, hi) },
+                    { key: 'status', header: hi ? 'स्थिति' : 'Status', render: (r) => <StatusChip tone={PREMIUM_TONE[r.status] ?? 'neutral'} size="sm">{premiumStatus(r.status, hi)}</StatusChip> },
+                    { key: 'when', header: hi ? 'तारीख' : 'Date', render: (r) => formatDate(r.at, locale) },
+                  ]}
+                />
+              ) : <EmptyState compact title={hi ? 'अभी कोई रसीद नहीं' : 'No receipts yet'} body={hi ? 'रिन्यूअल का भुगतान करने पर उसकी रसीद यहाँ दिखेगी।' : 'When you pay for a renewal, its receipt shows here.'} icon="receipt" headingLevel={4} />}
             </CardBody>
           </Card>
 
@@ -136,4 +166,5 @@ export default async function PaymentsPage() {
 function railLabel(r: string, hi: boolean) { return ({ upi_autopay: 'UPI AutoPay', enach: 'e-NACH', card: hi ? 'कार्ड' : 'Card', bima_asba: 'Bima-ASBA' } as Record<string, string>)[r] ?? r; }
 function mandateStatus(s: string, hi: boolean) { return (hi ? { active: 'सक्रिय', paused: 'रुका', cancelled: 'रद्द', pending_authentication: 'प्रमाणीकरण लंबित', needs_approval: 'स्वीकृति चाहिए' } : { active: 'Active', paused: 'Paused', cancelled: 'Cancelled', pending_authentication: 'Pending authentication', needs_approval: 'Needs approval' } as Record<string, string>)[s] ?? s; }
 function payStatus(s: string, hi: boolean) { return (hi ? { confirmed: 'भुगतान हुआ', instructed: 'भेजा गया', awaiting_release: 'जारी होना बाकी', failed: 'विफल', returned: 'वापस', unknown: 'जाँच जारी' } : { confirmed: 'Paid', instructed: 'Sent', awaiting_release: 'Awaiting release', failed: 'Failed', returned: 'Returned', unknown: 'Checking' } as Record<string, string>)[s] ?? s; }
+function premiumStatus(s: string, hi: boolean) { return (hi ? { success: 'भुगतान हुआ', failed: 'पूरा नहीं हुआ', initiated: 'जारी', refunded: 'रिफंड हुआ' } : { success: 'Paid', failed: 'Did not go through', initiated: 'Processing', refunded: 'Refunded' } as Record<string, string>)[s] ?? s; }
 function purposeLabel(p: string, hi: boolean) { return (hi ? { claim_settlement: 'क्लेम निपटान', interest: 'विलंब ब्याज', refund: 'रिफंड', ombudsman_award: 'लोकपाल आदेश', premium_refund: 'प्रीमियम रिफंड' } : { claim_settlement: 'Claim settlement', interest: 'Delay interest', refund: 'Refund', ombudsman_award: 'Ombudsman award', premium_refund: 'Premium refund' } as Record<string, string>)[p] ?? p; }

@@ -1,6 +1,7 @@
 // O2 · Claim 360 — the whole case on one screen: header + promise clock, timeline, parties & cover, coverage
 // sheet, documents, financials (ledger + adjudication + decision), fraud (role-gated), communications and
-// related claims. Read-only; actions are handled by a later pass.
+// related claims, bill lines (health) and the damage estimate with the cash offer (motor). Case actions and bill-line
+// entry are role-gated; decisions are recorded in adjudication.
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -17,6 +18,9 @@ import {
 } from '@/ui';
 import { CHANNEL_LABELS, CLAIM_TYPE_LABELS, DOC_STATE_TONE, FRAUD_STATUS_LABELS, LANE_LABELS, slaLabel, titleCase } from '../../labels';
 import { CaseActions } from './CaseActions';
+import { BillLinesPanel, MotorOfferPanel } from './ClaimExtras';
+import { billView } from '@/server/domain/claims/bill-entry';
+import { motorOfferView } from '@/server/domain/claims/motor';
 
 export const metadata: Metadata = { title: 'Claim 360' };
 export const dynamic = 'force-dynamic';
@@ -27,8 +31,11 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
   const canFlag = actor.roles.some((r) => ['retention_specialist', 'claims_manager', 'grievance_officer'].includes(r));
   const canQuery = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager'].includes(r));
   const canReassign = actor.roles.includes('claims_manager');
-  const { data, offsetMs, staff } = await read(async (db, at) => ({
+  const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
+  const { data, offsetMs, staff, bill, motor } = await read(async (db, at) => ({
     data: await opsClaim360(db, actor, at, claimNo),
+    bill: await billView(db, claimNo),
+    motor: await motorOfferView(db, at, claimNo),
     offsetMs: await clockOffsetMs(),
     staff: canReassign
       ? await db.query<{ id: string; name: string }>("select id, display_name as name from insure.users where kind = 'staff' and active order by display_name limit 200")
@@ -66,6 +73,9 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
           </CardBody>
         </Card>
       ) : null}
+
+      {bill ? <BillLinesPanel claimNo={h.claimNo} view={bill} canEdit={canEditBill} /> : null}
+      {motor && (motor.estimate || motor.state.kind !== 'none') ? <MotorOfferPanel view={motor} /> : null}
 
       <div className="pg-grid pg-grid--wide">
         {/* ---------------------------------------------------------------- case facts */}
@@ -306,7 +316,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
         </Card>
       </div>
 
-      <p className="pg-sample">This view is read-only. Case actions are handled elsewhere.</p>
+      <p className="pg-sample">Decisions on this claim are recorded in Adjudication.</p>
     </div>
   );
 }

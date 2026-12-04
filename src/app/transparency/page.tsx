@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { readDb } from '@/server/db';
+import { now } from '@/server/clock';
+import { publicSettlementFigures } from '@/server/read/claims-analytics';
+import { formatDaysShort, percentText, rate } from '@/server/read/analytics-math';
 import { LanguageSwitch, StatTile, Card, CardBody, CardHeader, DataTable, Meter, type DataTableColumn } from '@/ui';
 import { EntryBrand } from '../_shell/EntryBrand';
 import '../_shell/entry.css';
@@ -15,8 +18,9 @@ export default async function TransparencyPage() {
   const locale = await getLocale();
   const hi = locale === 'hi';
   const db = readDb();
+  const at = await now();
 
-  const [totals, byStatus, network, grievances] = await Promise.all([
+  const [totals, byStatus, network, grievances, settlement] = await Promise.all([
     db.one<{ claims: number; settled: number; cashless: number }>(
       `select
          (select count(*) from insure.claims where status <> 'draft')::int as claims,
@@ -31,7 +35,9 @@ export default async function TransparencyPage() {
          (select count(*) from insure.partners where type = 'garage' and empanelment_status = 'active')::int as garages`),
     db.one<{ total: number; resolved: number }>(
       `select count(*)::int as total, count(*) filter (where status in ('resolved','closed'))::int as resolved from insure.grievances`),
+    publicSettlementFigures(db, at),
   ]);
+  const settlementRatio = rate(settlement.settledClaims, settlement.decidedClaims);
 
   const resolvedPct = grievances.total ? Math.round((grievances.resolved / grievances.total) * 100) : 0;
 
@@ -55,6 +61,14 @@ export default async function TransparencyPage() {
             <StatTile label={hi ? 'कुल क्लेम' : 'Claims handled'} value={totals.claims} icon="file-text" />
             <StatTile label={hi ? 'स्वीकृत/निपटाए' : 'Approved or settled'} value={totals.settled} icon="check-circle" tone="good" />
             <StatTile label={hi ? 'कैशलेस पूर्व-अनुमोदन' : 'Cashless approvals'} value={totals.cashless} icon="heart-pulse" />
+            <StatTile label={hi ? 'क्लेम भुगतान में लगा समय (माध्यिका)' : 'Median time to settle a claim'} value={formatDaysShort(settlement.medianSettlementH, hi)} icon="clock"
+              hint={settlement.paidCount
+                ? (hi ? `पंजीकरण से भुगतान तक, पिछले 12 महीनों में ${settlement.paidCount} क्लेम` : `Registration to payment, ${settlement.paidCount} ${settlement.paidCount === 1 ? 'claim' : 'claims'} paid in the last 12 months`)
+                : (hi ? 'पिछले 12 महीनों में किसी क्लेम का भुगतान नहीं हुआ' : 'No claims paid in the last 12 months')} />
+            <StatTile label={hi ? 'क्लेम निपटान अनुपात' : 'Claim settlement ratio'} value={percentText(settlementRatio)} icon="percent" tone={settlementRatio !== null && settlementRatio >= 0.9 ? 'good' : undefined}
+              hint={settlement.decidedClaims
+                ? (hi ? `पिछले 12 महीनों में तय हुए ${settlement.decidedClaims} में से ${settlement.settledClaims} क्लेम पूरे या आंशिक रूप से स्वीकृत` : `${settlement.settledClaims} of ${settlement.decidedClaims} claims decided in the last 12 months were approved in full or in part`)
+                : (hi ? 'पिछले 12 महीनों में कोई क्लेम तय नहीं हुआ' : 'No claims decided in the last 12 months')} />
             <StatTile label={hi ? 'नेटवर्क पार्टनर' : 'Network partners'} value={network.hospitals + network.garages} hint={`${network.hospitals} ${hi ? 'अस्पताल' : 'hospitals'} · ${network.garages} ${hi ? 'गैराज' : 'garages'}`} icon="map-pin" />
           </div>
 

@@ -7,14 +7,21 @@ import type { ClaimStatus } from '@/server/core/types';
 import { requirePortal } from '@/server/portal';
 import { customerClaim } from '@/server/read/customer';
 import { customerClaimExtra } from '@/server/read/customer-overview';
-import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Icon, KeyValue, PageHeader, PromiseClock, StatTile, Timeline } from '@/ui';
+import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Icon, KeyValue, PageHeader, PromiseClock, StatTile, StatusChip, Timeline } from '@/ui';
 import { slaLabel } from '@/app/_shell/sla-labels';
+import { billView } from '@/server/domain/claims/bill-entry';
+import { motorOfferView } from '@/server/domain/claims/motor';
+import { CashOfferCard } from './CashOfferCard';
 
 export default async function ClaimPage({ params }: { params: Promise<{ claimNo: string }> }) {
   const [{ claimNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);
-  const { claim, extra } = await read(async (db, at) => {
-    const [claim, extra] = await Promise.all([customerClaim(db, actor, claimNo, at.toISOString()), customerClaimExtra(db, actor, claimNo)]);
-    return { claim, extra };
+  const { claim, extra, bill, offer } = await read(async (db, at) => {
+    const partyId = actor.partyId ?? '';
+    const [claim, extra, bill, offer] = await Promise.all([
+      customerClaim(db, actor, claimNo, at.toISOString()), customerClaimExtra(db, actor, claimNo),
+      billView(db, claimNo, { partyId }), motorOfferView(db, at, claimNo, { partyId }),
+    ]);
+    return { claim, extra, bill, offer };
   });
   if (!claim) notFound();
   const offset = await clockOffsetMs();
@@ -48,6 +55,35 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
 
       <div className="cp-cols cp-cols--stack">
         <div className="pg-stack pg-stack--loose">
+          {offer && offer.state.kind !== 'none' ? (
+            <CashOfferCard claimNo={claimNo} locale={locale} kind={offer.state.kind} reason={offer.state.reason}
+              amountPaise={offer.state.offer?.amountPaise ?? null} validUntil={offer.state.offer?.validUntil ?? null}
+              canAccept={offer.state.canAccept} canDecline={offer.state.canDecline} />
+          ) : null}
+          {bill && bill.claimType === 'reimbursement' ? (
+            <Card>
+              <CardHeader title={hi ? 'बिल का ब्यौरा' : 'Bill break-up'} icon="receipt"
+                actions={bill.breakup?.confirmedBy ? <StatusChip tone="good" size="sm">{hi ? 'जाँचा गया' : 'Checked'}</StatusChip>
+                  : bill.breakup?.lines.length ? <StatusChip tone="info" size="sm">{hi ? 'जाँच बाकी' : 'Awaiting check'}</StatusChip> : undefined} />
+              <CardBody className="pg-stack pg-stack--tight">
+                {bill.breakup?.lines.length ? (
+                  <p>{hi ? `${bill.breakup.lines.length} पंक्तियाँ, कुल ` : `${bill.breakup.lines.length} lines, total `}<Amount paise={bill.totalPaise} locale={locale} strong /></p>
+                ) : (
+                  <p className="pg-muted">{bill.hasFinalBill
+                    ? (hi ? 'अपने अंतिम बिल की पंक्तियाँ भरें। यह ज़रूरी नहीं, पर इससे निपटान जल्दी होता है।' : 'Enter the lines of your final bill. It is optional, but it helps us settle faster.')
+                    : (hi ? 'अंतिम अस्पताल बिल अपलोड करने के बाद आप उसकी पंक्तियाँ भर सकते हैं। इससे निपटान जल्दी होता है।' : 'After you upload the final hospital bill, you can enter its lines. It helps us settle faster.')}</p>
+                )}
+                {bill.mismatches.length && !bill.breakup?.confirmedBy ? <p className="pg-small pg-muted">{hi ? 'पंक्तियों का जोड़ क्लेम राशि से अलग है। हमारी टीम इसे देखेगी।' : 'The lines total differs from the claimed amount. Our team will look at it.'}</p> : null}
+                <div className="pg-actions">
+                  {bill.hasFinalBill || bill.breakup ? (
+                    <ButtonLink href={`${path}/bill`} size="sm" variant={bill.breakup?.lines.length ? 'secondary' : 'primary'} icon={bill.breakup?.lines.length ? 'eye' : 'edit'}>
+                      {bill.breakup?.lines.length ? (bill.customerCanEdit ? (hi ? 'देखें या बदलें' : 'View or change') : (hi ? 'देखें' : 'View')) : (hi ? 'बिल का ब्यौरा भरें' : 'Add the bill break-up')}
+                    </ButtonLink>
+                  ) : <ButtonLink href={`${path}/documents`} size="sm" variant="secondary" icon="upload">{hi ? 'अंतिम बिल अपलोड करें' : 'Upload the final bill'}</ButtonLink>}
+                </div>
+              </CardBody>
+            </Card>
+          ) : null}
           <Card>
             <CardHeader title={hi ? 'वर्तमान स्थिति' : 'Current stage'} icon="activity" />
             <CardBody className="pg-stack">
@@ -93,6 +129,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
             <CardBody>
               <ul className="cp-quick" role="list">
                 <li><Link href={`${path}/documents`} className="cp-quick__item"><span className="cp-quick__icon"><Icon name="paperclip" size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{hi ? 'दस्तावेज़' : 'Documents'}</span><span className="cp-quick__hint">{hi ? 'अपलोड और स्थिति' : 'Upload and check status'}</span></span></Link></li>
+                {bill && bill.claimType === 'reimbursement' ? <li><Link href={`${path}/bill`} className="cp-quick__item"><span className="cp-quick__icon"><Icon name="receipt" size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{hi ? 'बिल का ब्यौरा' : 'Bill break-up'}</span><span className="cp-quick__hint">{hi ? 'अंतिम बिल की पंक्तियाँ' : 'Lines of the final bill'}</span></span></Link></li> : null}
                 {claim.hasCoverage ? <li><Link href={`${path}/coverage`} className="cp-quick__item"><span className="cp-quick__icon"><Icon name="shield-check" size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{hi ? 'कवर की जाँच' : 'Coverage'}</span><span className="cp-quick__hint">{hi ? 'कौन-सी शर्तें जाँची गईं' : 'Which rules were checked'}</span></span></Link></li> : null}
                 {claim.hasSettlement ? <li><Link href={`${path}/settlement`} className="cp-quick__item"><span className="cp-quick__icon"><Icon name="receipt" size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{hi ? 'निपटान' : 'Settlement'}</span><span className="cp-quick__hint">{hi ? 'राशि और कटौतियाँ' : 'Amounts and deductions'}</span></span></Link></li> : null}
               </ul>

@@ -8,6 +8,10 @@ import type { Line } from '@/server/core/types';
 import { DomainError, idempotent } from '@/server/db';
 import { createDraft, saveDraft, submitClaim } from '@/server/domain/claims/intake';
 import { requirePortal } from '@/server/portal';
+import { rupeesToPaise } from '@/server/domain/claims/bill-lines';
+import { PANEL_KEYS } from './panels';
+
+const DAMAGE_LIMIT = 20;
 
 const fields = z.object({
   key: z.uuid(),
@@ -17,13 +21,30 @@ const fields = z.object({
   place: z.string().trim().min(2).max(160),
   description: z.string().trim().min(5).max(2000),
   lateReason: z.string().trim().max(500),
+  claimedRupees: z.string().trim().max(20).optional(),
+  panelsJson: z.string().max(4000).optional(),
 });
+
+const panelList = z.array(z.object({
+  panel: z.string().refine((key) => PANEL_KEYS.has(key)),
+  severity: z.enum(['minor', 'moderate', 'severe']),
+})).max(DAMAGE_LIMIT);
 
 export async function registerCustomerClaim(_previous: string | null, form: FormData): Promise<string | null> {
   const actor = await requirePortal('customer');
   const parsed = fields.safeParse(Object.fromEntries(form));
   if (!parsed.success) return 'Check the policy, claim type, date and incident details.';
-  const { key, policyId, claimType, incidentDate, place, description, lateReason } = parsed.data;
+  const { key, policyId, claimType, incidentDate, place, description, lateReason, claimedRupees, panelsJson } = parsed.data;
+  const claimedPaise = claimType === 'reimbursement' ? rupeesToPaise(claimedRupees ?? '') : null;
+  if (claimType === 'reimbursement' && !claimedPaise) return 'Enter the final hospital bill total in rupees.';
+  let panels: z.infer<typeof panelList> = [];
+  if (claimType === 'own_damage' && panelsJson) {
+    let raw: unknown = null;
+    try { raw = JSON.parse(panelsJson); } catch { /* reported below */ }
+    const checked = panelList.safeParse(raw);
+    if (!checked.success) return 'Check the damaged parts you marked.';
+    panels = checked.data;
+  }
   const signature = createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
 
   const result = await command('customer.register_claim', (ctx) => idempotent(ctx, 'customer.register_claim', key, signature, async () => {
@@ -35,7 +56,7 @@ export async function registerCustomerClaim(_previous: string | null, form: Form
     const incidentAt = new Date(`${incidentDate}T00:00:00+05:30`).toISOString();
     if (Date.parse(incidentAt) > ctx.now.getTime()) throw new DomainError('incident_date', 'The incident date cannot be in the future.');
     const { claimId } = await createDraft(ctx, { policyId, claimType, channel: 'web' });
-    await saveDraft(ctx, claimId, { incidentAt, place, description, lateReason: lateReason || null });
+    await saveDraft(ctx, claimId, { incidentAt, place, description, lateReason: lateReason || null, claimedPaise, ...(panels.length ? { panels } : {}) });
     const { claimNo } = await submitClaim(ctx, claimId);
     return claimNo;
   }), { actor });

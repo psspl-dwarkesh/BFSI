@@ -137,7 +137,7 @@ export async function verifyDocument(ctx: Ctx, documentId: string) {
 }
 
 /** Checklist status: which mandatory items the customer/partner still owes (never items the insurer holds). */
-export async function checklistStatus(ctx: Ctx, claim: ClaimRow) {
+export async function checklistStatus(ctx: Pick<Ctx, 'db'>, claim: ClaimRow) {
   const items = await checklistFor(ctx, claim);
   const docs = await ctx.db.query<{ checklist_code: string; state: string; version: number; extraction: { fields?: Array<{ confidence: number }> } }>(
     "select checklist_code, state, version, extraction from insure.claim_documents where claim_id = $1 and state <> 'superseded'", [claim.id]);
@@ -148,7 +148,7 @@ export async function checklistStatus(ctx: Ctx, claim: ClaimRow) {
   });
 }
 
-export async function missingMandatory(ctx: Ctx, claim: ClaimRow) {
+export async function missingMandatory(ctx: Pick<Ctx, 'db'>, claim: ClaimRow) {
   const status = await checklistStatus(ctx, claim);
   return status.filter((s) => s.mandatory && !s.heldOnFile && ['missing', 'unreadable', 'rejected_infected'].includes(s.state));
 }

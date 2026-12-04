@@ -13,16 +13,22 @@ import {
 import { CLAIM_TYPE_LABELS, LANE_LABELS, slaLabel, titleCase } from '../labels';
 import { MixRows, tally } from '../parts';
 import { AdjudicateForm } from './AdjudicateForm';
+import { billView, type BillView } from '@/server/domain/claims/bill-entry';
+import { BillLinesBody, BillLinesStatus } from '../claims/[claimNo]/ClaimExtras';
 
 export const metadata: Metadata = { title: 'Adjudication' };
 export const dynamic = 'force-dynamic';
 
 export default async function OpsAdjudicationPage() {
   const actor = await requirePageRole('ops', 'claims_processor', 'senior_processor', 'claims_manager', 'medical_officer', 'motor_assessor');
-  const { claims, offsetMs, mix } = await read(async (db, at) => {
+  const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
+  const { claims, offsetMs, mix, bills } = await read(async (db, at) => {
     const [claims, offsetMs, mix] = await Promise.all([opsAdjudication(db, actor, at), clockOffsetMs(), opsClaimMix(db, actor, at)]);
-    return { claims, offsetMs, mix };
+    const views = await Promise.all(claims.filter((c) => c.line === 'health').map((c) => billView(db, c.claimNo)));
+    const bills = new Map<string, BillView>(views.filter((v): v is BillView => Boolean(v?.claimNo)).map((v) => [v.claimNo as string, v]));
+    return { claims, offsetMs, mix, bills };
   });
+  const missingLines = [...bills.values()].filter((b) => !b.breakup?.lines.length).length;
   const flagged = claims.reduce((n, c) => n + c.flaggedLines, 0);
   const awaitingAssessment = claims.filter((c) => !c.lines.length).length;
   const queuePaise = claims.reduce((n, c) => n + (c.claimedPaise ?? 0), 0);
@@ -41,6 +47,7 @@ export default async function OpsAdjudicationPage() {
         <StatTile label="In queue" value={claims.length} icon="scale" />
         <StatTile label="Awaiting an assessment" value={awaitingAssessment} tone={awaitingAssessment ? 'info' : 'neutral'} icon="clipboard" />
         <StatTile label="Lines flagged" value={flagged} tone={flagged ? 'warning' : 'neutral'} icon="flag" />
+        <StatTile label="Health bills without lines" value={missingLines} tone={missingLines ? 'warning' : 'neutral'} icon="receipt" />
         <StatTile label="Claimed in queue" value={<Amount paise={queuePaise} />} icon="bank" />
         <StatTile label="Breached across scope" value={mix.breached} tone={mix.breached ? 'critical' : 'good'} icon="alert" hint={`${mix.atRisk} at risk`} />
       </div>
@@ -66,6 +73,12 @@ export default async function OpsAdjudicationPage() {
                     ? <PromiseClock label={slaLabel(c.slaCode)} startedAt={c.slaStartedAt} dueAt={c.slaDueAt} pausedAt={c.slaPausedAt} serverNowOffsetMs={offsetMs} compact />
                     : null}
                 </div>
+                {bills.get(c.claimNo) ? (
+                  <details className="pg-stack pg-stack--tight" open={!bills.get(c.claimNo)!.breakup?.lines.length}>
+                    <summary><span className="pg-small">Bill lines</span> <BillLinesStatus view={bills.get(c.claimNo)!} /></summary>
+                    <BillLinesBody claimNo={c.claimNo} view={bills.get(c.claimNo)!} canEdit={canEditBill} />
+                  </details>
+                ) : null}
                 {c.lines.length ? (
                   <>
                     <p className="pg-small pg-muted">{c.assessmentAuthor ?? 'Assessment'} · {titleCase(c.assessmentKind)}</p>

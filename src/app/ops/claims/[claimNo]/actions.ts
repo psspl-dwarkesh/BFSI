@@ -7,6 +7,8 @@ import { requirePageRole } from '@/server/portal';
 import { flagPriority, reassignClaim } from '@/server/domain/claims/decisions';
 import { raiseQuery } from '@/server/domain/claims/queries';
 import { loadClaimByNo } from '@/server/domain/claims/common';
+import { BILL_PROCESSOR_ROLES, saveProcessorBillLines } from '@/server/domain/claims/bill-entry';
+import { checkBillLines, parseLinesPayload, rupeesToPaise } from '@/server/domain/claims/bill-lines';
 
 /** O2: flag a claim for priority handling (retention/manager/grievance can expedite, never decide). */
 export async function flagPriorityAction(_previous: string | null, form: FormData): Promise<string | null> {
@@ -58,4 +60,32 @@ export async function reassignClaimAction(_previous: string | null, form: FormDa
   if (!result.ok) return result.error;
   revalidatePath(`/ops/claims/${claimNo}`);
   return null;
+}
+
+export type BillLinesFormState = { error: string | null; savedRevision: number | null };
+
+/** O2/O3: a processor enters, corrects or confirms the itemised bill lines. Corrections over earlier lines need a reason. */
+export async function saveBillLinesAction(_previous: BillLinesFormState, form: FormData): Promise<BillLinesFormState> {
+  await requirePageRole('ops', ...BILL_PROCESSOR_ROLES);
+  const parsed = z.object({
+    claimNo: z.string().trim().min(1),
+    billTotalRupees: z.string().trim().min(1, 'Enter the final bill total.'),
+    linesJson: z.string().min(2).max(60_000),
+    revision: z.coerce.number().int().min(0),
+    note: z.string().trim().max(2000).optional(),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the bill lines.', savedRevision: null };
+  const { claimNo, billTotalRupees, linesJson, revision, note } = parsed.data;
+  const billTotalPaise = rupeesToPaise(billTotalRupees);
+  if (!billTotalPaise) return { error: 'Enter the final bill total in rupees.', savedRevision: null };
+  const lines = parseLinesPayload(linesJson);
+  if (!lines) return { error: 'The bill lines could not be read. Reload the page and try again.', savedRevision: null };
+  const check = checkBillLines(lines, billTotalPaise);
+  if (!check.ok) return { error: check.errors[0], savedRevision: null };
+  const result = await command('ops.claim.bill_lines', async (ctx) =>
+    saveProcessorBillLines(ctx, (await loadClaimByNo(ctx, claimNo)).id, { lines, billTotalPaise, note, expectedRevision: revision }));
+  if (!result.ok) return { error: result.error, savedRevision: null };
+  revalidatePath(`/ops/claims/${claimNo}`);
+  revalidatePath('/ops/adjudication');
+  return { error: null, savedRevision: result.data.revision };
 }

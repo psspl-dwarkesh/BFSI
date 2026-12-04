@@ -1,0 +1,26 @@
+/* Claim wizard: damaged-parts picker for motor own damage. */
+
+.cn-panels {
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.cn-panels__legend { padding: 0 var(--space-2); font-weight: 600; }
+
+.cn-panels__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+.cn-panel { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.cn-panel__sev { padding-inline-start: 2rem; }
