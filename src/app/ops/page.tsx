@@ -97,7 +97,10 @@ export default async function OpsHome() {
                 <MixRows
                   label="Open tasks"
                   items={tasks.rows.map((t) => ({
-                    label: <><span>{t.title}</span>{t.recordRef ? <span className="pg-small pg-muted"> · {t.recordRef}</span> : null}{t.pooled ? <span className="pg-small pg-muted"> · team pool</span> : null}</>,
+                    label: (() => {
+                      const meta = [t.recordRef && !t.title.includes(t.recordRef) ? t.recordRef : null, t.pooled ? 'Team pool' : null].filter(Boolean).join(' · ');
+                      return <><span>{t.title}</span>{meta ? <span className="pg-small pg-muted ops-rows__meta">{meta}</span> : null}</>;
+                    })(),
                     figure: t.dueAt ? <span className="pg-small">{formatDate(t.dueAt)}</span> : <span className="pg-small pg-muted">No date</span>,
                   }))}
                 />

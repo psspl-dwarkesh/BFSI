@@ -89,11 +89,13 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
     ] },
     { label: 'Oversight', links: [
       { href: '/ops/dashboards', label: 'Manager dashboards', icon: 'chart', roles: ['claims_manager'] },
+      { href: '/ops/analytics', label: 'Claims analytics', icon: 'trend-up', roles: ['claims_manager'] },
     ] },
   ],
   admin: () => [
     { label: 'Overview', links: [
       { href: '/admin', label: 'Dashboard', icon: 'home' },
+      { href: '/admin/assistant', label: 'Data assistant', icon: 'message' },
     ] },
     { label: 'People', links: [
       { href: '/admin/users', label: 'Users & roles', icon: 'users', roles: ['user_admin', 'security_admin'] },
@@ -109,7 +111,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/admin/network', label: 'Partner network', icon: 'hospital', roles: ['network_admin'] },
     ] },
     { label: 'Oversight', links: [
-      { href: '/admin/audit', label: 'Audit explorer', icon: 'history' },
+      { href: '/admin/audit', label: 'Audit explorer', icon: 'history', roles: ['compliance_auditor', 'security_admin'] },
       { href: '/admin/health', label: 'System health', icon: 'power', roles: ['integration_admin', 'security_admin'] },
     ] },
   ],

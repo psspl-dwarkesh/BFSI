@@ -44,22 +44,19 @@ export function Timeline({ items, locale = 'en', label, timeStyle = 'datetime', 
             {item.state === 'done' ? <Icon name="check" size={12} strokeWidth={2.5} /> : null}
           </span>
           <div className="ui-timeline__content">
-            <p className="ui-timeline__line">
+            <div className="ui-timeline__line">
               <span className="ui-timeline__title">{item.title}</span>
-              {item.state !== 'upcoming' && item.at ? (
-                <>
-                  {', '}
-                  <time className="ui-timeline__time" dateTime={isoString(item.at)}>{fmt(item.at)}</time>
-                </>
-              ) : null}
-              {item.state !== 'upcoming' && item.actorLabel ? <span className="ui-timeline__actor">{`, ${item.actorLabel}`}</span> : null}
-              {item.state === 'upcoming' && item.at ? (
-                <span className="ui-timeline__expected">
-                  {' · '}
-                  {interpolate(dict.timeline.expected, { time: fmt(item.at) })}
-                </span>
-              ) : null}
-            </p>
+            </div>
+            {item.state !== 'upcoming' && (item.at || item.actorLabel) ? (
+              <p className="ui-timeline__meta">
+                {item.at ? <time className="ui-timeline__time" dateTime={isoString(item.at)}>{fmt(item.at)}</time> : null}
+                {item.at && item.actorLabel ? <span aria-hidden="true">{' · '}</span> : null}
+                {item.actorLabel ? <span className="ui-timeline__actor">{item.actorLabel}</span> : null}
+              </p>
+            ) : null}
+            {item.state === 'upcoming' && item.at ? (
+              <p className="ui-timeline__meta ui-timeline__expected">{interpolate(dict.timeline.expected, { time: fmt(item.at) })}</p>
+            ) : null}
             {item.state === 'current' ? <span className="visually-hidden">{dict.progress.current}</span> : null}
             {item.detail ? <div className="ui-timeline__detail">{item.detail}</div> : null}
           </div>

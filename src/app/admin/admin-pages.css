@@ -51,3 +51,9 @@
 @media print {
   .ad-bars__bar { background: #555; opacity: 1; }
 }
+
+/* Rule set card: live keys and in-flight changes on the left, version history on the right when there is room. */
+@container portal-content (min-width: 56rem) {
+  .ui-card__body.ad-rule { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--space-6); align-items: start; }
+  .ad-rule__history { padding-inline-start: var(--space-6); border-inline-start: var(--border-width) solid var(--border-subtle, var(--border-default)); }
+}

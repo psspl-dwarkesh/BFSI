@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
-import { agentWorklist, type WorklistRenewal } from '@/server/read/partner';
+import { agentWorklist, type WorklistReason, type WorklistRenewal } from '@/server/read/partner';
 import { agentStats } from '@/server/read/partner-overview';
 import {
   Amount, Badge, Card, CardBody, DataTable, EmptyState, PageHeader, RenewalStatusChip, StatTile,
@@ -20,7 +20,19 @@ const BAND_LABEL: Record<string, string> = { likely: 'Likely', uncertain: 'Uncer
 const REASON_LABEL: Record<string, string> = {
   PRICE_SENSITIVE: 'Price sensitive', LONG_TENURE: 'Long tenure', PRIOR_COMPLAINT: 'Prior complaint', CLAIM_REJECTED: 'Claim rejected',
 };
-const NBA_LABEL: Record<string, string> = { call: 'Call the customer', remind: 'Send a reminder', visit: 'Field visit', offer: 'Present an offer' };
+const NBA_LABEL: Record<string, string> = {
+  // Codes the next-best-action engine writes.
+  standard_reminder: 'Send the standard reminder', change_channel: 'Try another channel', auto_renew_invite: 'Offer auto-debit renewal',
+  instalment_plan: 'Offer instalments', cover_adjustment: 'Show cover options that lower the price', loyalty_benefit: 'Mention the loyalty benefit',
+  agent_call: 'Call the customer', retention_call: 'Retention call', service_recovery_first: 'Resolve the open issue first',
+  // Older short codes.
+  call: 'Call the customer', remind: 'Send a reminder', visit: 'Field visit', offer: 'Present an offer',
+};
+const humanise = (code: string) => code.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+function reasonLabel(reason: WorklistReason, hi: boolean): string {
+  if ('code' in reason) return REASON_LABEL[reason.code] ?? humanise(reason.code);
+  return hi ? reason.hi : reason.en;
+}
 
 export default async function WorklistPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'agent'), getLocale()]);
@@ -42,8 +54,8 @@ export default async function WorklistPage() {
       key: 'nba', header: 'Next best action',
       render: (r) => (
         <span className="pg-stack pg-stack--tight">
-          <strong>{r.nbaAction ? (NBA_LABEL[r.nbaAction] ?? r.nbaAction) : 'Review'}</strong>
-          {r.topReasons.length ? <span className="pg-small pg-muted">{r.topReasons.map((c) => REASON_LABEL[c] ?? c).join(', ')}</span> : null}
+          <strong>{r.nbaAction ? (NBA_LABEL[r.nbaAction] ?? humanise(r.nbaAction)) : 'Review'}</strong>
+          {r.topReasons.length ? <span className="pg-small pg-muted">{r.topReasons.map((c) => reasonLabel(c, locale === 'hi')).join(' · ')}</span> : null}
         </span>
       ),
     },

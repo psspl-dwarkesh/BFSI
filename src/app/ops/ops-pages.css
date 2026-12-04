@@ -10,16 +10,6 @@
 .ops-split { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .ops-split > * { min-width: 0; }
 .ops-side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-@container portal-content (min-width: 48rem) {
-  .ops-split:not(.ops-split--beside) > .ops-side { display: block; columns: 2; column-gap: var(--space-4); }
-  .ops-split:not(.ops-split--beside) > .ops-side > * { break-inside: avoid; margin-bottom: var(--space-4); width: 100%; }
-}
-@container portal-content (min-width: 62rem) {
-  .ops-split:not(.ops-split--beside) > .ops-side { columns: 3; }
-}
-@container portal-content (min-width: 104rem) {
-  .ops-split:not(.ops-split--beside) > .ops-side { columns: 4; }
-}
 @container portal-content (min-width: 64rem) {
   .ops-split--beside { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); }
   .ops-split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -33,7 +23,7 @@
 .ops-charts > * { min-width: 0; }
 
 /* Case cards laid out two across on wide screens (adjudication, approvals, pre-authorisation). */
-.ops-cases { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.ops-cases { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: stretch; }
 .ops-cases > * { min-width: 0; }
 @container portal-content (min-width: 84rem) {
   .ops-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -54,3 +44,15 @@
 
 /* Quick links to the other desks the signed-in role can open. */
 .ops-links { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.ops-rows__meta { display: block; margin-top: 0.125rem; }
+
+/* Claim 360 case actions: each action is its own panel; panels share the row (three across on wide screens) and
+   keep their buttons on one line at the bottom, so no action drops under another and leaves a hole. */
+.ops-caseacts { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: stretch; }
+.ops-caseacts > form {
+  display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 3%, var(--surface-card));
+}
+.ops-caseacts > form > .pg-actions:last-child { margin-top: auto; padding-top: var(--space-2); }
+.ops-caseacts textarea { min-height: 4.5rem; }

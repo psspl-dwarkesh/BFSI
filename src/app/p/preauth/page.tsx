@@ -81,7 +81,7 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
         <HospitalKpis stats={stats} locale={locale} />
       </div>
 
-      <div className="pp-layout">
+      <div className="pp-layout pg-flow">
         <div className="pp-main">
 
       <Tabs label="Pre-authorisation sections" current={current}

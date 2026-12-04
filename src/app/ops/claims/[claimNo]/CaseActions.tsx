@@ -17,7 +17,7 @@ export function CaseActions({ claimNo, canFlag, canQuery, canReassign, staff }: 
   const [reassignError, reassign] = useActionState(reassignClaimAction, null);
 
   return (
-    <div className="pg-grid pg-grid--wide">
+    <div className="ops-caseacts">
       {canQuery ? (
         <form action={query} className="pg-stack pg-stack--tight">
           <p className="pg-section-title">Raise a query</p>

@@ -48,6 +48,8 @@ ul.pg-grid { list-style: none; margin: 0; padding: 0; }
 .pg-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .pg-form { display: flex; flex-direction: column; gap: var(--space-4); max-width: 40rem; }
 .pg-num { font-variant-numeric: tabular-nums; }
+/* Reference numbers (CLM-104301, PA-appr1) never break at their hyphen inside tables. */
+:is(td, th) > .pg-num, :is(td, th) > a > .pg-num, :is(td, th) > a.pg-num { white-space: nowrap; }
 .pg-input--search { min-width: min(16rem, 100%); }
 
 @media print {
@@ -75,9 +77,21 @@ ul.pg-grid { list-style: none; margin: 0; padding: 0; }
 /* Flow split, shared by every portal: a main + side split whose side cards outrun the main column. The split
    becomes one column and the side cards flow under the main content in balanced columns. */
 .ui-shell__main .pg-flow.pg-flow { grid-template-columns: minmax(0, 1fr); }
-@container portal-content (min-width: 48rem) {
-  .ui-shell__main .pg-flow.pg-flow > :last-child { display: block; columns: 2; column-gap: var(--space-4); }
-  .ui-shell__main .pg-flow.pg-flow > :last-child > * { break-inside: avoid; margin-bottom: var(--space-4); width: 100%; }
+
+/* Side cards under the main content sit in an even grid: every card in a row is the same height, and the column
+   count follows the number of cards so the last row ends flush (2 → two, 3 → three, 4 → two by two or four across,
+   5+ → three with the last card widened to fill its row). */
+@container portal-content (min-width: 40rem) {
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--space-4); }
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side) > * { min-width: 0; margin: 0; }
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side) > :nth-child(odd):last-child { grid-column: 1 / -1; }
 }
-@container portal-content (min-width: 62rem) { .ui-shell__main .pg-flow.pg-flow > :last-child { columns: 3; } }
-@container portal-content (min-width: 104rem) { .ui-shell__main .pg-flow.pg-flow > :last-child { columns: 4; } }
+@container portal-content (min-width: 62rem) {
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side):has(> :nth-child(3)):not(:has(> :nth-child(4):last-child)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side):has(> :nth-child(3)):not(:has(> :nth-child(4):last-child)) > :nth-child(odd):last-child { grid-column: auto; }
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side):has(> :nth-child(3)):not(:has(> :nth-child(4):last-child)) > :nth-child(3n+2):last-child { grid-column: span 2; }
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side):has(> :nth-child(3)):not(:has(> :nth-child(4):last-child)) > :nth-child(3n+1):last-child { grid-column: 1 / -1; }
+}
+@container portal-content (min-width: 90rem) {
+  .ui-shell__main :is(.pg-flow.pg-flow > :last-child, .cp-cols--stack > .cp-side, .ops-split:not(.ops-split--beside) > .ops-side):has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

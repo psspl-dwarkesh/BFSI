@@ -121,12 +121,6 @@ a.cp-policy:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @container portal-content (min-width: 60rem) {
   .cp-cols--stack { grid-template-columns: minmax(0, 1fr); }
 }
-@container portal-content (min-width: 48rem) {
-  .cp-cols--stack > .cp-side { display: block; columns: 2; column-gap: var(--space-4); }
-  .cp-cols--stack > .cp-side > * { break-inside: avoid; margin-bottom: var(--space-4); }
-}
-@container portal-content (min-width: 62rem) { .cp-cols--stack > .cp-side { columns: 3; } }
-@container portal-content (min-width: 104rem) { .cp-cols--stack > .cp-side { columns: 4; } }
 
 /* Two-up grids: an odd last card spans the row instead of sitting beside a hole. */
 @container portal-content (min-width: 54rem) {

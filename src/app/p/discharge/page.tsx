@@ -50,7 +50,7 @@ export default async function DischargePage() {
         <StatTile label={c.dShare} value={claimedTotal ? formatChartValue(Math.round((payableTotal / claimedTotal) * 100), 'percent', locale) : '-'} icon="check-circle" tone="good" />
       </div>
 
-      <div className="pp-layout">
+      <div className="pp-layout pg-flow">
         <div className="pp-main">
 
       <Card>

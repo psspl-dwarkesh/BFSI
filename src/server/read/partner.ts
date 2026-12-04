@@ -218,8 +218,9 @@ export function agentBook(db: Db, actor: UserActor): Promise<BookPolicy[]> {
 export type WorklistRenewal = {
   renewalNo: string; policyNo: string; customer: string; line: Line; status: RenewalStatus;
   dueDate: string; band: string | null; premiumPaise: number; lastYearPaise: number | null;
-  topReasons: string[]; nbaAction: string | null; nbaReason: string | null;
+  topReasons: WorklistReason[]; nbaAction: string | null; nbaReason: string | null;
 };
+export type WorklistReason = { code: string } | { en: string; hi: string };
 
 export async function agentWorklist(db: Db, actor: UserActor): Promise<WorklistRenewal[]> {
   const rows = await db.query<Omit<WorklistRenewal, 'topReasons'> & { topReasons: unknown }>(
@@ -239,8 +240,18 @@ export async function agentWorklist(db: Db, actor: UserActor): Promise<WorklistR
   );
   return rows.map((r) => ({
     ...r,
-    topReasons: Array.isArray(r.topReasons) ? (r.topReasons as Array<Record<string, unknown>>).map((t) => String(t.code ?? t)) : [],
+    topReasons: Array.isArray(r.topReasons) ? r.topReasons.map(reasonText).filter((t): t is WorklistReason => t !== null) : [],
   }));
+}
+
+/** Stored reasons come in two shapes: a code (`{ code }` or a bare string) or the scorer's bilingual text (`{ en, hi }`). */
+function reasonText(t: unknown): WorklistReason | null {
+  if (typeof t === 'string') return t.trim() ? { code: t } : null;
+  if (!t || typeof t !== 'object') return null;
+  const o = t as Record<string, unknown>;
+  if (typeof o.en === 'string' && o.en.trim()) return { en: o.en, hi: typeof o.hi === 'string' && o.hi.trim() ? o.hi : o.en };
+  if (typeof o.code === 'string' && o.code.trim()) return { code: o.code };
+  return null;
 }
 
 // ================================================================ P8 assist a customer + commission (agent)

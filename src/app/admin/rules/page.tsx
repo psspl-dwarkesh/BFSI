@@ -1,7 +1,6 @@
 // A2 Rules studio: every rule_set configuration, grouped by key, with its full version lifecycle
 // (draft → tested → approved → scheduled → live → retired). The live version is highlighted. Read-only this pass.
 import type { Metadata } from 'next';
-import { formatDateTime } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminRules, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
@@ -52,11 +51,15 @@ export default async function AdminRulesPage() {
                 subtitle={g.live ? `Live: version ${g.live.version}` : 'No live version'}
                 actions={g.live ? <StatusChip tone="good" size="sm">v{g.live.version} live</StatusChip> : <StatusChip tone="warning" size="sm">no live version</StatusChip>}
               />
-              <CardBody className="pg-stack">
-                {g.live ? <LiveBody live={g.live} /> : null}
-                <InFlight group={g} kind="rule_set" />
-                <h3 className="pg-section-title">Version history</h3>
-                <Timeline label={`Version history for ${g.key}`} items={g.versions.map(toTimelineItem)} />
+              <CardBody className="ad-rule">
+                <div className="pg-stack">
+                  {g.live ? <LiveBody live={g.live} /> : null}
+                  <InFlight group={g} kind="rule_set" />
+                </div>
+                <div className="pg-stack ad-rule__history">
+                  <h3 className="pg-section-title">Version history</h3>
+                  <Timeline label={`Version history for ${g.key}`} items={g.versions.map(toTimelineItem)} />
+                </div>
               </CardBody>
             </Card>
           ))}
@@ -159,10 +162,7 @@ function toTimelineItem(v: AdminConfigVersion): TimelineItem {
     ),
     actorLabel: by,
     detail: (
-      <span className="pg-small pg-muted">
-        {v.reason}
-        {when ? ` · ${formatDateTime(when)}` : ''}
-      </span>
+      <span className="pg-small pg-muted">{v.reason}</span>
     ),
   };
 }

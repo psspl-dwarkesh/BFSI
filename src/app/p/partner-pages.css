@@ -16,11 +16,11 @@
 }
 
 /* Row of equal insight cards that fills the full width. */
-.pp-insights { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.pp-insights { display: grid; gap: var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: stretch; }
 .pp-insights > * { min-width: 0; }
 
 /* Two-up grid for repeated record cards (bill adjudication, repair jobs). */
-.pp-cards { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.pp-cards { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: stretch; }
 .pp-cards > * { min-width: 0; }
 @container portal-content (min-width: 90rem) {
   .pp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }

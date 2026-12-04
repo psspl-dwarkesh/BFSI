@@ -2,7 +2,6 @@
 // draft awaiting four-eyes approval (author must differ from approver). Read-only this pass.
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { formatDateTime } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminThresholds, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
@@ -176,6 +175,6 @@ function toTimelineItem(v: AdminConfigVersion): TimelineItem {
       </span>
     ),
     actorLabel: v.approver && v.state !== 'draft' ? `by ${v.authorName ?? 'author'}, approved by ${v.approverName ?? v.approver}` : `by ${v.authorName ?? v.author}`,
-    detail: <span className="pg-small pg-muted">{v.reason}{when ? ` · ${formatDateTime(when)}` : ''}</span>,
+    detail: <span className="pg-small pg-muted">{v.reason}</span>,
   };
 }
