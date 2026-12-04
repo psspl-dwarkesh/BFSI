@@ -4,6 +4,8 @@ import { requireWorkspace } from '@/features/workspaces/access';
 import { readAudit } from '@/features/workspaces/overview';
 import { canReadCases } from '@/features/workspaces/read';
 import { displayDate } from '@/features/cases/presentation';
+import { PageHeader } from '../page-header';
+import { AuditExportButton } from './audit-export';
 import styles from '../../workspace.module.css';
 
 export const metadata = { title: 'Audit trail | Casefile' };
@@ -28,8 +30,13 @@ export default async function AuditPage({ params, searchParams }: { params: Prom
     const refDiff = b.caseRef.localeCompare(a.caseRef);
     return refDiff !== 0 ? refDiff : b.version - a.version;
   });
-  return <><div className={styles.heading}><div><p className={styles.context}>Accountability</p><h1>Audit trail</h1>
-    <p className={styles.muted}>Latest 100 workspace events. Personal identifiers and document text are excluded.</p></div></div>
+  return <>
+    <PageHeader
+      eyebrow="Accountability"
+      title="Audit trail"
+      subtitle="Latest 100 workspace events. Personal identifiers and document text are excluded."
+      right={<AuditExportButton rows={rows} slug={slug} />}
+    />
     <form className={styles.search} method="get"><label htmlFor="audit-case">Case reference</label>
       <input id="audit-case" name="case" defaultValue={filter} maxLength={30} placeholder="LC-1042" /><button className="button secondary">Filter</button></form>
     <ol className={styles.auditList}>{rows.map((row) => <li key={row.id}><div>

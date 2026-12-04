@@ -20,7 +20,7 @@ export function Evidence({ slug, item, retryKey }: { slug: string; item: CaseDet
     {slots.map((slot) => {
       const versions = item.evidence.filter((entry) => entry.slot === slot.code);
       const latest = versions[0];
-      return <div key={slot.code} className={styles.evidenceItem}>
+      return <div key={slot.code} data-slot={slot.code} tabIndex={-1} className={styles.evidenceItem}>
         <h3>{slot.label}</h3>
         <p className={styles.muted}>{latest ? latest.verifiedAt ? 'Current version verified' : 'Awaiting review' : 'No document added'}</p>
         {versions.map((entry, index) => <details key={entry.id} className={styles.document}>
