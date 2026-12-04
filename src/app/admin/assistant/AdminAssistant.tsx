@@ -13,19 +13,22 @@ import type { AnswerCell, AssistantAnswer, AssistantArea } from '@/server/read/a
 import { askAdminAssistant } from './actions';
 
 type Msg =
-  | { id: number; role: 'user'; text: string }
-  | { id: number; role: 'assistant'; answer: AssistantAnswer }
-  | { id: number; role: 'error'; text: string; retry: string };
+  | { id: number; role: 'user'; text: string; at?: number }
+  | { id: number; role: 'assistant'; answer: AssistantAnswer; at?: number }
+  | { id: number; role: 'error'; text: string; retry: string; at?: number };
+
+const timeFmt = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit' });
+const timeOf = (at?: number) => (at ? timeFmt.format(at) : null);
 
 export type StarterGroup = { area: AssistantArea; label: string; questions: string[] };
 
-export function AdminAssistant({ opening, starters, children }: { opening: AssistantAnswer; starters: StarterGroup[]; children?: ReactNode }) {
+export function AdminAssistant({ opening, starters, userInitials, children }: { opening: AssistantAnswer; starters: StarterGroup[]; userInitials: string; children?: ReactNode }) {
   const nextId = useRef(1);
   const [messages, setMessages] = useState<Msg[]>([{ id: 0, role: 'assistant', answer: opening }]);
   const [input, setInput] = useState('');
   const [pending, startTransition] = useTransition();
   const threadRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
   const hintId = useId();
 
@@ -38,7 +41,7 @@ export function AdminAssistant({ opening, starters, children }: { opening: Assis
     const question = text.trim().slice(0, 300);
     if (!question || pending) return;
     setInput('');
-    setMessages((m) => [...m, { id: nextId.current++, role: 'user', text: question }]);
+    setMessages((m) => [...m, { id: nextId.current++, role: 'user', text: question, at: Date.now() }]);
     inputRef.current?.focus();
     const form = new FormData();
     form.set('message', question);
@@ -46,10 +49,10 @@ export function AdminAssistant({ opening, starters, children }: { opening: Assis
       try {
         const res = await askAdminAssistant(null, form);
         setMessages((m) => [...m, res.ok
-          ? { id: nextId.current++, role: 'assistant', answer: res.answer }
-          : { id: nextId.current++, role: 'error', text: res.error, retry: question }]);
+          ? { id: nextId.current++, role: 'assistant', answer: res.answer, at: Date.now() }
+          : { id: nextId.current++, role: 'error', text: res.error, retry: question, at: Date.now() }]);
       } catch {
-        setMessages((m) => [...m, { id: nextId.current++, role: 'error', text: 'The connection dropped before an answer came back. Check your network and try again.', retry: question }]);
+        setMessages((m) => [...m, { id: nextId.current++, role: 'error', text: 'The connection dropped before an answer came back. Check your network and try again.', retry: question, at: Date.now() }]);
       }
     });
   }
@@ -69,68 +72,90 @@ export function AdminAssistant({ opening, starters, children }: { opening: Assis
 
   return (
     <div className="aa-layout">
-      <Card className="aa-chat" aria-labelledby="aa-chat-title">
-        <CardHeader
-          id="aa-chat-title"
-          title="Conversation"
-          subtitle="Ask in your own words, or tap a question."
-          icon="message"
-          actions={<Button variant="ghost" size="sm" icon="refresh" onClick={startOver} disabled={pending || messages.length <= 1}>Start over</Button>}
-        />
-        <CardBody className="aa-chat__body">
-          <div ref={threadRef} className="aa-thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabIndex={0}>
-            {messages.map((m) => {
-              if (m.role === 'user') {
-                return (
-                  <div key={m.id} className="aa-msg aa-msg--user">
+      <Card className="aa-chat" flush aria-labelledby="aa-chat-title">
+        <header className="aa-head">
+          <span className="aa-avatar aa-avatar--bot aa-avatar--lg" aria-hidden="true"><Icon name="sparkle" size={20} /></span>
+          <div className="aa-head__text">
+            <h2 id="aa-chat-title" className="aa-head__title">AI Analyst</h2>
+            <p className="aa-head__status"><span className="aa-live" aria-hidden="true" />Live records, read only</p>
+          </div>
+          <Button variant="ghost" size="sm" icon="refresh" onClick={startOver} disabled={pending || messages.length <= 1}>New chat</Button>
+        </header>
+
+        <div ref={threadRef} className="aa-thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabIndex={0}>
+          {messages.map((m) => {
+            if (m.role === 'user') {
+              return (
+                <div key={m.id} className="aa-row aa-row--user">
+                  <div className="aa-msg aa-msg--user">
                     <span className="visually-hidden">You asked: </span>
                     <div className="aa-bubble aa-bubble--user"><p>{m.text}</p></div>
+                    {timeOf(m.at) ? <span className="aa-time">{timeOf(m.at)}</span> : null}
                   </div>
-                );
-              }
-              if (m.role === 'error') {
-                return (
-                  <div key={m.id} className="aa-msg aa-msg--assistant">
+                  <span className="aa-avatar aa-avatar--user" aria-hidden="true">{userInitials}</span>
+                </div>
+              );
+            }
+            if (m.role === 'error') {
+              return (
+                <div key={m.id} className="aa-row">
+                  <span className="aa-avatar aa-avatar--bot" aria-hidden="true"><Icon name="sparkle" size={16} /></span>
+                  <div className="aa-msg">
                     <div className="aa-bubble aa-bubble--error" role="alert">
-                      <p className="aa-error"><Icon name="alert-circle" size={18} /> <span>{m.text}</span></p>
-                      {m.id === lastId ? (
-                        <div className="aa-chips">
-                          <button type="button" className="aa-chip" onClick={() => ask(m.retry)} disabled={pending}>Try again</button>
-                        </div>
-                      ) : null}
+                      <p className="aa-note"><Icon name="alert-circle" size={18} /> <span>{m.text}</span></p>
                     </div>
+                    {m.id === lastId ? (
+                      <div className="aa-chips">
+                        <button type="button" className="aa-chip" onClick={() => ask(m.retry)} disabled={pending}><Icon name="refresh" size={14} />Try again</button>
+                      </div>
+                    ) : null}
                   </div>
-                );
-              }
-              return <AnswerView key={m.id} answer={m.answer} showChips={m.id === lastId} pending={pending} onAsk={ask} />;
-            })}
-            {pending ? (
-              <div className="aa-msg aa-msg--assistant">
-                <div className="aa-bubble aa-typing" aria-hidden="true"><span /><span /><span /></div>
-                <span className="visually-hidden">Looking up the records</span>
+                </div>
+              );
+            }
+            return <AnswerView key={m.id} answer={m.answer} at={m.at} showChips={m.id === lastId} pending={pending} onAsk={ask} />;
+          })}
+          {pending ? (
+            <div className="aa-row">
+              <span className="aa-avatar aa-avatar--bot" aria-hidden="true"><Icon name="sparkle" size={16} /></span>
+              <div className="aa-msg">
+                <div className="aa-bubble aa-typing">
+                  <span className="aa-typing__dots" aria-hidden="true"><span /><span /><span /></span>
+                  <span className="aa-typing__text">Reading live records</span>
+                </div>
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
+        </div>
 
-          <form className="aa-composer" onSubmit={onSubmit} aria-busy={pending}>
+        <form className="aa-composer" onSubmit={onSubmit} aria-busy={pending}>
+          <div className="aa-composer__box">
             <label htmlFor={inputId} className="visually-hidden">Your question</label>
-            <input
+            <textarea
               ref={inputRef}
               id={inputId}
               name="message"
-              className="ui-input aa-input"
-              type="text"
+              className="aa-input"
+              rows={1}
               autoComplete="off"
               maxLength={300}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="e.g. Who has more than one role?"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(input); }
+              }}
+              placeholder="Ask about users, rules, models, partners or audit"
               aria-describedby={hintId}
             />
-            <Button type="submit" variant="primary" icon="send" disabled={pending || !input.trim()}>{pending ? 'Looking up' : 'Ask'}</Button>
-            <p id={hintId} className="aa-hint">Press Enter to ask. Answers read live records and change nothing.</p>
-          </form>
-        </CardBody>
+            <button type="submit" className="aa-send" disabled={pending || !input.trim()} aria-label={pending ? 'Looking up' : 'Ask'}>
+              <Icon name="send" size={18} />
+            </button>
+          </div>
+          <p id={hintId} className="aa-hint">
+            <span><kbd>Enter</kbd> to ask, <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span>
+            <span className="aa-hint__count" aria-hidden="true">{input.length}/300</span>
+          </p>
+        </form>
       </Card>
 
       <aside className="aa-side" aria-label="Questions and help">
@@ -161,36 +186,40 @@ export function AdminAssistant({ opening, starters, children }: { opening: Assis
   );
 }
 
-function AnswerView({ answer, showChips, pending, onAsk }: { answer: AssistantAnswer; showChips: boolean; pending: boolean; onAsk: (q: string) => void }) {
+function AnswerView({ answer, at, showChips, pending, onAsk }: { answer: AssistantAnswer; at?: number; showChips: boolean; pending: boolean; onAsk: (q: string) => void }) {
   return (
-    <div className="aa-msg aa-msg--assistant">
-      <div className={cx('aa-bubble', answer.kind === 'denied' && 'aa-bubble--denied')}>
-        {answer.kind === 'denied' ? <p className="aa-denied"><Icon name="lock" size={16} /> <span>{answer.text}</span></p> : <p>{answer.text}</p>}
-        {answer.figures && answer.figures.length ? (
-          <dl className="aa-figures">
-            {answer.figures.map((f) => (
-              <div key={f.label} className="aa-figure">
-                <dt>{f.label}</dt>
-                <dd className="pg-num">{typeof f.value === 'number' ? f.value.toLocaleString('en-IN') : f.value}</dd>
-              </div>
+    <div className="aa-row">
+      <span className="aa-avatar aa-avatar--bot" aria-hidden="true"><Icon name="sparkle" size={16} /></span>
+      <div className="aa-msg">
+        <div className={cx('aa-bubble', answer.kind === 'denied' && 'aa-bubble--denied')}>
+          {answer.kind === 'denied' ? <p className="aa-note"><Icon name="lock" size={16} /> <span>{answer.text}</span></p> : <p>{answer.text}</p>}
+          {answer.figures && answer.figures.length ? (
+            <dl className="aa-figures">
+              {answer.figures.map((f) => (
+                <div key={f.label} className="aa-figure">
+                  <dt>{f.label}</dt>
+                  <dd className="pg-num">{typeof f.value === 'number' ? f.value.toLocaleString('en-IN') : f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {answer.table && answer.table.rows.length ? <AnswerTable columns={answer.table.columns} rows={answer.table.rows} /> : null}
+          {answer.link ? (
+            <Link href={answer.link.href} className="aa-link">
+              <span>{answer.link.label}</span>
+              <Icon name="arrow-right" size={16} />
+            </Link>
+          ) : null}
+        </div>
+        {timeOf(at) ? <span className="aa-time">AI Analyst · {timeOf(at)}</span> : null}
+        {showChips && answer.suggestions.length ? (
+          <div className="aa-chips" role="group" aria-label="Follow-up questions">
+            {answer.suggestions.map((q) => (
+              <button key={q} type="button" className="aa-chip" onClick={() => onAsk(q)} disabled={pending}><Icon name="sparkle" size={14} />{q}</button>
             ))}
-          </dl>
-        ) : null}
-        {answer.table && answer.table.rows.length ? <AnswerTable columns={answer.table.columns} rows={answer.table.rows} /> : null}
-        {answer.link ? (
-          <Link href={answer.link.href} className="aa-link">
-            <span>{answer.link.label}</span>
-            <Icon name="arrow-right" size={16} />
-          </Link>
+          </div>
         ) : null}
       </div>
-      {showChips && answer.suggestions.length ? (
-        <div className="aa-chips" role="group" aria-label="Follow-up questions">
-          {answer.suggestions.map((q) => (
-            <button key={q} type="button" className="aa-chip" onClick={() => onAsk(q)} disabled={pending}>{q}</button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

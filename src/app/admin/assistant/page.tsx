@@ -12,6 +12,11 @@ import './admin-assistant.css';
 export const metadata: Metadata = { title: 'AI Analyst' };
 export const dynamic = 'force-dynamic';
 
+function initialsOf(name: string): string {
+  const parts = name.replace(/^(Dr\.?|Admin:)\s+/i, '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || 'You';
+}
+
 export default async function AdminAssistantPage() {
   const actor = await requirePortal('admin');
   const areas = areasFor(actor.roles);
@@ -34,7 +39,7 @@ export default async function AdminAssistantPage() {
         subtitle="Ask about users, rules, models, partners and audit. Answers come from live records."
         meta={actor.roles.map((r) => ROLE_LABELS[r]).join(', ')}
       />
-      <AdminAssistant opening={opening} starters={startersFor(areas)}>
+      <AdminAssistant opening={opening} starters={startersFor(areas)} userInitials={initialsOf(actor.name)}>
         <Card tone="muted">
           <CardHeader title="How it works" icon="info" level={3} />
           <CardBody className="aa-how">
