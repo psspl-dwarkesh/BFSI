@@ -3,6 +3,8 @@ import { requirePortal } from '@/server/portal';
 import { navFor } from '@/app/_shell/portal-nav';
 import { PortalFrame } from '@/app/_shell/PortalFrame';
 
+import './admin-pages.css';
+
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {

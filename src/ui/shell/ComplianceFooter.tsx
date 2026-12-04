@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getDictionary, type Locale } from '@/i18n/shared';
 import { Icon } from '../Icon';
+import { BrandMark } from './BrandMark';
 
 export interface ComplianceFooterProps {
   locale?: Locale;
@@ -14,7 +15,7 @@ export interface ComplianceFooterProps {
 }
 
 /**
- * Customer-page compliance footer (§21.3): anti-phishing strip, grievance ladder GRO → Bima Bharosa → Insurance
+ * Customer-page compliance footer (§21.3): brand and anti-phishing note, the grievance ladder GRO → Bima Bharosa → Insurance
  * Ombudsman, and the legal links.
  */
 export function ComplianceFooter({
@@ -32,13 +33,18 @@ export function ComplianceFooter({
     { href: bimaBharosaHref, title: f.stepBimaBharosa, detail: f.stepBimaBharosaDetail },
     { href: ombudsmanHref, title: f.stepOmbudsman, detail: f.stepOmbudsmanDetail },
   ];
+  const hi = locale === 'hi';
   return (
     <footer className="ui-compliance">
-      <p className="ui-compliance__strip">
-        <Icon name="shield" size={18} />
-        <strong>{f.neverAsk}</strong>
-      </p>
       <div className="ui-compliance__inner">
+        <div className="ui-compliance__brand">
+          <span className="ui-compliance__logo"><BrandMark size={30} />Abhaya Insurance</span>
+          <p className="ui-compliance__tag">{hi ? 'स्वास्थ्य और मोटर कवर। हर क्लेम का पूरा रिकॉर्ड।' : 'Health and motor cover. A clear record for every claim.'}</p>
+          <p className="ui-compliance__safe">
+            <Icon name="shield-check" size={18} />
+            <span>{f.neverAsk}</span>
+          </p>
+        </div>
         <section className="ui-compliance__grievance" aria-labelledby="ui-grievance-title">
           <h2 id="ui-grievance-title" className="ui-compliance__title">{f.grievanceTitle}</h2>
           <p className="ui-compliance__intro">{f.grievanceIntro}</p>
@@ -54,14 +60,14 @@ export function ComplianceFooter({
             ))}
           </ol>
         </section>
-        <div className="ui-compliance__legal">
-          <p className="ui-compliance__reg">© {new Date().getFullYear()} Abhaya Insurance</p>
-          <ul className="ui-compliance__links">
-            <li><Link href={privacyHref}>{f.privacy}</Link></li>
-            <li><Link href={termsHref}>{f.terms}</Link></li>
-            <li><Link href={accessibilityHref}>{f.accessibility}</Link></li>
-          </ul>
-        </div>
+      </div>
+      <div className="ui-compliance__bottom">
+        <p className="ui-compliance__reg">© {new Date().getFullYear()} Abhaya Insurance</p>
+        <ul className="ui-compliance__links">
+          <li><Link href={privacyHref}>{f.privacy}</Link></li>
+          <li><Link href={termsHref}>{f.terms}</Link></li>
+          <li><Link href={accessibilityHref}>{f.accessibility}</Link></li>
+        </ul>
       </div>
     </footer>
   );

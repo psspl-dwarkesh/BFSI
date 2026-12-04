@@ -2,13 +2,13 @@
 
 import { useActionState } from 'react';
 import type { Locale } from '@/i18n/shared';
-import { Alert, Button, Select } from '@/ui';
+import { Alert, Select, SubmitButton } from '@/ui';
 import { uploadClaimDocument } from './upload-actions';
 
 type ChecklistOption = { code: string; label: string; why: string; mandatory: boolean };
 
 export function UploadForm({ claimNo, checklist, locale }: { claimNo: string; checklist: ChecklistOption[]; locale: Locale }) {
-  const [error, submit, pending] = useActionState(uploadClaimDocument, null);
+  const [error, submit] = useActionState(uploadClaimDocument, null);
   const hi = locale === 'hi';
   const options: ChecklistOption[] = [
     ...checklist,
@@ -28,7 +28,7 @@ export function UploadForm({ claimNo, checklist, locale }: { claimNo: string; ch
         <span className="ui-field__hint">{hi ? 'फ़ोटो (JPG/PNG), PDF या टेक्स्ट · 5 MB तक' : 'Photo (JPG/PNG), PDF or text · up to 5 MB'}</span>
       </label>
       <div className="pg-actions">
-        <Button type="submit" variant="primary" disabled={pending}>{pending ? (hi ? 'अपलोड हो रहा है…' : 'Uploading…') : (hi ? 'दस्तावेज़ अपलोड करें' : 'Upload document')}</Button>
+        <SubmitButton variant="primary" pendingLabel={hi ? 'अपलोड हो रहा है…' : 'Uploading…'}>{hi ? 'दस्तावेज़ अपलोड करें' : 'Upload document'}</SubmitButton>
       </div>
     </form>
   );

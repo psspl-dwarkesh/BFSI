@@ -33,9 +33,9 @@ export default async function GrievanceHelpPage() {
             current={0}
             label={hi ? 'शिकायत के चरण' : 'Complaint stages'}
           />
-          <ol className="pg-stack">
+          <ol className="cp-trio" style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {ladder.map((s) => (
-              <li key={s.id} id={s.id} className="pg-stack pg-stack--tight">
+              <li key={s.id} id={s.id} className="pg-stack pg-stack--tight pg-linkcard">
                 <h3 className="pg-section-title">{s.title}</h3>
                 <p>{s.body}</p>
               </li>

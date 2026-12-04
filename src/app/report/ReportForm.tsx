@@ -1,11 +1,11 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Alert, Button, Card, CardBody, Input, RadioGroup, Textarea } from '@/ui';
+import { Alert, Card, CardBody, Input, RadioGroup, SubmitButton, Textarea } from '@/ui';
 import { submitThirdPartyReport } from './actions';
 
 export function ReportForm() {
-  const [state, submit, pending] = useActionState(submitThirdPartyReport, null);
+  const [state, submit] = useActionState(submitThirdPartyReport, null);
 
   if (state?.ok) {
     return (
@@ -35,7 +35,7 @@ export function ReportForm() {
             defaultValue="no"
           />
           <div className="pg-actions">
-            <Button type="submit" variant="primary" disabled={pending}>{pending ? 'Submitting…' : 'Submit report'}</Button>
+            <SubmitButton variant="primary" pendingLabel="Submitting…">Submit report</SubmitButton>
           </div>
         </form>
       </CardBody>

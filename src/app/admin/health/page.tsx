@@ -5,17 +5,22 @@ import { formatDateTime } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminHealth } from '@/server/read/admin';
-import { Alert, Badge, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, KillSwitchConfirm, PageHeader, StatTile, StatusChip, SubmitButton, type DataTableColumn, type KeyValueItem } from '@/ui';
+import { adminEventInsights } from '@/server/read/admin-overview';
+import { Alert, Badge, BarChart, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, KillSwitchConfirm, PageHeader, StatTile, StatusChip, SubmitButton, type DataTableColumn, type KeyValueItem } from '@/ui';
+import { DayBars } from '../AdminWidgets';
 import { setKillSwitchAction, endCatastropheAction } from './actions';
 import { killSwitchPhrase } from './phrase';
 import { ClockOffsetForm, DeclareCatastropheForm } from './HealthControls';
 
-export const metadata: Metadata = { title: 'Ops health' };
+export const metadata: Metadata = { title: 'System health' };
 export const dynamic = 'force-dynamic';
 
 export default async function AdminHealthPage() {
   await requirePageRole('admin', 'integration_admin', 'security_admin');
-  const data = await read((db, at) => adminHealth(db, at.toISOString()));
+  const [data, events] = await Promise.all([
+    read((db, at) => adminHealth(db, at.toISOString())),
+    read((db, at) => adminEventInsights(db, at.toISOString())),
+  ]);
 
   const activeSwitches = data.killSwitches.filter((k) => k.active).length;
   const activeCats = data.catastrophes.filter((c) => c.active);
@@ -29,13 +34,14 @@ export default async function AdminHealthPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Ops health" subtitle="Platform settings, kill switches, catastrophe mode, queue depths and event volume." />
+      <PageHeader title="System health" subtitle="Platform settings, kill switches, catastrophe mode, queue depths and event volume." />
 
-      <section aria-label="Health summary" className="pg-grid pg-grid--wide">
+      <section aria-label="Health summary" className="pg-grid pg-grid--tiles">
         <StatTile label="Active kill switches" value={activeSwitches} tone={activeSwitches ? 'critical' : 'good'} icon="power" />
         <StatTile label="Active catastrophes" value={activeCats.length} tone={activeCats.length ? 'warning' : 'good'} icon="alert" />
         <StatTile label="Items in work queues" value={queueTotal} icon="inbox" />
-        <StatTile label="Domain events (7 days)" value={data.domainEventsRecent} hint={`${data.domainEventsTotal} total`} icon="activity" />
+        <StatTile label="Domain events (7 days)" value={data.domainEventsRecent} hint={`${data.domainEventsTotal} total`} icon="activity" trend={events.perDay.map((d) => d.count)} trendLabel="Domain events per day, last 7 days" />
+        <StatTile label="Kill switches defined" value={data.killSwitches.length} icon="toggle" hint={`${data.killSwitches.length - activeSwitches} running`} />
       </section>
 
       {activeCats.length ? (
@@ -45,7 +51,7 @@ export default async function AdminHealthPage() {
         </Alert>
       ) : null}
 
-      <div className="pg-split">
+      <div className="pg-split ad-split pg-flow">
         <div className="pg-stack">
           <Card>
             <CardHeader title="Platform settings" icon="settings" />
@@ -89,7 +95,28 @@ export default async function AdminHealthPage() {
           </Card>
         </div>
 
-        <div className="pg-stack">
+        <div className="ad-side">
+          <Card>
+            <CardHeader title="Event volume" subtitle="Domain events per day, last 7 days." icon="activity" />
+            <CardBody>
+              <DayBars data={events.perDay} label="Domain events" unit="events" />
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardBody>
+              {events.topTypes.length ? (
+                <BarChart
+                  title="Busiest event types"
+                  description="Most frequent domain events in the last 7 days."
+                  data={events.topTypes.map((t) => ({ label: t.label.replace(/[._]/g, ' '), value: t.count }))}
+                  categoryLabel="Event type"
+                  valueLabel="Events"
+                />
+              ) : <EmptyState title="No events this week" compact />}
+            </CardBody>
+          </Card>
+
           <Card as="aside">
             <CardHeader title="Work-queue depths" subtitle="Open and in-progress tasks by queue." icon="inbox" />
             <CardBody>

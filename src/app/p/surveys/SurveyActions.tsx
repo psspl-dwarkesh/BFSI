@@ -1,16 +1,16 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Alert, Button, Input, Select, Textarea } from '@/ui';
+import { Alert, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { acceptSurveyAction, declineSurveyAction, scheduleInspectionAction, submitSurveyReportAction } from './actions';
 
 export function OfferedActions({ claimNo }: { claimNo: string }) {
-  const [error, submit, pending] = useActionState(declineSurveyAction, null);
+  const [error, submit] = useActionState(declineSurveyAction, null);
   return (
     <div className="pg-stack">
       <form action={acceptSurveyAction} className="pg-actions">
         <input type="hidden" name="claimNo" value={claimNo} />
-        <Button type="submit" variant="primary" icon="check-circle">Accept allocation</Button>
+        <SubmitButton variant="primary" icon="check-circle" pendingLabel="Accepting…">Accept allocation</SubmitButton>
       </form>
       <details className="pg-stack pg-stack--tight">
         <summary>Decline this allocation</summary>
@@ -22,7 +22,7 @@ export function OfferedActions({ claimNo }: { claimNo: string }) {
             <option value="true">Conflict of interest</option>
           </Select>
           <Textarea name="note" label="Note" optional maxLength={2000} rows={2} placeholder="Required if you are declaring a conflict." />
-          <div className="pg-actions"><Button type="submit" variant="danger" disabled={pending}>{pending ? 'Declining…' : 'Decline'}</Button></div>
+          <div className="pg-actions"><SubmitButton variant="danger" pendingLabel="Declining…">Decline</SubmitButton></div>
         </form>
       </details>
     </div>
@@ -30,8 +30,8 @@ export function OfferedActions({ claimNo }: { claimNo: string }) {
 }
 
 export function OpenActions({ claimNo }: { claimNo: string }) {
-  const [scheduleError, schedule, scheduling] = useActionState(scheduleInspectionAction, null);
-  const [reportError, report, reporting] = useActionState(submitSurveyReportAction, null);
+  const [scheduleError, schedule] = useActionState(scheduleInspectionAction, null);
+  const [reportError, report] = useActionState(submitSurveyReportAction, null);
   return (
     <div className="pg-stack">
       <details className="pg-stack pg-stack--tight">
@@ -46,7 +46,7 @@ export function OpenActions({ claimNo }: { claimNo: string }) {
               <option value="video">Video call</option>
             </Select>
           </div>
-          <div className="pg-actions"><Button type="submit" variant="secondary" icon="calendar" disabled={scheduling}>{scheduling ? 'Scheduling…' : 'Schedule inspection'}</Button></div>
+          <div className="pg-actions"><SubmitButton variant="secondary" icon="calendar" pendingLabel="Scheduling…">Schedule inspection</SubmitButton></div>
         </form>
       </details>
       <details className="pg-stack pg-stack--tight">
@@ -66,7 +66,7 @@ export function OpenActions({ claimNo }: { claimNo: string }) {
           <details className="pg-stack pg-stack--tight">
             <summary>Confirm and file the report</summary>
             <p className="pg-small pg-muted">Filing the report records your assessed amount. The insurer then has 7 days to decide the claim.</p>
-            <div className="pg-actions"><Button type="submit" variant="primary" disabled={reporting}>{reporting ? 'Filing…' : 'File report'}</Button></div>
+            <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Filing…">File report</SubmitButton></div>
           </details>
         </form>
       </details>

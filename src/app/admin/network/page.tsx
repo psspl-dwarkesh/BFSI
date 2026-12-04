@@ -4,7 +4,8 @@ import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminPartners, cashlessTone, empanelmentTone } from '@/server/read/admin';
-import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, Meter, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { Badge, BarChart, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, Meter, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { RankList } from '../AdminWidgets';
 import { PartnerActions } from './PartnerActions';
 
 export const metadata: Metadata = { title: 'Partner network' };
@@ -17,18 +18,32 @@ export default async function AdminNetworkPage() {
   const active = rows.filter((r) => r.empanelmentStatus === 'active').length;
   const cashlessLive = rows.filter((r) => r.cashlessStatus === 'live').length;
   const elevated = rows.filter((r) => r.riskScore >= 50).length;
+  const count = (key: (r: (typeof rows)[number]) => string) => {
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + 1);
+    return [...m.entries()].map(([label, n]) => ({ label, value: n })).sort((a, b) => b.value - a.value);
+  };
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g, ' ');
+  const byStatus = count((r) => r.empanelmentStatus).map((x) => ({ label: cap(x.label), value: x.value }));
+  const byType = count((r) => r.type).map((x) => ({ label: cap(x.label), value: x.value }));
+  const byRegion = count((r) => r.region).slice(0, 8).map((x) => ({ label: x.label, count: x.value }));
+  const avgRisk = rows.length ? Math.round(rows.reduce((n, r) => n + r.riskScore, 0) / rows.length) : 0;
+  const highest = [...rows].sort((a, b) => b.riskScore - a.riskScore).slice(0, 5);
+  const rateCards = count((r) => (r.rateCardState ?? 'none')).map((x) => ({ label: cap(x.label === 'none' ? 'No rate card' : x.label), count: x.value }));
 
   return (
     <div className="pg">
       <PageHeader title="Partner network" subtitle="Empanelled providers and their cashless status, risk score and rate-card version." />
 
-      <section aria-label="Network summary" className="pg-grid pg-grid--wide">
+      <section aria-label="Network summary" className="pg-grid pg-grid--tiles">
         <StatTile label="Partners" value={rows.length} icon="network" />
         <StatTile label="Active empanelment" value={active} tone="good" icon="check-circle" />
         <StatTile label="Cashless live" value={cashlessLive} icon="hospital" />
         <StatTile label="Elevated risk (50+)" value={elevated} tone={elevated ? 'warning' : 'neutral'} icon="alert-circle" />
+        <StatTile label="Average risk score" value={avgRisk} icon="activity" hint="Across all partners" />
       </section>
 
+      <div className="pg-split ad-split pg-flow">
       <Card>
         <CardHeader title="Partners" icon="network" />
         <CardBody>
@@ -66,6 +81,48 @@ export default async function AdminNetworkPage() {
           />
         </CardBody>
       </Card>
+
+      <aside className="ad-side" aria-label="Network summaries">
+        <Card>
+          <CardBody>
+            <Donut
+              title="Empanelment status"
+              description="Every partner by empanelment state."
+              segments={byStatus}
+              centerLabel="Partners"
+              labels={{ part: 'Status', value: 'Partners', share: 'Share' }}
+            />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            {byType.length ? (
+              <BarChart title="Partners by type" data={byType} categoryLabel="Type" valueLabel="Partners" />
+            ) : <EmptyState title="No partners" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Highest risk scores" subtitle="Partners to watch first." icon="alert-circle" />
+          <CardBody className="ad-meters">
+            {highest.length ? highest.map((r) => (
+              <Meter key={r.id} value={r.riskScore} label={r.name} />
+            )) : <EmptyState title="No partners" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Partners by region" icon="network" />
+          <CardBody>
+            {byRegion.length ? <RankList label="Partners by region" rows={byRegion} /> : <EmptyState title="No regions" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Rate cards" subtitle="Latest rate card state per partner." icon="clipboard" />
+          <CardBody>
+            {rateCards.length ? <RankList label="Rate cards by state" rows={rateCards} /> : <EmptyState title="No rate cards" compact />}
+          </CardBody>
+        </Card>
+      </aside>
+      </div>
     </div>
   );
 }

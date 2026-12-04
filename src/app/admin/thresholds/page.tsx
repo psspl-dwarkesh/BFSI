@@ -6,7 +6,9 @@ import { formatDateTime } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminThresholds, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
-import { Alert, Amount, Badge, Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, StatusChip, Timeline, type KeyValueItem, type TimelineItem } from '@/ui';
+import { Alert, Amount, Badge, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, PageHeader, StatTile, StatusChip, Timeline, type KeyValueItem, type TimelineItem } from '@/ui';
+import { adminConfigActivity } from '@/server/read/admin-overview';
+import { ChangeFeed } from '../AdminWidgets';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
 const ACTIONABLE = new Set(['draft', 'tested', 'approved']);
@@ -16,7 +18,15 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminThresholdsPage() {
   await requirePageRole('admin', 'threshold_owner');
-  const groups = await read((db) => adminThresholds(db));
+  const [groups, activity] = await Promise.all([
+    read((db) => adminThresholds(db)),
+    read((db) => adminConfigActivity(db, 'threshold')),
+  ]);
+  const withLive = groups.filter((g) => g.live).length;
+  const inFlight = groups.reduce((n, g) => n + g.versions.filter((v) => ACTIONABLE.has(v.state)).length, 0);
+  const awaiting = groups.filter((g) => g.versions.some((v) => v.state === 'draft')).length;
+  const valueCount = groups.reduce((n, g) => n + (g.live ? Object.keys(g.live.body).length : 0), 0);
+  const stateSegments = activity.stateCounts.map((c) => ({ label: c.label.charAt(0).toUpperCase() + c.label.slice(1), value: c.count }));
 
   return (
     <div className="pg">
@@ -25,6 +35,14 @@ export default async function AdminThresholdsPage() {
         subtitle="The caps, limits and sampling rates decisions run on. A change is a new version. Only one is live at a time."
       />
 
+      <section aria-label="Threshold summary" className="pg-grid pg-grid--tiles">
+        <StatTile label="Threshold sets" value={groups.length} icon="sliders" />
+        <StatTile label="Sets in force" value={withLive} tone={withLive === groups.length ? 'good' : 'warning'} icon="check-circle" />
+        <StatTile label="Live values" value={valueCount} icon="toggle" hint="Across all live sets" />
+        <StatTile label="Drafts awaiting approval" value={awaiting} tone={awaiting ? 'info' : 'neutral'} icon="clock" hint={`${inFlight} changes in flight`} />
+      </section>
+
+      <div className="pg-split ad-split">
       {groups.length ? (
         <div className="pg-stack">
           {groups.map((g) => <ThresholdCard key={g.key} group={g} />)}
@@ -32,6 +50,36 @@ export default async function AdminThresholdsPage() {
       ) : (
         <EmptyState title="No thresholds configured" body="Threshold sets appear here once a threshold owner drafts one." icon="sliders" />
       )}
+
+      <aside className="ad-side" aria-label="Threshold summaries">
+        <Card>
+          <CardBody>
+            {stateSegments.length ? (
+              <Donut
+                title="Versions by state"
+                segments={stateSegments}
+                centerLabel="Versions"
+                labels={{ part: 'State', value: 'Versions', share: 'Share' }}
+              />
+            ) : <EmptyState title="No versions yet" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Recent changes" subtitle="Latest version activity across all threshold sets." icon="history" />
+          <CardBody>
+            {activity.recent.length
+              ? <ChangeFeed label="Recent threshold changes" rows={activity.recent.map((r) => ({ id: r.id, title: r.key, version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
+              : <EmptyState title="No changes yet" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="How changes go live" icon="shield-check" />
+          <CardBody>
+            <p className="ad-note">A change is a new version. The author drafts it, tests it, and a different person approves it before it goes live. The database blocks self-approval.</p>
+          </CardBody>
+        </Card>
+      </aside>
+      </div>
     </div>
   );
 }

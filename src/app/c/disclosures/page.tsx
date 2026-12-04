@@ -5,7 +5,7 @@ import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerDisclosures } from '@/server/read/customer';
-import { Card, CardBody, CardHeader, PageHeader, StatusChip, EmptyState, Alert, Badge, type StatusTone } from '@/ui';
+import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Alert, Badge, Icon, type StatusTone } from '@/ui';
 import { DeclareForm } from './DeclareForm';
 
 export const metadata: Metadata = { title: 'Disclosure health-check' };
@@ -18,6 +18,9 @@ export default async function DisclosuresPage() {
   const [locale, data] = await Promise.all([getLocale(), read((db) => customerDisclosures(db, actor))]);
   const hi = locale === 'hi';
   const now = (await clockNow()).getTime();
+  const all = data.members.flatMap((m) => m.disclosures);
+  const waiting = all.filter((d) => d.waitingUntil && Date.parse(d.waitingUntil) > now).length;
+  const review = all.filter((d) => d.status === 'pending_review' || d.status === 'referred').length;
 
   return (
     <div className="pg">
@@ -26,7 +29,14 @@ export default async function DisclosuresPage() {
       <Alert tone="info" icon="info">{hi ? 'सही और समय पर जानकारी देने से क्लेम तेज़ी से निपटते हैं। छिपाई गई जानकारी क्लेम अस्वीकृति का कारण बन सकती है।' : 'Accurate, timely disclosure keeps claims smooth. Undisclosed conditions are a common reason claims are declined.'}</Alert>
 
       {data.members.length ? (
-        <div className="pg-split">
+        <>
+        <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
+          <StatTile icon="users" label={hi ? 'कवर किए गए सदस्य' : 'Members covered'} value={data.members.length} />
+          <StatTile icon="clipboard" label={hi ? 'घोषणाएँ' : 'Declarations'} value={all.length} />
+          <StatTile icon="clock" label={hi ? 'प्रतीक्षा अवधि जारी' : 'In a waiting period'} value={waiting} tone={waiting ? 'warning' : undefined} />
+          <StatTile icon="eye" label={hi ? 'समीक्षा में' : 'Under review'} value={review} tone={review ? 'info' : undefined} />
+        </section>
+        <div className="cp-cols cp-cols--stack">
           <div className="pg-stack">
             {data.members.map((m) => (
               <Card key={m.id}>
@@ -61,11 +71,27 @@ export default async function DisclosuresPage() {
               </Card>
             ))}
           </div>
-          <Card as="aside">
-            <CardHeader title={hi ? 'नई स्थिति बताएँ' : 'Declare a condition'} level={3} />
-            <CardBody><DeclareForm locale={locale} members={data.members.map((m) => ({ id: m.id, name: m.name, policyNo: m.policyNo }))} /></CardBody>
-          </Card>
+          <aside className="cp-side">
+            <Card className="cp-sticky">
+              <CardHeader title={hi ? 'नई स्थिति बताएँ' : 'Declare a condition'} icon="plus" level={3} />
+              <CardBody><DeclareForm locale={locale} members={data.members.map((m) => ({ id: m.id, name: m.name, policyNo: m.policyNo }))} /></CardBody>
+            </Card>
+            <Card tone="muted">
+              <CardHeader title={hi ? 'क्यों बताना ज़रूरी है' : 'Why this matters'} icon="info" level={3} />
+              <CardBody>
+                <ul className="cp-points" role="list">
+                  {(hi
+                    ? [['shield-check', 'क्लेम में रुकावट नहीं', 'पहले से बताई गई स्थिति पर क्लेम के समय सवाल कम उठते हैं।'], ['clock', 'प्रतीक्षा अवधि दिखती है', 'हर स्थिति की प्रतीक्षा अवधि यहाँ साफ़ दिखती है।'], ['user-check', 'हर सदस्य के लिए', 'परिवार के हर सदस्य की जानकारी अलग से दर्ज होती है।']]
+                    : [['shield-check', 'Fewer surprises at claim time', 'Conditions you declared early raise fewer questions later.'], ['clock', 'Waiting periods are clear', 'Each condition shows its waiting period here.'], ['user-check', 'Per family member', 'Each member has their own record.']]
+                  ).map(([icon, title, body]) => (
+                    <li key={title}><Icon name={icon as 'clock'} size={18} className="cp-points__icon" /><span className="cp-points__body"><span className="cp-points__title">{title}</span><span className="pg-small pg-muted">{body}</span></span></li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          </aside>
         </div>
+        </>
       ) : <EmptyState title={hi ? 'कोई सक्रिय स्वास्थ्य पॉलिसी नहीं' : 'No active health policy'} body={hi ? 'यह सुविधा स्वास्थ्य पॉलिसी के सदस्यों के लिए है।' : 'This is for members on a health policy.'} icon="heart-pulse" />}
     </div>
   );

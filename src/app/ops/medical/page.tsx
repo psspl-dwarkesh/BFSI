@@ -5,7 +5,8 @@ import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsPreauthQueue } from '@/server/read/ops';
-import { Amount, Badge, Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, PromiseClock, StatusChip } from '@/ui';
+import { opsPreauthMix } from '@/server/read/ops-overview';
+import { Amount, BarChart, Badge, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, PageHeader, PromiseClock, StatTile, StatusChip } from '@/ui';
 import { PREAUTH_STATUS_LABELS, titleCase } from '../labels';
 import { MoDecideForm } from './MoDecideForm';
 
@@ -18,10 +19,13 @@ const STATUS_TONE: Record<string, 'good' | 'warning' | 'critical' | 'info' | 'ne
 
 export default async function OpsMedicalPage() {
   const actor = await requirePageRole('ops', 'medical_officer');
-  const { rows, offsetMs } = await read(async (db) => ({
-    rows: await opsPreauthQueue(db),
-    offsetMs: await clockOffsetMs(),
-  }));
+  const { rows, offsetMs, mix } = await read(async (db, at) => {
+    const [rows, offsetMs, mix] = await Promise.all([opsPreauthQueue(db), clockOffsetMs(), opsPreauthMix(db, at)]);
+    return { rows, offsetMs, mix };
+  });
+  const statusSegments = mix.byStatus.map((s) => ({ label: PREAUTH_STATUS_LABELS[s.status] ?? titleCase(s.status), value: s.count }));
+  const hospitalData = mix.topHospitals.map((h) => ({ label: h.name, value: h.count }));
+  const total = mix.byStatus.reduce((n, s) => n + s.count, 0);
   const pending = rows.filter((r) => r.status === 'requested' || r.status === 'queried');
 
   return (
@@ -31,8 +35,27 @@ export default async function OpsMedicalPage() {
         subtitle="Cashless pre-authorisation requests. The countdown is the regulatory promise to the hospital."
         meta={[<span key="n"><Badge tone="outline">{pending.length} awaiting decision</Badge></span>]}
       />
+      <div className="ops-kpis">
+        <StatTile label="Awaiting decision" value={pending.length} tone={pending.length ? 'warning' : 'neutral'} icon="heart-pulse" />
+        <StatTile label="Past the response promise" value={mix.overdue} tone={mix.overdue ? 'critical' : 'good'} icon="clock" />
+        <StatTile label="Escalated" value={mix.escalated} tone={mix.escalated ? 'warning' : 'neutral'} icon="flag" />
+        <StatTile label="Estimate awaiting decision" value={<Amount paise={mix.pendingEstimatePaise} />} icon="rupee" />
+        <StatTile label="Approved so far" value={<Amount paise={mix.approvedPaise} variant="payable" />} tone="good" icon="check-circle" hint={`${total} requests in total`} />
+      </div>
+      <div className="ops-charts">
+        <Card><CardBody>
+          {statusSegments.length
+            ? <Donut title="Requests by status" segments={statusSegments} centerLabel="Requests" />
+            : <EmptyState title="No requests yet" compact icon="chart" />}
+        </CardBody></Card>
+        <Card><CardBody>
+          {hospitalData.length
+            ? <BarChart title="Requests by hospital" description="Hospitals sending the most requests" data={hospitalData} categoryLabel="Hospital" valueLabel="Requests" />
+            : <EmptyState title="No hospitals yet" compact icon="hospital" />}
+        </CardBody></Card>
+      </div>
       {rows.length ? (
-        <div className="pg-stack">
+        <div className="ops-cases">
           {rows.map((r) => (
             <Card key={r.requestNo}>
               <CardHeader

@@ -55,6 +55,8 @@ export type DischargeCase = {
 export async function hospitalDischarge(db: Db, actor: UserActor, at: Date): Promise<{ cases: DischargeCase[]; requests: PreauthRequest[] }> {
   const nowIso = at.toISOString();
   const scope = claimScope(actor, 1, nowIso);
+  const pendingRequests = hospitalPreauth(db, actor); // independent of the cases below: runs alongside them
+  pendingRequests.catch(() => undefined);
   const cases = await db.query<Omit<DischargeCase, 'lines'> & { assessmentId: string | null }>(
     `select c.claim_no as "claimNo", py.name as patient, c.status, c.claimed_paise as "claimedPaise",
             a.total_payable_paise as "payablePaise", c.reported_at::text as "reportedAt", c.sla_code as "slaCode",
@@ -80,7 +82,7 @@ export async function hospitalDischarge(db: Db, actor: UserActor, at: Date): Pro
            from insure.assessment_lines where assessment_id = any($1::uuid[]) order by line_no`,
         [assessmentIds])
     : [];
-  const requests = (await hospitalPreauth(db, actor)).discharge;
+  const requests = (await pendingRequests).discharge;
   return {
     cases: cases.map(({ assessmentId, ...c }) => ({ ...c, lines: lines.filter((l) => l.assessmentId === assessmentId) })),
     requests,

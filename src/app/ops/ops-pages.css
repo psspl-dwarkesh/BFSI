@@ -1,0 +1,56 @@
+/* Operations workbench page layouts: KPI rows, main + side columns and chart rows that use the full width.
+   Sizes are rem, % or fr only. The container is the portal content area, so these respond to the shell. */
+
+.ops-kpis { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.ops-kpis > * { min-width: 0; }
+
+/* Main area with its summaries. By default the main table or list takes the full width and the summary cards
+   flow underneath in balanced columns (three or four across on wide screens), so a short table never leaves a
+   long empty strip beside a tall side column. `--beside` keeps a side column for pages whose main column is long. */
+.ops-split { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.ops-split > * { min-width: 0; }
+.ops-side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+@container portal-content (min-width: 48rem) {
+  .ops-split:not(.ops-split--beside) > .ops-side { display: block; columns: 2; column-gap: var(--space-4); }
+  .ops-split:not(.ops-split--beside) > .ops-side > * { break-inside: avoid; margin-bottom: var(--space-4); width: 100%; }
+}
+@container portal-content (min-width: 62rem) {
+  .ops-split:not(.ops-split--beside) > .ops-side { columns: 3; }
+}
+@container portal-content (min-width: 104rem) {
+  .ops-split:not(.ops-split--beside) > .ops-side { columns: 4; }
+}
+@container portal-content (min-width: 64rem) {
+  .ops-split--beside { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); }
+  .ops-split--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@container portal-content (min-width: 96rem) {
+  .ops-split { gap: var(--space-7); }
+}
+
+/* Row of chart cards that share the width equally. */
+.ops-charts { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.ops-charts > * { min-width: 0; }
+
+/* Case cards laid out two across on wide screens (adjudication, approvals, pre-authorisation). */
+.ops-cases { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.ops-cases > * { min-width: 0; }
+@container portal-content (min-width: 84rem) {
+  .ops-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Compact rows inside side cards: label left, figure right. */
+.ops-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ops-rows > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; min-width: 0; }
+.ops-rows > li + li { border-top: var(--border-width) solid var(--border-subtle); }
+.ops-rows__label { min-width: 0; overflow-wrap: anywhere; }
+.ops-rows__figure { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+
+/* A short note under a card heading or a chart. */
+.ops-note { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+
+/* Meters stacked in a card. */
+.ops-meters { display: flex; flex-direction: column; gap: var(--space-4); }
+
+/* Quick links to the other desks the signed-in role can open. */
+.ops-links { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }

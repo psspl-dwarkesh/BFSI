@@ -1,6 +1,6 @@
 // Scheduler (§12.1 clocks, §6.3 reminders, §7.9 follow-ups): one tick runs every time-driven job, each in its own
 // transaction so one failure does not block the rest. Triggered by Vercel Cron (/api/cron/tick), after demo time
-// travel, and lazily by page reads (at most once a minute) so a demo never shows stale clocks.
+// travel, and lazily by page reads (at most once a minute, after the response is sent) so clocks never go stale.
 
 import { asActor, readDb, withTx, type Ctx } from './db.ts';
 import { systemActor } from './core/types.ts';

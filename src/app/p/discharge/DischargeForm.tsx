@@ -1,13 +1,13 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Alert, Button, Input, Textarea, Select } from '@/ui';
+import { Alert, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { requestDischargeAction } from './actions';
 
 type CaseOption = { claimNo: string; patient: string };
 
 export function DischargeForm({ cases }: { cases: CaseOption[] }) {
-  const [error, submit, pending] = useActionState(requestDischargeAction, null);
+  const [error, submit] = useActionState(requestDischargeAction, null);
   return (
     <form action={submit} className="pg-stack">
       {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
@@ -23,7 +23,7 @@ export function DischargeForm({ cases }: { cases: CaseOption[] }) {
       <details className="pg-stack pg-stack--tight">
         <summary>Confirm and submit the final bill</summary>
         <p className="pg-small pg-muted">This starts the 3-hour discharge clock and sends the final bill for line-level adjudication. The authorisation here is the claim decision of record.</p>
-        <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? 'Submitting…' : 'Request discharge authorisation'}</Button></div>
+        <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Submitting…">Request discharge authorisation</SubmitButton></div>
       </details>
     </form>
   );

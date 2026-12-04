@@ -1,14 +1,16 @@
-// The frame every portal layout renders: the shared shell, the user switcher (when personas are enabled), a clock
-// chip while the clock runs offset, language and theme controls, sign-out, and the compliance footer on customer pages.
+// The frame every portal layout renders. The top bar is the same in all four portals: brand and portal on the
+// left; the role switcher, language switch and profile menu on the right. The profile popup holds the account
+// details, the theme toggle and sign-out. Customer pages also get the compliance footer.
 import type { ReactNode } from 'react';
 import './frame.css';
 import './page.css';
-import { PortalShell, ComplianceFooter, LanguageSwitch, ThemeToggle, Icon, type ShellNavSection } from '@/ui';
+import { PortalShell, ComplianceFooter, LanguageSwitch, ThemeToggle, Icon, HeaderPopover, PopoverSubmit, type ShellNavSection } from '@/ui';
 import { getLocale, getTheme } from '@/i18n';
 import { formatDuration } from '@/i18n/shared';
 import { ROLE_LABELS, type Portal, type UserActor } from '@/server/core/types';
 import { demoState } from '@/server/portal';
-import { switchPersona, signOut } from '@/server/actions/auth';
+import { signOut, switchPersona } from '@/server/actions/auth';
+import { QUICK_ROLES } from '@/server/auth/quick-roles';
 
 const BRAND: Record<Portal, { name: string; tagline: string; href: string }> = {
   customer: { name: 'Abhaya Insurance', tagline: 'Health and motor cover', href: '/c' },
@@ -17,7 +19,14 @@ const BRAND: Record<Portal, { name: string; tagline: string; href: string }> = {
   admin: { name: 'Abhaya Control Console', tagline: 'Rules, access and audit', href: '/admin' },
 };
 
-const PORTAL_LABEL: Record<Portal, string> = { customer: 'Customer', partner: 'Partner', ops: 'Operations', admin: 'Admin' };
+const PORTAL_LABEL: Record<Portal, { en: string; hi: string }> = {
+  customer: { en: 'Customers', hi: 'ग्राहक' },
+  partner: { en: 'Partners', hi: 'पार्टनर' },
+  ops: { en: 'Operations', hi: 'ऑपरेशंस' },
+  admin: { en: 'Admin', hi: 'एडमिन' },
+};
+
+const TONES = ['teal', 'blue', 'violet', 'amber', 'slate', 'green'] as const;
 
 export function roleLabel(actor: UserActor): string {
   const first = actor.roles[0];
@@ -25,26 +34,88 @@ export function roleLabel(actor: UserActor): string {
   return actor.partnerName ? `${label} · ${actor.partnerName}` : label;
 }
 
+function initials(name: string): string {
+  const parts = name.replace(/^Dr\.?\s+/i, '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+
 export async function PortalFrame({ portal, actor, sections, topbarSlot, children }: {
   portal: Portal; actor: UserActor; sections: ShellNavSection[]; topbarSlot?: ReactNode; children: ReactNode;
 }) {
   const [locale, theme, demo] = await Promise.all([getLocale(), getTheme(), demoState()]);
   const hi = locale === 'hi';
-  const personaSlot = demo.enabled ? (
-    <form action={switchPersona} className="ui-switch-user">
-      <label htmlFor="persona-switch" className="visually-hidden">{hi ? 'उपयोगकर्ता बदलें' : 'Switch user'}</label>
-      <select id="persona-switch" name="userId" defaultValue={actor.id} className="ui-switch-user__select">
-        {(['customer', 'partner', 'ops', 'admin'] as const).map((p) => (
-          <optgroup key={p} label={PORTAL_LABEL[p]}>
-            {demo.personas.filter((x) => x.portal === p).map((x) => (
-              <option key={x.id} value={x.id}>{x.name} · {x.roleLabel}</option>
-            ))}
-          </optgroup>
+  const first = actor.roles[0];
+  const role = first ? ROLE_LABELS[first] : (hi ? 'साइन इन' : 'Signed in');
+
+  // The switcher offers the same five people as the sign-in cards, in the same order.
+  const quickPeople = QUICK_ROLES.flatMap((key) => demo.personas.filter((x) => x.persona === key));
+  const roleSwitcher = demo.enabled && quickPeople.length > 1 ? (
+    <HeaderPopover
+      label={hi ? 'भूमिका बदलें' : 'Switch role'}
+      triggerClassName="ui-headbtn"
+      panelClassName="ui-roles"
+      trigger={<><Icon name="users" size={16} /><span className="ui-headbtn__text">{hi ? 'भूमिका बदलें' : 'Switch role'}</span><Icon name="chevron-down" size={14} /></>}
+    >
+      <p className="ui-roles__title">{hi ? 'किसी दूसरी भूमिका से देखें' : 'View the portal as another role'}</p>
+      <ul className="ui-roles__list">
+        {quickPeople.map((x, i) => (
+          <li key={x.id}>
+            <form action={switchPersona}>
+              <input type="hidden" name="userId" value={x.id} />
+              <PopoverSubmit className="ui-roles__item" current={x.id === actor.id}>
+                <span className="ui-roles__avatar" data-tone={TONES[i % TONES.length]} aria-hidden="true">{initials(x.name)}</span>
+                <span className="ui-roles__text"><b>{x.name}</b><small>{x.roleLabel}</small></span>
+                <span className="ui-roles__portal">{PORTAL_LABEL[x.portal][locale]}</span>
+              </PopoverSubmit>
+            </form>
+          </li>
         ))}
-      </select>
-      <button type="submit" className="ui-btn ui-btn--secondary ui-btn--sm">{hi ? 'बदलें' : 'Switch'}</button>
-    </form>
+      </ul>
+    </HeaderPopover>
   ) : null;
+
+  const profileMenu = (
+    <HeaderPopover
+      label={hi ? `${actor.name}, खाता मेन्यू` : `${actor.name}, account menu`}
+      triggerClassName="ui-profile-trigger"
+      panelClassName="ui-profile"
+      trigger={
+        <>
+          <span className="ui-avatar" aria-hidden="true">{initials(actor.name)}</span>
+          <span className="ui-profile-trigger__text">
+            <span className="ui-profile-trigger__name">{actor.name}</span>
+            <span className="ui-profile-trigger__role">{role}</span>
+          </span>
+          <Icon name="chevron-down" size={14} />
+        </>
+      }
+    >
+      <div className="ui-profile__head">
+        <span className="ui-avatar ui-avatar--lg" aria-hidden="true">{initials(actor.name)}</span>
+        <span className="ui-profile__who">
+          <b>{actor.name}</b>
+          <span>{roleLabel(actor)}</span>
+        </span>
+      </div>
+      <dl className="ui-profile__facts">
+        <div><dt>{hi ? 'ईमेल' : 'Email'}</dt><dd>{actor.email}</dd></div>
+        <div><dt>{hi ? 'पोर्टल' : 'Portal'}</dt><dd>{PORTAL_LABEL[portal][locale]}</dd></div>
+        {actor.roles.length > 1 ? (
+          <div><dt>{hi ? 'भूमिकाएँ' : 'Roles'}</dt><dd>{actor.roles.map((r) => ROLE_LABELS[r]).join(', ')}</dd></div>
+        ) : null}
+      </dl>
+      <div className="ui-profile__row">
+        <span>{hi ? 'थीम' : 'Theme'}</span>
+        <ThemeToggle initial={theme} locale={locale} showLabel />
+      </div>
+      <form action={signOut} className="ui-profile__signout">
+        <PopoverSubmit className="ui-btn ui-btn--secondary ui-btn--block">
+          <Icon name="logout" size={16} />{hi ? 'साइन आउट' : 'Sign out'}
+        </PopoverSubmit>
+      </form>
+    </HeaderPopover>
+  );
+
   const clockSlot = demo.clockOffsetMs ? (
     <span className="ui-clock-chip" title={hi ? 'सिस्टम घड़ी आगे चल रही है' : 'The system clock is running offset'}>
       <Icon name="clock" size={14} />
@@ -60,16 +131,8 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
       sections={sections}
       locale={locale}
       topbarSlot={clockSlot || topbarSlot ? <>{clockSlot}{topbarSlot}</> : undefined}
-      userSlot={
-        <>
-          {personaSlot}
-          <LanguageSwitch current={locale} />
-          <ThemeToggle initial={theme} locale={locale} />
-          <form action={signOut}>
-            <button type="submit" className="ui-btn ui-btn--ghost ui-btn--sm">{hi ? 'साइन आउट' : 'Sign out'}</button>
-          </form>
-        </>
-      }
+      userSlot={<>{roleSwitcher}<LanguageSwitch current={locale} /></>}
+      profileMenu={profileMenu}
       footer={portal === 'customer' ? <ComplianceFooter locale={locale} /> : undefined}
     >
       {children}

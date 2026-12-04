@@ -1,13 +1,13 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Alert, Button, Input, Select } from '@/ui';
+import { Alert, Input, Select, SubmitButton } from '@/ui';
 import { submitFinalInvoiceAction } from './actions';
 
 type ClaimOption = { claimNo: string; customer: string };
 
 export function InvoiceForm({ claims }: { claims: ClaimOption[] }) {
-  const [error, submit, pending] = useActionState(submitFinalInvoiceAction, null);
+  const [error, submit] = useActionState(submitFinalInvoiceAction, null);
   return (
     <form action={submit} className="pg-stack">
       {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
@@ -21,7 +21,7 @@ export function InvoiceForm({ claims }: { claims: ClaimOption[] }) {
       <details className="pg-stack pg-stack--tight">
         <summary>Confirm and submit the final invoice</summary>
         <p className="pg-small pg-muted">Within tolerance of the authorisation, the settlement is approved automatically. Above it, an assessor reviews the difference.</p>
-        <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? 'Submitting…' : 'Submit final invoice'}</Button></div>
+        <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Submitting…">Submit final invoice</SubmitButton></div>
       </details>
     </form>
   );

@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import type { Locale } from '@/i18n/shared';
-import { Alert, Button, Input, Select, Textarea } from '@/ui';
+import { Alert, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { raiseCustomerGrievance } from './actions';
 
 const CATEGORIES: Array<[string, string, string]> = [
@@ -18,7 +18,7 @@ const CATEGORIES: Array<[string, string, string]> = [
 ];
 
 export function GrievanceForm({ locale }: { locale: Locale }) {
-  const [error, submit, pending] = useActionState(raiseCustomerGrievance, null);
+  const [error, submit] = useActionState(raiseCustomerGrievance, null);
   const hi = locale === 'hi';
   return (
     <form action={submit} className="pg-stack">
@@ -28,7 +28,7 @@ export function GrievanceForm({ locale }: { locale: Locale }) {
       </Select>
       <Input name="linkedRef" label={hi ? 'संबंधित क्लेम/पॉलिसी नंबर (वैकल्पिक)' : 'Related claim or policy number (optional)'} maxLength={40} placeholder="CLM-104206" />
       <Textarea name="description" label={hi ? 'क्या हुआ?' : 'What happened?'} rows={5} required minLength={10} maxLength={2000} />
-      <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? (hi ? 'दर्ज हो रहा है…' : 'Submitting…') : (hi ? 'शिकायत दर्ज करें' : 'Submit complaint')}</Button></div>
+      <div className="pg-actions"><SubmitButton variant="primary" pendingLabel={hi ? 'दर्ज हो रहा है…' : 'Submitting…'}>{hi ? 'शिकायत दर्ज करें' : 'Submit complaint'}</SubmitButton></div>
     </form>
   );
 }

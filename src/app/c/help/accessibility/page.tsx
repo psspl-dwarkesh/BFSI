@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
-import { Card, CardBody, CardHeader, PageHeader } from '@/ui';
+import Link from 'next/link';
+import { ButtonLink, Card, CardBody, CardHeader, Icon, PageHeader } from '@/ui';
 
 export const metadata: Metadata = { title: 'Accessibility' };
 
@@ -26,15 +27,29 @@ export default async function AccessibilityPage() {
   return (
     <div className="pg">
       <PageHeader title={hi ? 'सुलभता' : 'Accessibility'} subtitle={hi ? 'यह पोर्टल सभी के लिए उपयोगी हो, इसका ध्यान रखा गया है।' : 'Built to be usable by everyone.'} breadcrumbs={[{ label: hi ? 'मदद' : 'Help', href: '/c/help' }, { label: hi ? 'सुलभता' : 'Accessibility' }]} />
-      <Card>
-        <CardHeader title={hi ? 'हमारी प्रतिबद्धता' : 'Our commitment'} icon="shield" level={2} />
-        <CardBody>
-          <ul className="pg-list pg-list--divided" role="list">
-            {points.map((p) => <li key={p}>{p}</li>)}
-          </ul>
-        </CardBody>
-      </Card>
-      <p className="pg-sample">{hi ? 'कोई बाधा मिले तो सहायक को बताएँ। हम उसे ठीक करेंगे।' : 'If anything gets in your way, tell the assistant and we will fix it.'}</p>
+      <div className="cp-cols">
+        <Card>
+          <CardHeader title={hi ? 'हमारी प्रतिबद्धता' : 'Our commitment'} icon="shield" level={2} />
+          <CardBody>
+            <ul className="cp-points" role="list">
+              {points.map((p) => <li key={p}><Icon name="check-circle" size={18} className="cp-points__icon" /><span>{p}</span></li>)}
+            </ul>
+          </CardBody>
+        </Card>
+        <aside className="cp-side">
+          <Card tone="muted">
+            <CardHeader title={hi ? 'कोई बाधा मिली?' : 'Hit a barrier?'} icon="help" level={3} />
+            <CardBody className="pg-stack">
+              <p className="pg-muted">{hi ? 'कोई बाधा मिले तो सहायक को बताएँ। हम उसे ठीक करेंगे।' : 'If anything gets in your way, tell the assistant and we will fix it.'}</p>
+              <div className="pg-actions">
+                <ButtonLink href="/c/assistant" size="sm" icon="message">{hi ? 'सहायक से बात करें' : 'Talk to the assistant'}</ButtonLink>
+                <ButtonLink href="/c/profile" size="sm" variant="secondary">{hi ? 'भाषा बदलें' : 'Change language'}</ButtonLink>
+              </div>
+              <Link className="pg-small" href="/c/help">{hi ? 'मदद पर लौटें' : 'Back to help'}</Link>
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

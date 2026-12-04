@@ -5,10 +5,12 @@ import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { garageEstimates, type BillLine, type EstimateCase } from '@/server/read/partner';
+import { garageStats } from '@/server/read/partner-overview';
 import {
   Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, PageHeader, StatTile,
   type DataTableColumn,
 } from '@/ui';
+import { GarageInsights, HelpCard } from '../_components/blocks';
 import { EstimateForm } from './EstimateForm';
 
 export const metadata: Metadata = { title: 'Estimate desk' };
@@ -29,7 +31,10 @@ function Variance({ line, locale }: { line: BillLine; locale: 'en' | 'hi' }) {
 
 export default async function EstimatesPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'garage'), getLocale()]);
-  const cases = await read((db, at) => garageEstimates(db, actor, at));
+  const { cases, stats } = await read(async (db, at) => {
+    const [cases, stats] = await Promise.all([garageEstimates(db, actor, at), garageStats(db, actor, at)]);
+    return { cases, stats };
+  });
   const withEstimate = cases.filter((c) => c.lines.length);
   const awaiting = cases.filter((c) => !c.lines.length).length;
   const estimateOptions = cases
@@ -40,12 +45,15 @@ export default async function EstimatesPage() {
     <div className="pg">
       <PageHeader title="Estimate desk" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-kpis">
         <StatTile label="Motor claims" value={String(cases.length)} icon="car" />
         <StatTile label="Estimates submitted" value={String(withEstimate.length)} icon="wrench" tone="info" />
         <StatTile label="Awaiting estimate" value={String(awaiting)} icon="clock" tone={awaiting ? 'warning' : 'neutral'} />
+        <StatTile label="Approved so far" value={<Amount paise={stats.approvedPaise} locale={locale} variant="payable" />} icon="check-circle" tone="good" hint="Across your submitted estimates" />
       </div>
 
+      <div className="pp-layout">
+        <div className="pp-main">
       {estimateOptions.length ? (
         <Card>
           <CardHeader title="Submit an estimate" subtitle="Capture parts and labour for adjudication against the AI estimate" icon="wrench" />
@@ -83,6 +91,12 @@ export default async function EstimatesPage() {
       }) : (
         <Card><CardBody><EmptyState title="No motor claims at this garage" body="Assigned own-damage claims will appear here for estimation." icon="car" compact /></CardBody></Card>
       )}
+        </div>
+        <aside className="pp-side">
+          <GarageInsights stats={stats} locale={locale} />
+          <HelpCard role="garage" locale={locale} />
+        </aside>
+      </div>
     </div>
   );
 }

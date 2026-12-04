@@ -2,13 +2,13 @@
 
 import { useActionState, useState } from 'react';
 import type { Locale } from '@/i18n/shared';
-import { Alert, Button, Input, Select, Textarea } from '@/ui';
+import { Alert, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { registerCustomerClaim } from './actions';
 
 type PolicyOption = { id: string; plan: string; policyNo: string; line: 'health' | 'motor' };
 
 export function ClaimForm({ policies, requestKey, locale }: { policies: PolicyOption[]; requestKey: string; locale: Locale }) {
-  const [error, submit, pending] = useActionState(registerCustomerClaim, null);
+  const [error, submit] = useActionState(registerCustomerClaim, null);
   const [policyId, setPolicyId] = useState(policies[0].id);
   const [claimType, setClaimType] = useState(policies[0].line === 'health' ? 'reimbursement' : 'own_damage');
   const [incidentDate, setIncidentDate] = useState('');
@@ -43,7 +43,7 @@ export function ClaimForm({ policies, requestKey, locale }: { policies: PolicyOp
       </div>
       <Textarea name="description" label={hi ? 'क्या हुआ?' : 'What happened?'} value={description} rows={4} required minLength={5} maxLength={2000} onChange={(event) => setDescription(event.target.value)} />
       <Textarea name="lateReason" label={hi ? 'अगर क्लेम देर से दर्ज कर रहे हैं, तो वजह बताएँ' : 'If you are filing late, give the reason'} value={lateReason} rows={2} maxLength={500} onChange={(event) => setLateReason(event.target.value)} />
-      <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? (hi ? 'दर्ज हो रहा है…' : 'Submitting…') : (hi ? 'क्लेम दर्ज करें' : 'Submit claim')}</Button></div>
+      <div className="pg-actions"><SubmitButton variant="primary" pendingLabel={hi ? 'दर्ज हो रहा है…' : 'Submitting…'}>{hi ? 'क्लेम दर्ज करें' : 'Submit claim'}</SubmitButton></div>
     </form>
   );
 }

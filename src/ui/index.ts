@@ -82,4 +82,5 @@ export { PortalShell, customerTabBar, type PortalShellProps, type PortalShellUse
 export { ComplianceFooter, type ComplianceFooterProps } from './shell/ComplianceFooter';
 export { DemoBar, type DemoBarProps } from './shell/DemoBar';
 export { BrandMark } from './shell/BrandMark';
+export { HeaderPopover, PopoverSubmit, type HeaderPopoverProps } from './shell/HeaderPopover';
 export { cx } from './cx';

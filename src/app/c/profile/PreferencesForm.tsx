@@ -2,11 +2,11 @@
 
 import { useActionState } from 'react';
 import type { Locale } from '@/i18n/shared';
-import { Alert, Button, Select } from '@/ui';
+import { Alert, Select, SubmitButton } from '@/ui';
 import { savePreferences } from './actions';
 
 export function PreferencesForm({ locale, current }: { locale: Locale; current: { language: string; preferredChannel: string } }) {
-  const [error, submit, pending] = useActionState(savePreferences, null);
+  const [error, submit] = useActionState(savePreferences, null);
   const hi = locale === 'hi';
   return (
     <form action={submit} className="pg-stack">
@@ -24,7 +24,7 @@ export function PreferencesForm({ locale, current }: { locale: Locale; current: 
           <option value="voice">{hi ? 'वॉइस कॉल' : 'Voice call'}</option>
         </Select>
       </div>
-      <div className="pg-actions"><Button type="submit" variant="secondary" disabled={pending}>{pending ? (hi ? 'सहेजा जा रहा है…' : 'Saving…') : (hi ? 'सहेजें' : 'Save preferences')}</Button></div>
+      <div className="pg-actions"><SubmitButton variant="secondary" pendingLabel={hi ? 'सहेजा जा रहा है…' : 'Saving…'}>{hi ? 'सहेजें' : 'Save preferences'}</SubmitButton></div>
     </form>
   );
 }

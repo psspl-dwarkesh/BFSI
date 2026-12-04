@@ -50,32 +50,39 @@ export type Ctx = {
   after: Array<() => Promise<void>>;
 };
 
-let pool: pg.Pool | null = null;
+// One pool per process. Kept on globalThis so dev-server module reloads reuse warm connections: a fresh TLS
+// connection to the remote pooler costs about a second, so idle connections are kept rather than reaped quickly.
+const holder = globalThis as typeof globalThis & { __insurePool?: pg.Pool | null };
 
 export function databaseConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }
 
 export function getPool(): pg.Pool {
-  if (pool) return pool;
+  if (holder.__insurePool) return holder.__insurePool;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not configured');
   const host = new URL(url).hostname;
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(host);
-  pool = new pg.Pool({
+  const pool = new pg.Pool({
     connectionString: url,
     ssl: local ? false : { ca: SUPABASE_CA, rejectUnauthorized: true },
-    max: Number(process.env.DATABASE_POOL_MAX ?? 6),
-    idleTimeoutMillis: 20_000,
+    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    min: Number(process.env.DATABASE_POOL_MIN ?? 2),
+    idleTimeoutMillis: 300_000,
+    keepAlive: true,
+    allowExitOnIdle: true,
     connectionTimeoutMillis: 15_000,
     query_timeout: 30_000,
   });
   pool.on('error', () => { /* idle client errors are retried on next checkout */ });
+  holder.__insurePool = pool;
   return pool;
 }
 
 export async function closePool(): Promise<void> {
-  if (pool) { const p = pool; pool = null; await p.end(); }
+  const p = holder.__insurePool;
+  if (p) { holder.__insurePool = null; await p.end(); }
 }
 
 function wrap(client: pg.Pool | pg.PoolClient): Db {
@@ -137,11 +144,13 @@ export async function withTx<T>(actor: Actor, now: Date, fn: (ctx: Ctx) => Promi
   const ctx: Ctx = { db: wrap(client), actor, now, events: [], audits: [], after: [] };
   let result: T;
   try {
-    await client.query('begin');
-    await client.query("select set_config('insure.actor', $1, true), set_config('insure.at', $2, true)", [actor.id, now.toISOString()]);
+    // BEGIN and the session stamps travel in one round trip (simple protocol; values escaped by the driver).
+    await client.query(
+      `begin; select set_config('insure.actor', ${client.escapeLiteral(actor.id)}, true), set_config('insure.at', ${client.escapeLiteral(now.toISOString())}, true)`,
+    );
     result = await fn(ctx);
-    await flush(ctx);
-    await client.query('commit');
+    // Events, audits and COMMIT in one round trip: if any insert fails, the commit never runs and we roll back.
+    await client.query([...flushStatements(ctx, client), 'commit'].join(';\n'));
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
     throw translateDbError(error);
@@ -156,6 +165,8 @@ export async function withTx<T>(actor: Actor, now: Date, fn: (ctx: Ctx) => Promi
 
 /** Runs a nested step as a different actor (e.g. `rule:STP@…`) inside the same transaction. */
 export async function asActor<T>(ctx: Ctx, actor: Actor, fn: (inner: Ctx) => Promise<T>): Promise<T> {
+  // Already stamped as this actor (e.g. the scheduler's own transactions): nothing to switch.
+  if (actor.id === ctx.actor.id) return fn({ ...ctx, actor });
   await ctx.db.query("select set_config('insure.actor', $1, true)", [actor.id]);
   try {
     return await fn({ ...ctx, actor });
@@ -164,27 +175,29 @@ export async function asActor<T>(ctx: Ctx, actor: Actor, fn: (inner: Ctx) => Pro
   }
 }
 
-async function flush(ctx: Ctx) {
+/** The outbox and audit inserts for a commit, in the order they were recorded (events first, then audits). */
+function flushStatements(ctx: Ctx, client: pg.PoolClient): string[] {
+  const at = client.escapeLiteral(ctx.now.toISOString());
+  const out: string[] = [];
   if (ctx.events.length) {
-    await ctx.db.query(
+    out.push(
       `insert into insure.domain_events(type, occurred_at, actor, record_ref, claim_id, renewal_id, policy_id, party_id, partner_ids, payload)
-       select e.type, $2::timestamptz, e.actor, e.record_ref, e.claim_id, e.renewal_id, e.policy_id, e.party_id, coalesce(e.partner_ids, '{}'), coalesce(e.payload, '{}')
-       from rows from (jsonb_to_recordset($1::jsonb) as (type text, actor text, record_ref text, claim_id uuid, renewal_id uuid, policy_id uuid, party_id uuid, partner_ids uuid[], payload jsonb)) with ordinality as e
+       select e.type, ${at}::timestamptz, e.actor, e.record_ref, e.claim_id, e.renewal_id, e.policy_id, e.party_id, coalesce(e.partner_ids, '{}'), coalesce(e.payload, '{}')
+       from rows from (jsonb_to_recordset(${client.escapeLiteral(JSON.stringify(ctx.events))}::jsonb) as (type text, actor text, record_ref text, claim_id uuid, renewal_id uuid, policy_id uuid, party_id uuid, partner_ids uuid[], payload jsonb)) with ordinality as e
        order by e.ordinality`,
-      [JSON.stringify(ctx.events), ctx.now.toISOString()],
     );
     ctx.events.length = 0;
   }
   if (ctx.audits.length) {
-    await ctx.db.query(
+    out.push(
       `insert into insure.audit_events(at, actor, actor_label, action, record_type, record_ref, reason, detail)
-       select $2::timestamptz, a.actor, a.actor_label, a.action, a.record_type, a.record_ref, a.reason, coalesce(a.detail, '{}')
-       from rows from (jsonb_to_recordset($1::jsonb) as (actor text, actor_label text, action text, record_type text, record_ref text, reason text, detail jsonb)) with ordinality as a
+       select ${at}::timestamptz, a.actor, a.actor_label, a.action, a.record_type, a.record_ref, a.reason, coalesce(a.detail, '{}')
+       from rows from (jsonb_to_recordset(${client.escapeLiteral(JSON.stringify(ctx.audits))}::jsonb) as (actor text, actor_label text, action text, record_type text, record_ref text, reason text, detail jsonb)) with ordinality as a
        order by a.ordinality`,
-      [JSON.stringify(ctx.audits), ctx.now.toISOString()],
     );
     ctx.audits.length = 0;
   }
+  return out;
 }
 
 export function emit(ctx: Ctx, type: string, refs: { recordRef?: string | null; claimId?: string | null; renewalId?: string | null; policyId?: string | null; partyId?: string | null; partnerIds?: Array<string | null | undefined> }, payload: unknown = {}) {

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
-import { Card, CardBody, CardHeader, PageHeader } from '@/ui';
+import Link from 'next/link';
+import { Card, CardBody, CardHeader, Icon, PageHeader, type IconName } from '@/ui';
 
 export const metadata: Metadata = { title: 'Terms of use' };
 
@@ -22,12 +23,30 @@ export default async function TermsPage() {
   return (
     <div className="pg">
       <PageHeader title={hi ? 'उपयोग की शर्तें' : 'Terms of use'} breadcrumbs={[{ label: hi ? 'मदद' : 'Help', href: '/c/help' }, { label: hi ? 'शर्तें' : 'Terms' }]} />
-      {sections.map((s) => (
-        <Card key={s.h}>
-          <CardHeader title={s.h} level={2} />
-          <CardBody><p>{s.p}</p></CardBody>
-        </Card>
-      ))}
+      <div className="cp-cols">
+        <ul className="cp-grid cp-grid--lg" role="list">
+          {sections.map((s) => (
+            <li key={s.h}>
+              <Card>
+                <CardHeader title={s.h} level={2} />
+                <CardBody><p>{s.p}</p></CardBody>
+              </Card>
+            </li>
+          ))}
+        </ul>
+        <aside className="cp-side">
+          <Card tone="muted">
+            <CardHeader title={hi ? 'आगे क्या करें' : 'Where to next'} icon="arrow-right" level={3} />
+            <CardBody>
+              <ul className="cp-quick" role="list">
+                {([['/c/help', 'help', hi ? 'मदद और गाइड' : 'Help and guides', hi ? 'कुछ होने पर क्या करें' : 'What to do when something happens'], ['/c/assistant', 'message', hi ? 'सहायक से पूछें' : 'Ask the assistant', hi ? 'आपके रिकॉर्ड पर आधारित जवाब' : 'Answers from your own records'], ['/c/help/privacy', 'lock', hi ? 'गोपनीयता सूचना' : 'Privacy notice', hi ? 'आपका डेटा और सहमति' : 'Your data and consent']] as Array<[string, IconName, string, string]>).map(([href, icon, label, hint]) => (
+                  <li key={href}><Link href={href} className="cp-quick__item"><span className="cp-quick__icon"><Icon name={icon} size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{label}</span><span className="cp-quick__hint">{hint}</span></span></Link></li>
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

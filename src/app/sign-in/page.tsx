@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { QUICK_ROLES } from '@/server/auth/quick-roles';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getLocale } from '@/i18n';
@@ -37,9 +38,6 @@ const COPY = {
     facts: { portals: 'पोर्टल', lines: 'प्रोडक्ट लाइन', roles: 'भूमिकाएँ' }, foot: 'साझा डिवाइस पर हैं? काम पूरा होने पर साइन आउट करें।',
   },
 } as const;
-
-/** The five role cards: one person from each portal, plus the claims manager. */
-const QUICK_ROLES = ['cust-midclaim', 'partner-hospital', 'ops-processor', 'ops-manager', 'admin-rules'] as const;
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;

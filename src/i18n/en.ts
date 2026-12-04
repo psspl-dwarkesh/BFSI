@@ -10,10 +10,10 @@ export const en = {
     demo: '',
   },
   portal: {
-    customer: 'Customer',
+    customer: 'Customer portal',
     partner: 'Partner portal',
-    ops: 'Operations workbench',
-    admin: 'Control console',
+    ops: 'Operations portal',
+    admin: 'Admin portal',
   },
   shell: {
     skipToContent: 'Skip to main content',

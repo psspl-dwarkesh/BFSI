@@ -5,7 +5,9 @@ import { formatDateTime } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminRules, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, StatusChip, Timeline, type TimelineItem } from '@/ui';
+import { Badge, Card, CardBody, CardHeader, Donut, EmptyState, PageHeader, StatTile, StatusChip, Timeline, type TimelineItem } from '@/ui';
+import { adminConfigActivity } from '@/server/read/admin-overview';
+import { ChangeFeed } from '../AdminWidgets';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
 export const metadata: Metadata = { title: 'Rules studio' };
@@ -15,7 +17,14 @@ const LIFECYCLE = ['draft', 'tested', 'approved', 'scheduled', 'live', 'retired'
 
 export default async function AdminRulesPage() {
   await requirePageRole('admin', 'rules_configurator');
-  const groups = await read((db) => adminRules(db));
+  const [groups, activity] = await Promise.all([
+    read((db) => adminRules(db)),
+    read((db) => adminConfigActivity(db, 'rule_set')),
+  ]);
+  const withLive = groups.filter((g) => g.live).length;
+  const inFlight = groups.reduce((n, g) => n + g.versions.filter((v) => ACTIONABLE.has(v.state)).length, 0);
+  const totalVersions = groups.reduce((n, g) => n + g.versions.length, 0);
+  const stateSegments = activity.stateCounts.map((c) => ({ label: c.label.charAt(0).toUpperCase() + c.label.slice(1), value: c.count }));
 
   return (
     <div className="pg">
@@ -24,20 +33,14 @@ export default async function AdminRulesPage() {
         subtitle="Each rule set is versioned. Only one version is live. Decisions record the exact version they used."
       />
 
-      {LIFECYCLE.length ? (
-        <Card>
-          <CardBody className="pg-cluster">
-            <span className="pg-small pg-muted">Lifecycle:</span>
-            {LIFECYCLE.map((s, i) => (
-              <span key={s} className="pg-cluster" style={{ gap: '0.35rem' }}>
-                <StatusChip tone={configStateTone(s)} size="sm">{s}</StatusChip>
-                {i < LIFECYCLE.length - 1 ? <span className="pg-muted" aria-hidden="true">→</span> : null}
-              </span>
-            ))}
-          </CardBody>
-        </Card>
-      ) : null}
+      <section aria-label="Rules summary" className="pg-grid pg-grid--tiles">
+        <StatTile label="Rule sets" value={groups.length} icon="sliders" />
+        <StatTile label="Rule sets in force" value={withLive} tone={withLive === groups.length ? 'good' : 'warning'} icon="check-circle" hint={withLive === groups.length ? 'Every rule set has a live version' : `${groups.length - withLive} without a live version`} />
+        <StatTile label="Changes in flight" value={inFlight} tone={inFlight ? 'info' : 'neutral'} icon="clock" hint="Draft, tested or approved" />
+        <StatTile label="Versions on record" value={totalVersions} icon="history" />
+      </section>
 
+      <div className="pg-split ad-split pg-flow">
       {groups.length ? (
         <div className="pg-stack">
           {groups.map((g) => (
@@ -65,6 +68,41 @@ export default async function AdminRulesPage() {
           icon="sliders"
         />
       )}
+
+      <aside className="ad-side" aria-label="Rules summaries">
+        <Card>
+          <CardHeader title="Lifecycle" subtitle="Every version moves through these states." icon="layers" />
+          <CardBody className="pg-cluster">
+            {LIFECYCLE.map((s, i) => (
+              <span key={s} className="pg-cluster" style={{ gap: '0.35rem' }}>
+                <StatusChip tone={configStateTone(s)} size="sm">{s}</StatusChip>
+                {i < LIFECYCLE.length - 1 ? <span className="pg-muted" aria-hidden="true">→</span> : null}
+              </span>
+            ))}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            {stateSegments.length ? (
+              <Donut
+                title="Versions by state"
+                segments={stateSegments}
+                centerLabel="Versions"
+                labels={{ part: 'State', value: 'Versions', share: 'Share' }}
+              />
+            ) : <EmptyState title="No versions yet" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Recent changes" subtitle="Latest version activity across all rule sets." icon="history" />
+          <CardBody>
+            {activity.recent.length
+              ? <ChangeFeed label="Recent rule set changes" rows={activity.recent.map((r) => ({ id: r.id, title: r.key, version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
+              : <EmptyState title="No changes yet" compact />}
+          </CardBody>
+        </Card>
+      </aside>
+      </div>
     </div>
   );
 }

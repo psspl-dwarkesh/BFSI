@@ -1,13 +1,13 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Alert, Button, Checkbox, Input, Select, Textarea } from '@/ui';
+import { Alert, Checkbox, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { logContactAction } from './actions';
 
 type CustomerOption = { claimNo: string; customer: string };
 
 export function ContactLogForm({ customers }: { customers: CustomerOption[] }) {
-  const [error, submit, pending] = useActionState(logContactAction, null);
+  const [error, submit] = useActionState(logContactAction, null);
   return (
     <form action={submit} className="pg-stack">
       {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
@@ -25,7 +25,7 @@ export function ContactLogForm({ customers }: { customers: CustomerOption[] }) {
       <Input name="topic" label="Topic" required minLength={3} maxLength={160} placeholder="e.g. Claim status query" />
       <Textarea name="note" label="Note" optional maxLength={2000} rows={2} placeholder="What was discussed, and any follow-up." />
       <Checkbox name="resolved" value="true" label="Resolved on this contact" />
-      <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? 'Logging…' : 'Log contact'}</Button></div>
+      <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Logging…">Log contact</SubmitButton></div>
     </form>
   );
 }

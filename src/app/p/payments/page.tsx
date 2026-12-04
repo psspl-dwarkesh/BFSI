@@ -5,10 +5,13 @@ import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { partnerPayments, type CommissionEntry, type PartnerPayment } from '@/server/read/partner';
+import { partnerOverview } from '@/server/read/partner-overview';
 import {
   Amount, Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatTile, StatusChip,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
+import { HelpCard, PaidTrendCard, guideRole } from '../_components/blocks';
+import { copyFor } from '../_components/copy';
 
 export const metadata: Metadata = { title: 'Payments' };
 export const dynamic = 'force-dynamic';
@@ -25,7 +28,11 @@ const PURPOSE: Record<string, string> = {
 
 export default async function PaymentsPage() {
   const [actor, locale] = await Promise.all([requirePortal('partner'), getLocale()]);
-  const { payments, commissions, isAgent } = await read((db) => partnerPayments(db, actor));
+  const { payments, commissions, isAgent, overview } = await read(async (db, at) => {
+    const [pay, overview] = await Promise.all([partnerPayments(db, actor), partnerOverview(db, actor, at)]);
+    return { ...pay, overview };
+  });
+  const t = copyFor(locale);
   const confirmed = payments.filter((p) => p.status === 'confirmed');
   const confirmedTotal = confirmed.reduce((s, p) => s + Number(p.amountPaise), 0);
   const commissionPaid = commissions.filter((c) => c.status === 'paid').reduce((s, c) => s + Number(c.amountPaise), 0);
@@ -52,12 +59,16 @@ export default async function PaymentsPage() {
     <div className="pg">
       <PageHeader title="Payment advice" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-kpis">
         <StatTile label="Payments" value={String(payments.length)} icon="bank" />
         <StatTile label="Confirmed received" value={<Amount paise={confirmedTotal} locale={locale} />} icon="check-circle" tone="good" />
         {isAgent ? <StatTile label="Commission paid" value={<Amount paise={commissionPaid} locale={locale} />} icon="percent" tone="info" /> : null}
+        <StatTile label={t.paidThisMonth} value={<Amount paise={overview.paidThisMonthPaise} locale={locale} />} icon="calendar" tone="good" />
+        <StatTile label={t.pendingPayout} value={<Amount paise={overview.pendingPaise} locale={locale} />} icon="clock" tone={overview.pendingPaise ? 'info' : 'neutral'} />
       </div>
 
+      <div className="pp-layout pg-flow">
+        <div className="pp-main">
       <Card>
         <CardHeader title="Settlements to your account" icon="bank" />
         <CardBody>
@@ -75,6 +86,12 @@ export default async function PaymentsPage() {
           </CardBody>
         </Card>
       ) : null}
+        </div>
+        <aside className="pp-side">
+          <PaidTrendCard overview={overview} locale={locale} />
+          <HelpCard role={guideRole(actor.roles)} locale={locale} />
+        </aside>
+      </div>
     </div>
   );
 }

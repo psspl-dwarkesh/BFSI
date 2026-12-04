@@ -25,8 +25,10 @@ export interface PortalShellProps {
   sections: ShellNavSection[];
   /** Search box, notifications bell, live indicator… (keep it compact: it stays in the top bar on phones). */
   topbarSlot?: ReactNode;
-  /** Sign-out form, language switch, theme toggle: shown in the top bar on desktop and in the drawer on mobile. */
+  /** Role switcher and language switch: shown in the top bar on desktop and in the drawer on mobile. */
   userSlot?: ReactNode;
+  /** Profile button with its popup (details, theme, sign out). Replaces the plain name block in the top bar. */
+  profileMenu?: ReactNode;
   /** Thin strip above the top bar, e.g. <DemoBar/>. */
   banner?: ReactNode;
   /** Page footer, e.g. <ComplianceFooter/> on customer pages. */
@@ -68,6 +70,7 @@ export function PortalShell({
   sections,
   topbarSlot,
   userSlot,
+  profileMenu,
   banner,
   footer,
   tabBar,
@@ -121,7 +124,7 @@ export function PortalShell({
         <div className="ui-shell__topbar-slot">{topbarSlot}</div>
         <div className="ui-shell__topbar-user">
           {userSlot ? <div className="ui-shell__user-actions ui-shell__user-actions--top">{userSlot}</div> : null}
-          {userBlock}
+          {profileMenu ?? userBlock}
         </div>
       </header>
       {banner ? <div className="ui-shell__banner">{banner}</div> : null}

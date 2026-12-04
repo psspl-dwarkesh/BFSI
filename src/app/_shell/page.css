@@ -54,3 +54,30 @@ ul.pg-grid { list-style: none; margin: 0; padding: 0; }
   .pg { gap: var(--space-4); }
   .pg-actions, .pg-noprint { display: none !important; }
 }
+
+/* Stat rows in every portal (cp-, pp-, ops- and pg-grid--tiles): two across on phones, three on tablets and one
+   full row on desktop, so a sixth tile never sits alone on a second line. Rows of seven or more keep wrapping. */
+.ui-shell__main :is(.cp-kpis, .pp-kpis, .ops-kpis, .pg-grid--tiles):not(:has(> :nth-child(7))) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container portal-content (min-width: 46rem) {
+  .ui-shell__main :is(.cp-kpis, .pp-kpis, .ops-kpis, .pg-grid--tiles):not(:has(> :nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ui-shell__main :is(.cp-kpis, .pp-kpis, .ops-kpis, .pg-grid--tiles):not(:has(> :nth-child(5))) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container portal-content (min-width: 64rem) {
+  .ui-shell__main :is(.cp-kpis, .pp-kpis, .ops-kpis, .pg-grid--tiles):not(:has(> :nth-child(7))) {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+/* Flow split, shared by every portal: a main + side split whose side cards outrun the main column. The split
+   becomes one column and the side cards flow under the main content in balanced columns. */
+.ui-shell__main .pg-flow.pg-flow { grid-template-columns: minmax(0, 1fr); }
+@container portal-content (min-width: 48rem) {
+  .ui-shell__main .pg-flow.pg-flow > :last-child { display: block; columns: 2; column-gap: var(--space-4); }
+  .ui-shell__main .pg-flow.pg-flow > :last-child > * { break-inside: avoid; margin-bottom: var(--space-4); width: 100%; }
+}
+@container portal-content (min-width: 62rem) { .ui-shell__main .pg-flow.pg-flow > :last-child { columns: 3; } }
+@container portal-content (min-width: 104rem) { .ui-shell__main .pg-flow.pg-flow > :last-child { columns: 4; } }

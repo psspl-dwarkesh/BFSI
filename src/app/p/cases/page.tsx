@@ -6,7 +6,10 @@ import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { investigatorCases, type InvestigationCase } from '@/server/read/partner';
+import { investigatorStats } from '@/server/read/partner-overview';
 import { Alert, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
+import { HelpCard, InvestigatorInsights } from '../_components/blocks';
+import { copyFor } from '../_components/copy';
 import { CaseActions } from './CaseActions';
 
 export const metadata: Metadata = { title: 'Investigation casefiles' };
@@ -17,19 +20,27 @@ const OUTCOME_LABEL: Record<string, string> = { genuine: 'Genuine', suspected: '
 
 export default async function CasesPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'investigator'), getLocale()]);
-  const cases = await read((db) => investigatorCases(db, actor));
+  const { cases, stats } = await read(async (db, at) => {
+    const [cases, stats] = await Promise.all([investigatorCases(db, actor), investigatorStats(db, actor, at)]);
+    return { cases, stats };
+  });
   const now = (await clockNow()).getTime();
+  const t = copyFor(locale);
   const open = cases.filter((c) => !c.closedAt).length;
 
   return (
     <div className="pg">
       <PageHeader title="Investigation casefiles" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-kpis">
         <StatTile label="Open cases" value={String(open)} icon="search" tone={open ? 'warning' : 'neutral'} />
         <StatTile label="Total casefiles" value={String(cases.length)} icon="clipboard" />
+        <StatTile label={t.iOverdue} value={String(stats.overdue)} icon="alert-circle" tone={stats.overdue ? 'critical' : 'neutral'} />
+        <StatTile label={t.iAvgClose} value={stats.avgCloseDays != null ? String(stats.avgCloseDays) : '-'} icon="clock" hint={`${t.iClosed}: ${stats.closed}`} />
       </div>
 
+      <div className="pp-layout pg-flow">
+        <div className="pp-main">
       {cases.length ? cases.map((c: InvestigationCase) => {
         const overdue = !c.closedAt && Date.parse(c.deadlineAt) < now;
         const doneTasks = c.tasks.filter((t) => t.done).length;
@@ -79,6 +90,12 @@ export default async function CasesPage() {
       }) : (
         <Card><CardBody><EmptyState title="No casefiles assigned" body="Field investigations allocated to you will appear here." icon="search" compact /></CardBody></Card>
       )}
+        </div>
+        <aside className="pp-side">
+          <InvestigatorInsights stats={stats} locale={locale} />
+          <HelpCard role="investigator" locale={locale} />
+        </aside>
+      </div>
     </div>
   );
 }

@@ -4,15 +4,25 @@ import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsDashboards } from '@/server/read/ops';
-import { BarChart, Card, CardBody, CardHeader, DataTable, EmptyState, HeatMap, PageHeader, StatTile, type DataTableColumn } from '@/ui';
+import { opsDashExtras } from '@/server/read/ops-overview';
+import { Amount, BarChart, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, Donut, EmptyState, HeatMap, PageHeader, Sparkline, StatTile, type DataTableColumn } from '@/ui';
+import Link from 'next/link';
+import { formatRelative } from '@/i18n';
 import { LANE_LABELS, titleCase } from '../labels';
+import { LINE_LABELS, MixRows } from '../parts';
 
 export const metadata: Metadata = { title: 'Manager dashboards' };
 export const dynamic = 'force-dynamic';
 
 export default async function OpsDashboardsPage() {
   const actor = await requirePageRole('ops', 'claims_manager');
-  const d = await read((db, at) => opsDashboards(db, at));
+  const { d, x, nowMs } = await read(async (db, at) => {
+    const [d, x] = await Promise.all([opsDashboards(db, at), opsDashExtras(db, at)]);
+    return { d, x, nowMs: at.getTime() };
+  });
+  const lineSegments = x.byLine.map((l) => ({ label: LINE_LABELS[l.line] ?? l.line, value: l.count }));
+  const registered = x.intakeWeekly.reduce((n, v) => n + v, 0);
+  const closed = x.closedWeekly.reduce((n, v) => n + v, 0);
 
   const statusData = d.byStatus.map((s) => ({ label: CLAIM_STATUS_LABELS[s.status] ?? titleCase(s.status), value: s.count }));
   const laneData = d.byLane.map((l) => ({ label: LANE_LABELS[l.lane] ?? titleCase(l.lane), value: l.count }));
@@ -29,49 +39,89 @@ export default async function OpsDashboardsPage() {
   return (
     <div className="pg">
       <PageHeader title="Manager dashboards" subtitle="Where claims pile up, what is about to breach, and how the work is spread." />
-      <div className="pg-grid">
-        <StatTile label="Open claims" value={d.openClaims} href="/ops/claims" icon="file-text" />
+      <div className="ops-kpis">
+        <StatTile label="Open claims" value={d.openClaims} href="/ops/claims" icon="file-text" trend={x.intakeWeekly} trendLabel="Claims registered per week, last 8 weeks" />
         <StatTile label="Breaching now" value={d.breaching} tone={d.breaching ? 'critical' : 'good'} icon="alert" />
         <StatTile label="Open grievances" value={d.openGrievances} tone={d.openGrievances ? 'warning' : 'neutral'} href="/ops/grievances" icon="gavel" />
         <StatTile label="Payments pending" value={d.pendingPayments} tone={d.pendingPayments ? 'info' : 'neutral'} href="/ops/payments" icon="bank" />
         <StatTile label="Open fraud alerts" value={d.openFraud} tone={d.openFraud ? 'warning' : 'neutral'} href="/ops/fraud" icon="shield-check" />
+        <StatTile label="Claimed, open claims" value={<Amount paise={x.openClaimedPaise} />} icon="rupee" />
       </div>
 
-      <div className="pg-grid pg-grid--wide">
-        <Card><CardBody>
-          {statusData.length ? (
-            <BarChart title="Where claims sit" description="Open and recent claims by status" data={statusData} categoryLabel="Status" valueLabel="Claims" />
-          ) : <EmptyState title="No claims" compact icon="file-text" />}
-        </CardBody></Card>
-        <Card><CardBody>
-          {laneData.length ? (
-            <BarChart title="Lanes in play" description="Active claims by processing lane" data={laneData} categoryLabel="Lane" valueLabel="Claims" />
-          ) : <EmptyState title="No active lanes" compact icon="chart" />}
-        </CardBody></Card>
+      <div className="ops-split ops-split--wide-side">
+        <div className="pg-stack pg-stack--loose">
+          <div className="ops-charts">
+            <Card><CardBody>
+              {statusData.length ? (
+                <BarChart title="Where claims sit" description="Claims by status" data={statusData} categoryLabel="Status" valueLabel="Claims" />
+              ) : <EmptyState title="No claims" compact icon="file-text" />}
+            </CardBody></Card>
+            <Card><CardBody>
+              {laneData.length ? (
+                <BarChart title="Lanes in play" description="Active claims by processing lane" data={laneData} categoryLabel="Lane" valueLabel="Claims" />
+              ) : <EmptyState title="No active lanes" compact icon="chart" />}
+            </CardBody></Card>
+          </div>
+
+          <Card><CardBody>
+            {slaRows.length ? (
+              <HeatMap
+                title="SLA pressure by stage"
+                description="Open claims against their promise clock"
+                rows={slaRows}
+                columns={['On track', 'At risk (<12h)', 'Breached']}
+                values={slaValues}
+                rowHeader="Stage"
+                unit="claims"
+                legendLabel="Claims"
+              />
+            ) : <EmptyState title="No open claims to track" compact icon="clock" />}
+          </CardBody></Card>
+
+          <Card>
+            <CardHeader title="Team workload" icon="users" subtitle="Open and in-progress tasks by queue and assignee" />
+            <CardBody>
+              <DataTable caption="Team workload" captionHidden rowKey={(w, i) => `${w.queueRole ?? 'none'}-${w.assignee ?? 'pool'}-${i}`} rows={d.workload}
+                empty={<EmptyState title="No open tasks" compact icon="check-circle" />} columns={workloadCols} />
+            </CardBody>
+          </Card>
+        </div>
+
+        <div className="ops-side">
+          <Card>
+            <CardHeader title="Throughput" icon="trend-up" subtitle="Last 8 weeks, oldest first" />
+            <CardBody>
+              <MixRows label="Weekly throughput" items={[
+                { label: <span><span className="pg-small pg-muted">Registered</span><br /><strong>{registered}</strong></span>, figure: <Sparkline data={x.intakeWeekly} label={`Claims registered per week, last 8 weeks, ${registered} in total`} width={160} height={36} /> },
+                { label: <span><span className="pg-small pg-muted">Closed</span><br /><strong>{closed}</strong></span>, figure: <Sparkline data={x.closedWeekly} label={`Claims closed per week, last 8 weeks, ${closed} in total`} width={160} height={36} /> },
+              ]} />
+            </CardBody>
+          </Card>
+          <Card><CardBody>
+            {lineSegments.length
+              ? <Donut title="Open claims by line" segments={lineSegments} centerLabel="Open claims" />
+              : <EmptyState title="No open claims" compact icon="chart" />}
+          </CardBody></Card>
+          <Card>
+            <CardHeader title="Most overdue claims" icon="alert" subtitle="Promise clock already past" />
+            <CardBody>
+              {x.mostOverdue.length ? (
+                <ul className="pg-list pg-list--divided" role="list">
+                  {x.mostOverdue.map((c) => (
+                    <li key={c.claimNo} className="pg-stack pg-stack--tight">
+                      <div className="pg-cluster pg-cluster--between">
+                        <Link href={`/ops/claims/${c.claimNo}`} className="pg-num">{c.claimNo}</Link>
+                        <ClaimStatusChip status={c.status} audience="staff" size="sm" />
+                      </div>
+                      <span className="pg-small pg-muted">{c.holder} · due {formatRelative(c.slaDueAt, 'en', nowMs)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <EmptyState title="Nothing overdue" body="Every running promise clock is still within its deadline." compact icon="check-circle" />}
+            </CardBody>
+          </Card>
+        </div>
       </div>
-
-      <Card><CardBody>
-        {slaRows.length ? (
-          <HeatMap
-            title="SLA pressure by stage"
-            description="Open claims against their promise clock"
-            rows={slaRows}
-            columns={['On track', 'At risk (<12h)', 'Breached']}
-            values={slaValues}
-            rowHeader="Stage"
-            unit="claims"
-            legendLabel="Claims"
-          />
-        ) : <EmptyState title="No open claims to track" compact icon="clock" />}
-      </CardBody></Card>
-
-      <Card>
-        <CardHeader title="Team workload" icon="users" subtitle="Open and in-progress tasks by queue and assignee" />
-        <CardBody>
-          <DataTable caption="Team workload" captionHidden rowKey={(w, i) => `${w.queueRole ?? 'none'}-${w.assignee ?? 'pool'}-${i}`} rows={d.workload}
-            empty={<EmptyState title="No open tasks" compact icon="check-circle" />} columns={workloadCols} />
-        </CardBody>
-      </Card>
     </div>
   );
 }

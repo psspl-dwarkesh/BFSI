@@ -4,9 +4,11 @@ import { formatDate, formatDateTime, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { garageRepairs, type RepairCase } from '@/server/read/partner';
+import { garageStats } from '@/server/read/partner-overview';
 import {
-  Amount, Button, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Input, PageHeader, ProgressSteps, StatTile, StatusChip,
+  Amount, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Input, PageHeader, ProgressSteps, StatTile, StatusChip, SubmitButton,
 } from '@/ui';
+import { GarageInsights, HelpCard } from '../_components/blocks';
 import { markReadyAction, startRepairAction } from './actions';
 import { InvoiceForm } from './InvoiceForm';
 
@@ -21,7 +23,10 @@ const STAGE_LABEL: Record<string, string> = {
 
 export default async function RepairsPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'garage'), getLocale()]);
-  const cases = await read((db, at) => garageRepairs(db, actor, at));
+  const { cases, stats } = await read(async (db, at) => {
+    const [cases, stats] = await Promise.all([garageRepairs(db, actor, at), garageStats(db, actor, at)]);
+    return { cases, stats };
+  });
   const inRepair = cases.filter((c) => c.repairStage && !['ready', 'delivered'].includes(c.repairStage)).length;
   const ready = cases.filter((c) => c.repairStage === 'ready').length;
   const delivered = cases.filter((c) => c.repairStage === 'delivered').length;
@@ -33,12 +38,15 @@ export default async function RepairsPage() {
     <div className="pg">
       <PageHeader title="Repairs & delivery" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-kpis">
         <StatTile label="In repair" value={String(inRepair)} icon="wrench" tone={inRepair ? 'info' : 'neutral'} />
         <StatTile label="Ready for delivery" value={String(ready)} icon="car" tone={ready ? 'warning' : 'neutral'} />
         <StatTile label="Delivered" value={String(delivered)} icon="check-circle" tone="good" />
+        <StatTile label="Average days to delivery" value={stats.avgRepairDays != null ? String(stats.avgRepairDays) : '-'} icon="clock" hint="From claim report to delivery" />
       </div>
 
+      <div className="pp-layout pg-flow">
+        <div className="pp-main">
       {cases.length ? cases.map((c: RepairCase, i) => {
         const idx = c.repairStage ? STAGES.indexOf(c.repairStage as (typeof STAGES)[number]) : 0;
         return (
@@ -62,14 +70,14 @@ export default async function RepairsPage() {
               {c.claimNo && c.repairStage === 'authorised' ? (
                 <form action={startRepairAction} className="pg-actions">
                   <input type="hidden" name="claimNo" value={c.claimNo} />
-                  <Button type="submit" variant="primary" icon="wrench">Start repair</Button>
+                  <SubmitButton icon="wrench" pendingLabel="Starting repair">Start repair</SubmitButton>
                 </form>
               ) : null}
               {c.claimNo && c.repairStage === 'in_repair' ? (
                 <form action={markReadyAction} className="pg-cluster" style={{ alignItems: 'flex-end' }}>
                   <input type="hidden" name="claimNo" value={c.claimNo} />
                   <Input name="readyDate" type="date" label="Ready date" optional />
-                  <Button type="submit" variant="primary" icon="check-circle">Mark ready for delivery</Button>
+                  <SubmitButton icon="check-circle" pendingLabel="Marking ready">Mark ready for delivery</SubmitButton>
                 </form>
               ) : null}
             </CardBody>
@@ -85,6 +93,12 @@ export default async function RepairsPage() {
           <CardBody><InvoiceForm claims={invoiceOptions} /></CardBody>
         </Card>
       ) : null}
+        </div>
+        <aside className="pp-side">
+          <GarageInsights stats={stats} locale={locale} />
+          <HelpCard role="garage" locale={locale} />
+        </aside>
+      </div>
     </div>
   );
 }

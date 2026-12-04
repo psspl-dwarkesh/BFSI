@@ -6,10 +6,12 @@ import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { hospitalPreauth, type PreauthRequest } from '@/server/read/partner';
+import { hospitalStats } from '@/server/read/partner-overview';
 import {
   Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, PromiseClock, StatTile, StatusChip, Tabs,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
+import { HelpCard, HospitalInsights, HospitalKpis } from '../_components/blocks';
 import { AnswerQueryForm, EnhancementForm } from './PreauthForms';
 
 export const metadata: Metadata = { title: 'Pre-authorisation' };
@@ -30,7 +32,10 @@ const TABS = [
 
 export default async function PreauthPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const [{ tab }, actor, locale] = await Promise.all([searchParams, requirePageRole('partner', 'hospital_desk', 'tpa'), getLocale()]);
-  const { data, offsetMs } = await read(async (db) => ({ data: await hospitalPreauth(db, actor), offsetMs: await clockOffsetMs() }));
+  const { data, offsetMs, stats } = await read(async (db) => {
+    const [data, offsetMs, stats] = await Promise.all([hospitalPreauth(db, actor), clockOffsetMs(), hospitalStats(db, actor)]);
+    return { data, offsetMs, stats };
+  });
   const current = TABS.some((t) => t.id === tab) ? (tab as 'initial' | 'enhancement' | 'discharge') : 'initial';
   const rows = data[current];
   const awaiting = data.initial.filter((r) => r.status === 'requested').length;
@@ -69,11 +74,15 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
     <div className="pg">
       <PageHeader title="Pre-authorisation desk" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-kpis">
         <StatTile label="Awaiting decision" value={String(awaiting)} tone={awaiting ? 'warning' : 'neutral'} icon="clock" hint="Initial requests inside the 1-hour promise" />
         <StatTile label="Approved today" value={String(approved)} tone="good" icon="check-circle" />
         <StatTile label="Total initial requests" value={String(data.initial.length)} icon="heart-pulse" />
+        <HospitalKpis stats={stats} locale={locale} />
       </div>
+
+      <div className="pp-layout">
+        <div className="pp-main">
 
       <Tabs label="Pre-authorisation sections" current={current}
         items={TABS.map((t) => ({ id: t.id, href: `/p/preauth?tab=${t.id}`, label: t.label, count: data[t.id].length }))} />
@@ -86,7 +95,7 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
             : <EmptyState title={`No ${current} requests`} body="Requests from your desk will appear here." icon="inbox" compact />} />
       </CardBody></Card>
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-insights">
         {openQueries.length ? (
           <Card>
             <CardHeader title="Answer a query" subtitle="A medical officer asked for more on these requests. Reply to restart the clock." icon="message" level={3} />
@@ -99,6 +108,12 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
             <CardBody><EnhancementForm admissions={approvedAdmissions} /></CardBody>
           </Card>
         ) : null}
+      </div>
+        </div>
+        <aside className="pp-side">
+          <HospitalInsights stats={stats} locale={locale} />
+          <HelpCard role="hospital" locale={locale} />
+        </aside>
       </div>
     </div>
   );

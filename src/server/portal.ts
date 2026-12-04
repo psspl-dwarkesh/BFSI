@@ -6,7 +6,7 @@ import { headers } from 'next/headers';
 import type { Portal, Role, UserActor } from './core/types.ts';
 import { getSessionState } from './session.ts';
 import { readDb } from './db.ts';
-import { clockOffsetMs } from './clock.ts';
+import { runtimeSettings } from './clock.ts';
 
 export const PORTAL_PATH: Record<Portal, string> = { customer: '/c', partner: '/p', ops: '/ops', admin: '/admin' };
 export const PORTAL_KEY: Record<Portal, 'c' | 'p' | 'ops' | 'admin'> = { customer: 'c', partner: 'p', ops: 'ops', admin: 'admin' };
@@ -23,6 +23,8 @@ async function currentPath(): Promise<string> {
 
 /** Signed-in user of this front door, or a redirect to sign in (or to their own front door). */
 export async function requirePortal(portal: Portal): Promise<UserActor> {
+  // Warm the clock and demo flag while the session is checked: every portal page needs them next.
+  runtimeSettings().catch(() => undefined);
   const state = await getSessionState();
   if (state.status === 'unavailable') redirect(`/sign-in?portal=${PORTAL_KEY[portal]}&error=unavailable`);
   if (state.status === 'signed-out') {
@@ -51,18 +53,14 @@ function loginIdOf(kind: UserActor['userKind'], email: string, mobile: string | 
 
 /** Demo strip data: whether demo controls are on, the time-travel offset and the persona list for the switcher. */
 export async function demoState(): Promise<DemoState> {
-  const db = readDb();
-  const flag = await db.maybe<{ value: unknown }>("select value from insure.settings where key = 'demo_mode'");
-  const enabled = flag?.value === true && process.env.DEMO_MODE !== 'false';
+  const settings = await runtimeSettings();
+  const enabled = settings.demoMode && process.env.DEMO_MODE !== 'false';
   if (!enabled) return { enabled: false, clockOffsetMs: 0, personas: [] };
-  const [offset, rows] = await Promise.all([
-    clockOffsetMs(),
-    db.query<{ id: string; name: string; persona: string; kind: UserActor['userKind']; title: string | null; email: string; mobile: string | null }>(
-      "select id, display_name as name, persona, kind, title, email, mobile from insure.users where persona is not null and active order by array_position(array['customer','partner','staff','admin'], kind), display_name"),
-  ]);
+  const rows = await readDb().query<{ id: string; name: string; persona: string; kind: UserActor['userKind']; title: string | null; email: string; mobile: string | null }>(
+    "select id, display_name as name, persona, kind, title, email, mobile from insure.users where persona is not null and active order by array_position(array['customer','partner','staff','admin'], kind), display_name");
   return {
     enabled,
-    clockOffsetMs: offset,
+    clockOffsetMs: settings.clockOffsetMs,
     personas: rows.map((r) => ({ id: r.id, name: r.name, persona: r.persona, portal: PORTAL_OF_KIND[r.kind], roleLabel: r.title ?? r.kind, loginId: loginIdOf(r.kind, r.email, r.mobile) })),
   };
 }

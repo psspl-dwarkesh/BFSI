@@ -11,10 +11,10 @@ export const hi: SharedDictionary = {
     demo: '',
   },
   portal: {
-    customer: 'ग्राहक',
+    customer: 'ग्राहक पोर्टल',
     partner: 'पार्टनर पोर्टल',
-    ops: 'ऑपरेशंस वर्कबेंच',
-    admin: 'कंट्रोल कंसोल',
+    ops: 'ऑपरेशंस पोर्टल',
+    admin: 'एडमिन पोर्टल',
   },
   shell: {
     skipToContent: 'मुख्य सामग्री पर जाएँ',

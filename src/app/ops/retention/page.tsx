@@ -6,7 +6,8 @@ import { formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsRetention } from '@/server/read/ops';
-import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { opsRetentionMix } from '@/server/read/ops-overview';
+import { BarChart, Badge, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, Meter, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import { RETENTION_PLAYBOOK_LABELS, titleCase } from '../labels';
 import { RetentionActions } from './RetentionActions';
 
@@ -20,7 +21,16 @@ const EFFECT_TONE: Record<string, 'critical' | 'warning' | 'neutral' | 'good'> =
 
 export default async function OpsRetentionPage() {
   const actor = await requirePageRole('ops', 'retention_specialist', 'claims_manager', 'renewal_ops');
-  const { cases, signals } = await read((db) => opsRetention(db));
+  const { cases, signals, mix } = await read(async (db, at) => {
+    const [r, mix] = await Promise.all([opsRetention(db), opsRetentionMix(db, at)]);
+    return { ...r, mix };
+  });
+  const CLASS_ORDER = ['red', 'amber', 'green'];
+  const classSegments = [...mix.byClass].sort((a, b) => CLASS_ORDER.indexOf(a.class) - CLASS_ORDER.indexOf(b.class)).map((c) => ({ label: titleCase(c.class), value: c.count }));
+  const playbookData = mix.byPlaybook.map((p) => ({ label: RETENTION_PLAYBOOK_LABELS[p.playbook] ?? titleCase(p.playbook), value: p.count }));
+  const outcomeData = mix.outcomes.map((o) => ({ label: titleCase(o.outcome), value: o.count }));
+  const contactPct = cases.length ? Math.round((mix.contacted / cases.length) * 100) : null;
+  const effectCount = (e: string) => signals.filter((s) => s.effect === e || (e === 'increase' && s.effect === 'strong_increase')).length;
   const canLog = actor.roles.includes('retention_specialist') || actor.roles.includes('grievance_officer');
   const now = (await clockNow()).getTime();
   const red = cases.filter((c) => c.class === 'red').length;
@@ -44,12 +54,16 @@ export default async function OpsRetentionPage() {
   return (
     <div className="pg">
       <PageHeader title="Retention" subtitle="Save cases for at-risk customers, highest risk first, with the signals behind the score." />
-      <div className="pg-grid">
+      <div className="ops-kpis">
         <StatTile label="Open cases" value={cases.length} icon="activity" />
         <StatTile label="Red" value={red} tone={red ? 'critical' : 'neutral'} icon="alert" />
-        <StatTile label="Active signals" value={signals.length} icon="trend-up" />
+        <StatTile label="First contact overdue" value={mix.firstContactOverdue} tone={mix.firstContactOverdue ? 'critical' : 'good'} icon="clock" />
+        <StatTile label="Contacted" value={mix.contacted} tone="good" icon="phone" />
+        <StatTile label="Active signals" value={signals.length} icon="trend-up" hint={`${effectCount('increase')} raising risk`} />
       </div>
 
+      <div className="ops-split">
+      <div className="pg-stack pg-stack--loose">
       <Card>
         <CardHeader title="Retention cases" icon="activity" />
         <CardBody>
@@ -76,6 +90,34 @@ export default async function OpsRetentionPage() {
           ) : <EmptyState title="No active signals" compact icon="trend-up" />}
         </CardBody>
       </Card>
+      </div>
+        <div className="ops-side">
+          <Card><CardBody>
+            {classSegments.length
+              ? <Donut title="Open cases by risk" segments={classSegments} centerLabel="Cases" />
+              : <EmptyState title="No open cases" compact icon="activity" />}
+          </CardBody></Card>
+          <Card>
+            <CardHeader title="Outreach" icon="phone" />
+            <CardBody>
+              {contactPct != null
+                ? <Meter label="Cases with first contact made" value={contactPct} tone={contactPct >= 80 ? 'good' : contactPct >= 50 ? 'warning' : 'critical'}
+                    hint={`${mix.contacted} of ${cases.length} open cases`} bands={[{ upTo: 49, label: 'Low' }, { upTo: 79, label: 'Fair' }, { upTo: 100, label: 'Good' }]} />
+                : <EmptyState title="No open cases" compact icon="phone" />}
+            </CardBody>
+          </Card>
+          <Card><CardBody>
+            {playbookData.length
+              ? <BarChart title="Open cases by playbook" data={playbookData} categoryLabel="Playbook" valueLabel="Cases" />
+              : <EmptyState title="No open cases" compact icon="list" />}
+          </CardBody></Card>
+          <Card><CardBody>
+            {outcomeData.length
+              ? <BarChart title="Closed cases by outcome" data={outcomeData} categoryLabel="Outcome" valueLabel="Cases" />
+              : <EmptyState title="No closed cases yet" body="Outcomes appear once a save case is closed." compact icon="check-circle" />}
+          </CardBody></Card>
+        </div>
+      </div>
     </div>
   );
 }

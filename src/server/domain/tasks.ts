@@ -5,15 +5,18 @@ export async function createTask(ctx: Ctx, t: {
   type: string; title: string; recordType: string; recordId?: string | null; recordRef?: string | null;
   assigneeId?: string | null; queueRole?: string | null; dueAt?: Date | null; priority?: number; payload?: unknown;
 }): Promise<string> {
-  const existing = await ctx.db.maybe<{ id: string }>(
-    `select id from insure.tasks where type = $1 and record_id is not distinct from $2 and status in ('open','in_progress')
-       and assignee_id is not distinct from $3 and queue_role is not distinct from $4`,
-    [t.type, t.recordId ?? null, t.assigneeId ?? null, t.queueRole ?? null],
-  );
-  if (existing) return existing.id;
+  // One round trip: reuse an open task of the same kind for the same record and owner, else insert it.
   const row = await ctx.db.one<{ id: string }>(
-    `insert into insure.tasks(type, title, record_type, record_id, record_ref, assignee_id, queue_role, due_at, priority, created_by, created_at, payload)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
+    `with existing as (
+       select id from insure.tasks where type = $1 and record_id is not distinct from $4::uuid and status in ('open','in_progress')
+          and assignee_id is not distinct from $6::uuid and queue_role is not distinct from $7::text
+        limit 1
+     ), inserted as (
+       insert into insure.tasks(type, title, record_type, record_id, record_ref, assignee_id, queue_role, due_at, priority, created_by, created_at, payload)
+       select $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12 where not exists (select 1 from existing)
+       returning id
+     )
+     select id from existing union all select id from inserted`,
     [t.type, t.title, t.recordType, t.recordId ?? null, t.recordRef ?? null, t.assigneeId ?? null, t.queueRole ?? null,
       t.dueAt?.toISOString() ?? null, t.priority ?? 3, ctx.actor.id, ctx.now.toISOString(), JSON.stringify(t.payload ?? {})],
   );

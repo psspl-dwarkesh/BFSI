@@ -4,7 +4,9 @@ import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminTemplates, configStateTone } from '@/server/read/admin';
-import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { Badge, BarChart, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { adminConfigActivity } from '@/server/read/admin-overview';
+import { ChangeFeed } from '../AdminWidgets';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
 export const metadata: Metadata = { title: 'Message templates' };
@@ -18,27 +20,38 @@ const CATEGORY_TONE: Record<string, 'accent' | 'brand' | 'outline' | 'neutral'> 
 
 export default async function AdminTemplatesPage() {
   await requirePageRole('admin', 'template_admin');
-  const [rows, drafts] = await Promise.all([
+  const [rows, drafts, activity] = await Promise.all([
     read((db) => adminTemplates(db)),
     read((db) => db.query<TemplateDraft>(
       `select id, key, version, state, reason from insure.config_items
         where kind = 'template' and state in ('draft', 'tested', 'approved')
         order by key, version desc`)),
+    read((db) => adminConfigActivity(db, 'template')),
   ]);
 
   const approved = rows.filter((r) => r.compliance === 'approved').length;
   const pending = rows.filter((r) => r.compliance === 'pending').length;
+  const tally = (items: string[]) => {
+    const m = new Map<string, number>();
+    for (const i of items) m.set(i, (m.get(i) ?? 0) + 1);
+    return [...m.entries()].map(([label, value]) => ({ label: label.charAt(0).toUpperCase() + label.slice(1), value })).sort((a, b) => b.value - a.value);
+  };
+  const categories = tally(rows.map((r) => r.category ?? 'uncategorised'));
+  const channels = tally(rows.flatMap((r) => r.channels));
 
   return (
     <div className="pg">
       <PageHeader title="Message templates" subtitle="The approved templates for every channel. Marketing and statutory messages carry a compliance state." />
 
-      <section aria-label="Template summary" className="pg-grid pg-grid--wide">
+      <section aria-label="Template summary" className="pg-grid pg-grid--tiles">
         <StatTile label="Live templates" value={rows.length} icon="message" />
         <StatTile label="Compliance approved" value={approved} tone="good" icon="check-circle" />
         <StatTile label="Pending compliance" value={pending} tone={pending ? 'warning' : 'neutral'} icon="clock" />
+        <StatTile label="Changes in flight" value={drafts.length} tone={drafts.length ? 'info' : 'neutral'} icon="edit" hint="Draft, tested or approved" />
       </section>
 
+      <div className="pg-split ad-split">
+      <div className="pg-stack">
       <Card>
         <CardHeader title="Templates" icon="message" />
         <CardBody>
@@ -94,6 +107,38 @@ export default async function AdminTemplatesPage() {
           )}
         </CardBody>
       </Card>
+      </div>
+
+      <aside className="ad-side" aria-label="Template summaries">
+        <Card>
+          <CardBody>
+            {categories.length ? (
+              <Donut
+                title="Templates by category"
+                segments={categories}
+                centerLabel="Templates"
+                labels={{ part: 'Category', value: 'Templates', share: 'Share' }}
+              />
+            ) : <EmptyState title="No templates" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardBody>
+            {channels.length ? (
+              <BarChart title="Templates by channel" description="A template can serve more than one channel." data={channels} categoryLabel="Channel" valueLabel="Templates" />
+            ) : <EmptyState title="No channels" compact />}
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Recent changes" subtitle="Latest template version activity." icon="history" />
+          <CardBody>
+            {activity.recent.length
+              ? <ChangeFeed label="Recent template changes" rows={activity.recent.map((r) => ({ id: r.id, title: r.key, version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
+              : <EmptyState title="No changes yet" compact />}
+          </CardBody>
+        </Card>
+      </aside>
+      </div>
     </div>
   );
 }

@@ -5,8 +5,10 @@ import { formatDate, formatDateTime } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsPayments } from '@/server/read/ops';
-import { Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { opsPaymentMix } from '@/server/read/ops-overview';
+import { Amount, BarChart, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import { PAYMENT_STATUS_LABELS, titleCase } from '../labels';
+import { MixRows } from '../parts';
 import { PaymentRowActions, ResolveBreakForm } from './PaymentActions';
 
 export const metadata: Metadata = { title: 'Payment operations' };
@@ -18,7 +20,13 @@ const STATUS_TONE: Record<string, 'good' | 'warning' | 'critical' | 'info' | 'ne
 
 export default async function OpsPaymentsPage() {
   const actor = await requirePageRole('ops', 'finance_officer', 'claims_manager');
-  const { batches, payments, reconBreaks } = await read((db) => opsPayments(db));
+  const { batches, payments, reconBreaks, mix } = await read(async (db) => {
+    const [pay, mix] = await Promise.all([opsPayments(db), opsPaymentMix(db)]);
+    return { ...pay, mix };
+  });
+  const statusSegments = mix.byStatus.map((s) => ({ label: PAYMENT_STATUS_LABELS[s.status] ?? titleCase(s.status), value: s.count }));
+  const railData = mix.byRail.map((r) => ({ label: r.rail.toUpperCase(), value: r.count }));
+  const inflightPaise = mix.byStatus.filter((s) => ['awaiting_release', 'instructed'].includes(s.status)).reduce((n, s) => n + s.paise, 0);
   const inflight = payments.filter((p) => ['awaiting_release', 'instructed'].includes(p.status));
   const failed = payments.filter((p) => ['failed', 'returned'].includes(p.status));
 
@@ -37,12 +45,15 @@ export default async function OpsPaymentsPage() {
   return (
     <div className="pg">
       <PageHeader title="Payment operations" subtitle="Settlement payouts, their batches and any reconciliation breaks." />
-      <div className="pg-grid">
-        <StatTile label="In flight" value={inflight.length} tone={inflight.length ? 'info' : 'neutral'} icon="bank" />
-        <StatTile label="Failed / returned" value={failed.length} tone={failed.length ? 'critical' : 'neutral'} icon="alert" />
-        <StatTile label="Open recon breaks" value={reconBreaks.length} tone={reconBreaks.length ? 'warning' : 'neutral'} icon="scale" />
+      <div className="ops-kpis">
+        <StatTile label="In flight" value={inflight.length} tone={inflight.length ? 'info' : 'neutral'} icon="bank" hint={<Amount paise={inflightPaise} />} />
+        <StatTile label="Failed or returned" value={failed.length} tone={failed.length ? 'critical' : 'neutral'} icon="alert" />
+        <StatTile label="Open recon breaks" value={reconBreaks.length} tone={reconBreaks.length ? 'warning' : 'neutral'} icon="scale" hint={<Amount paise={mix.breakPaise} />} />
+        <StatTile label="Confirmed payouts" value={<Amount paise={mix.settledPaise} />} tone="good" icon="check-circle" />
+        <StatTile label="Interest paid or due" value={<Amount paise={mix.interestPaise} />} icon="percent" />
       </div>
 
+      <div className="ops-split">
       <Card>
         <CardHeader title="Payments" icon="bank" />
         <CardBody>
@@ -51,7 +62,25 @@ export default async function OpsPaymentsPage() {
         </CardBody>
       </Card>
 
-      <div className="pg-grid pg-grid--wide">
+        <div className="ops-side">
+          <Card><CardBody>
+            {statusSegments.length
+              ? <Donut title="Payments by status" segments={statusSegments} centerLabel="Payments" />
+              : <EmptyState title="No payments yet" compact icon="bank" />}
+          </CardBody></Card>
+          <Card>
+            <CardHeader title="Value by status" icon="rupee" />
+            <CardBody>
+              {mix.byStatus.length
+                ? <MixRows label="Value by status" items={mix.byStatus.map((st) => ({ label: PAYMENT_STATUS_LABELS[st.status] ?? titleCase(st.status), figure: <Amount paise={st.paise} /> }))} />
+                : <EmptyState title="No payments yet" compact icon="rupee" />}
+            </CardBody>
+          </Card>
+          <Card><CardBody>
+            {railData.length
+              ? <BarChart title="Payments by rail" data={railData} categoryLabel="Rail" valueLabel="Payments" />
+              : <EmptyState title="No payments yet" compact icon="bank" />}
+          </CardBody></Card>
         <Card>
           <CardHeader title="Batches" icon="layers" />
           <CardBody>
@@ -90,6 +119,7 @@ export default async function OpsPaymentsPage() {
             ) : <EmptyState title="No open breaks" body="Every instruction matched the bank file." compact icon="check-circle" />}
           </CardBody>
         </Card>
+        </div>
       </div>
     </div>
   );

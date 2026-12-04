@@ -33,14 +33,15 @@ export async function notifyParty(ctx: Ctx, input: {
 }): Promise<{ status: string; channel: string }> {
   const tpl = await maybeLiveConfig<MessageTemplate>('template', input.template, ctx.db);
   if (!tpl) return { status: 'skipped', channel: 'none' };
-  const party = await ctx.db.one<{ language: 'en' | 'hi'; preferred_channel: string; marketing_opt_out: boolean; quiet_hours: { from: string; to: string } }>(
-    'select language, preferred_channel, marketing_opt_out, quiet_hours from insure.parties where id = $1',
+  // The party's preferences and its latest consent per purpose, in one round trip.
+  const party = await ctx.db.one<{ language: 'en' | 'hi'; preferred_channel: string; marketing_opt_out: boolean; quiet_hours: { from: string; to: string }; consents: Array<{ purpose: string; action: string }> }>(
+    `select p.language, p.preferred_channel, p.marketing_opt_out, p.quiet_hours,
+            coalesce((select json_agg(json_build_object('purpose', c.purpose, 'action', c.action))
+                        from (select distinct on (purpose) purpose, action from insure.consents where party_id = p.id order by purpose, id desc) c), '[]'::json) as consents
+       from insure.parties p where p.id = $1`,
     [input.partyId],
   );
-  const consents = await ctx.db.query<{ purpose: string; action: string }>(
-    `select distinct on (purpose) purpose, action from insure.consents where party_id = $1 order by purpose, id desc`,
-    [input.partyId],
-  );
+  const consents = party.consents;
   const granted = (purpose: string) => consents.find((c) => c.purpose === purpose)?.action === 'grant';
   const category = tpl.body.category;
   let status: 'sent' | 'suppressed' = 'sent';
@@ -71,21 +72,16 @@ export async function notifyParty(ctx: Ctx, input: {
   const lang = party.language === 'hi' ? 'hi' : 'en';
   const text = tpl.body[lang];
 
+  // The send, plus (when it went to an external channel) its mirror in the in-app notification centre: one
+  // statement, rows inserted in that order.
+  const mirror = status === 'sent' && channel !== 'app';
   await ctx.db.query(
     `insert into insure.communications(party_id, template_key, template_version, channel, language, subject, body, record_ref, claim_id, renewal_id, category, status, suppressed_reason, sent_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)${mirror ? `,
+            ($1,$2,$3,'app',$5,$6,$7,$8,$9,$10,$11,'delivered',null,$14)` : ''}`,
     [input.partyId, input.template, tpl.version, channel, lang, render(text.subject, input.vars ?? {}), render(text.body, input.vars ?? {}),
       input.recordRef ?? null, input.claimId ?? null, input.renewalId ?? null, category, status, suppressedReason, ctx.now.toISOString()],
   );
-  // Mirror into the in-app notification centre when the main send went to an external channel.
-  if (status === 'sent' && channel !== 'app') {
-    await ctx.db.query(
-      `insert into insure.communications(party_id, template_key, template_version, channel, language, subject, body, record_ref, claim_id, renewal_id, category, status, sent_at)
-       values ($1,$2,$3,'app',$4,$5,$6,$7,$8,$9,$10,'delivered',$11)`,
-      [input.partyId, input.template, tpl.version, lang, render(text.subject, input.vars ?? {}), render(text.body, input.vars ?? {}),
-        input.recordRef ?? null, input.claimId ?? null, input.renewalId ?? null, category, ctx.now.toISOString()],
-    );
-  }
   emit(ctx, status === 'sent' ? 'communication.sent' : 'communication.suppressed', { partyId: input.partyId, claimId: input.claimId, renewalId: input.renewalId, recordRef: input.recordRef }, { template: input.template, channel, reason: suppressedReason });
   return { status, channel };
 }

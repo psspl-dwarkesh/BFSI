@@ -2,7 +2,7 @@
 // the actor (roles, attributes, conflicts, break-glass) is loaded from insure.users on each request.
 import 'server-only';
 import { cache } from 'react';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createHash } from 'node:crypto';
 import { createSessionClient } from '@/lib/supabase/server';
 import { loadActor } from './actors.ts';
@@ -12,19 +12,63 @@ import type { UserActor } from './core/types.ts';
 
 export type SessionState = { status: 'ready'; actor: UserActor } | { status: 'signed-out' } | { status: 'unavailable' };
 
+// React's cache() only memoises inside a render. A server action runs outside one, so an action that checks the
+// page role and then runs a command would resolve the session twice. Actions therefore share one resolution
+// per request (keyed on the request's headers object, then on its cookies so a sign-in or sign-out
+// mid-action is seen). The render that follows an action still resolves afresh, as before.
+const actionMemo = new WeakMap<object, Map<string, Promise<SessionState>>>();
+const renderProbe = cache(() => ({}));
+
 export const getSessionState = cache(async (): Promise<SessionState> => {
+  const jar = await cookies();
+  const all = jar.getAll();
+  if (renderProbe() === renderProbe()) return resolveSession(all); // inside a render: cache() above dedupes
+  const h = await headers();
+  const key = all.map((c) => `${c.name}=${c.value}`).join(';');
+  let memo = actionMemo.get(h);
+  if (!memo) { memo = new Map(); actionMemo.set(h, memo); }
+  let state = memo.get(key);
+  if (!state) { state = resolveSession(all); memo.set(key, state); }
+  return state;
+});
+
+async function resolveSession(all: Array<{ name: string; value: string }>): Promise<SessionState> {
   const client = await createSessionClient();
   if (!client) return { status: 'unavailable' };
   try {
+    // The auth server stays the authority on who is signed in. The user id in the session cookie is only a hint
+    // that lets the actor row load in parallel; it is used only when the auth server confirms the same id.
+    const hint = sessionUserHint(all);
+    const early = hint ? loadActor(hint) : null;
+    early?.catch(() => undefined);
     const { data, error } = await client.auth.getUser();
     if (error && error.name !== 'AuthSessionMissingError' && (!error.status || error.status >= 500 || error.status === 429)) return { status: 'unavailable' };
     if (error || !data.user) return { status: 'signed-out' };
-    const actor = await loadActor(data.user.id);
+    const actor = early && hint === data.user.id ? await early : await loadActor(data.user.id);
     return actor ? { status: 'ready', actor } : { status: 'signed-out' };
   } catch {
     return { status: 'unavailable' };
   }
-});
+}
+
+/** Unverified `sub` of the access token in the Supabase session cookie (possibly chunked, possibly base64-). */
+function sessionUserHint(all: Array<{ name: string; value: string }>): string | null {
+  try {
+    const parts = all
+      .map((c) => ({ c, m: /^sb-.+-auth-token(?:\.(\d+))?$/.exec(c.name) }))
+      .filter((x): x is { c: { name: string; value: string }; m: RegExpExecArray } => Boolean(x.m))
+      .sort((a, b) => Number(a.m[1] ?? -1) - Number(b.m[1] ?? -1));
+    if (!parts.length) return null;
+    let raw = parts.map((x) => x.c.value).join('');
+    if (raw.startsWith('base64-')) raw = Buffer.from(raw.slice(7), 'base64url').toString('utf8');
+    const token = (JSON.parse(raw) as { access_token?: unknown }).access_token;
+    if (typeof token !== 'string') return null;
+    const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as { sub?: unknown };
+    return typeof payload.sub === 'string' && /^[0-9a-f-]{36}$/i.test(payload.sub) ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function getActor(): Promise<UserActor | null> {
   const s = await getSessionState();

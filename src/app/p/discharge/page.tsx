@@ -7,9 +7,11 @@ import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { hospitalDischarge, type PreauthRequest } from '@/server/read/partner';
 import {
-  Amount, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, LineItemTable, PageHeader, PromiseClock,
-  StatTile, type DataTableColumn,
+  Amount, BarChart, Card, KeyValueList, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, LineItemTable, PageHeader, PromiseClock,
+  StatTile, formatChartValue, type DataTableColumn,
 } from '@/ui';
+import { HelpCard } from '../_components/blocks';
+import { copyFor } from '../_components/copy';
 import { DischargeForm } from './DischargeForm';
 
 export const metadata: Metadata = { title: 'Discharge & billing' };
@@ -20,6 +22,13 @@ export default async function DischargePage() {
   const { data, offsetMs } = await read(async (db, at) => ({ data: await hospitalDischarge(db, actor, at), offsetMs: await clockOffsetMs() }));
   const adjudicated = data.cases.filter((c) => c.lines.length);
   const totalDeducted = adjudicated.reduce((s, c) => s + c.lines.reduce((t, l) => t + Number(l.deductionPaise), 0), 0);
+  const c = copyFor(locale);
+  const allLines = adjudicated.flatMap((x) => x.lines);
+  const claimedTotal = allLines.reduce((s, l) => s + Number(l.claimedPaise), 0);
+  const payableTotal = allLines.reduce((s, l) => s + Number(l.payablePaise), 0);
+  const byCategory = new Map<string, number>();
+  for (const l of allLines) if (Number(l.deductionPaise) > 0) byCategory.set(l.category, (byCategory.get(l.category) ?? 0) + Number(l.deductionPaise));
+  const topCategories = [...byCategory.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([label, value]) => ({ label, value }));
   const dischargeOptions = data.cases.filter((c) => c.claimNo).map((c) => ({ claimNo: c.claimNo as string, patient: c.patient }));
 
   const reqColumns: DataTableColumn<PreauthRequest>[] = [
@@ -34,11 +43,15 @@ export default async function DischargePage() {
     <div className="pg">
       <PageHeader title="Discharge & billing" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-kpis">
         <StatTile label="Cashless claims" value={String(data.cases.length)} icon="hospital" />
         <StatTile label="Bills adjudicated" value={String(adjudicated.length)} icon="receipt" tone="info" />
         <StatTile label="Deducted (non-payable)" value={<Amount paise={totalDeducted} locale={locale} variant="deduction" />} icon="percent" tone={totalDeducted ? 'warning' : 'neutral'} />
+        <StatTile label={c.dShare} value={claimedTotal ? formatChartValue(Math.round((payableTotal / claimedTotal) * 100), 'percent', locale) : '-'} icon="check-circle" tone="good" />
       </div>
+
+      <div className="pp-layout">
+        <div className="pp-main">
 
       <Card>
         <CardHeader title="Discharge requests" subtitle="Final-bill pre-authorisation with the 3-hour promise clock" icon="clock" />
@@ -57,6 +70,7 @@ export default async function DischargePage() {
 
       <section className="pg-stack" aria-labelledby="adj-title">
         <h2 id="adj-title" className="pg-section-title">Bill adjudication</h2>
+        <div className="pp-cards">
         {adjudicated.length ? adjudicated.map((c, i) => (
           <Card key={c.claimNo ?? `row-${i}`}>
             <CardHeader
@@ -76,7 +90,31 @@ export default async function DischargePage() {
             </CardBody>
           </Card>
         )) : <EmptyState title="No adjudicated bills" body="Bill lines appear once a cashless claim has been assessed." icon="receipt" headingLevel={3} compact />}
+        </div>
       </section>
+        </div>
+        <aside className="pp-side">
+          <Card>
+            <CardHeader title={c.dSumTitle} subtitle={c.dSumSub} icon="receipt" level={3} />
+            <CardBody>
+              <KeyValueList items={[
+                { label: c.dClaimed, value: <Amount paise={claimedTotal} locale={locale} /> },
+                { label: c.dPayable, value: <Amount paise={payableTotal} locale={locale} variant="payable" /> },
+                { label: c.dDeducted, value: <Amount paise={totalDeducted} locale={locale} variant="deduction" /> },
+              ]} />
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={c.dTopTitle} subtitle={c.dTopSub} icon="percent" level={3} />
+            <CardBody>
+              {topCategories.length
+                ? <BarChart title={c.dTopTitle} data={topCategories} format="inr" locale={locale} categoryLabel={c.dTopCat} valueLabel={c.dTopValue} headingLevel={4} />
+                : <EmptyState title={c.noData} icon="percent" compact headingLevel={4} />}
+            </CardBody>
+          </Card>
+          <HelpCard role="hospital" locale={locale} />
+        </aside>
+      </div>
     </div>
   );
 }

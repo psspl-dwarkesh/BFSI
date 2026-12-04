@@ -6,12 +6,16 @@ import { read } from '@/server/command';
 import type { ClaimStatus } from '@/server/core/types';
 import { requirePortal } from '@/server/portal';
 import { customerClaim } from '@/server/read/customer';
-import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, KeyValue, PageHeader, PromiseClock, Timeline } from '@/ui';
+import { customerClaimExtra } from '@/server/read/customer-overview';
+import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Icon, KeyValue, PageHeader, PromiseClock, StatTile, Timeline } from '@/ui';
 import { slaLabel } from '@/app/_shell/sla-labels';
 
 export default async function ClaimPage({ params }: { params: Promise<{ claimNo: string }> }) {
   const [{ claimNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);
-  const claim = await read((db, at) => customerClaim(db, actor, claimNo, at.toISOString()));
+  const { claim, extra } = await read(async (db, at) => {
+    const [claim, extra] = await Promise.all([customerClaim(db, actor, claimNo, at.toISOString()), customerClaimExtra(db, actor, claimNo)]);
+    return { claim, extra };
+  });
   if (!claim) notFound();
   const offset = await clockOffsetMs();
   const hi = locale === 'hi';
@@ -19,45 +23,93 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
   const timeline = hi ? 'क्लेम का इतिहास' : 'Claim timeline';
   const labels = getDictionary(locale).claimStatus;
   const path = `/c/claims/${claimNo}`;
+  const typeLabel = claim.line === 'health' ? (hi ? 'स्वास्थ्य' : 'Health') : (hi ? 'मोटर' : 'Motor');
   return (
     <div className="pg">
-      <PageHeader title={claimNo} status={<ClaimStatusChip status={claim.status} locale={locale} />} breadcrumbs={[{ label: claims, href: '/c/claims' }, { label: claimNo }]} />
-      <div className="pg-actions">
-        <ButtonLink href={`${path}/documents`}>{hi ? 'दस्तावेज़' : 'Documents'}</ButtonLink>
-        {claim.hasCoverage ? <ButtonLink href={`${path}/coverage`}>{hi ? 'कवर की जाँच' : 'Coverage'}</ButtonLink> : null}
-        {claim.hasSettlement ? <ButtonLink href={`${path}/settlement`}>{hi ? 'निपटान' : 'Settlement'}</ButtonLink> : null}
-      </div>
+      <PageHeader
+        title={claimNo} status={<ClaimStatusChip status={claim.status} locale={locale} />}
+        subtitle={`${typeLabel}${extra ? ` · ${extra.plan}` : ''}`}
+        breadcrumbs={[{ label: claims, href: '/c/claims' }, { label: claimNo }]}
+        actions={<ButtonLink href={`${path}/documents`} icon="upload">{hi ? 'दस्तावेज़' : 'Documents'}</ButtonLink>}
+      />
       {claim.openQuery ? (
-        <Alert tone="warning" title={hi ? 'आपके दस्तावेज़ चाहिए' : 'Documents are needed to continue'}>
+        <Alert tone="warning" title={hi ? 'आपके दस्तावेज़ चाहिए' : 'Documents are needed to continue'} actions={<ButtonLink href={`${path}/documents`} size="sm" variant="secondary">{hi ? 'अपलोड करें' : 'Upload now'}</ButtonLink>}>
           {claim.openQuery.deadlineAt ? <p>{hi ? 'इस समय तक भेजें' : 'Send by'} {formatDateTime(claim.openQuery.deadlineAt, locale)}</p> : null}
           <ul>{claim.openQuery.items.map((item, i) => <li key={i}>{item.label}</li>)}</ul>
         </Alert>
       ) : null}
-      <Card>
-        <CardHeader title={hi ? 'वर्तमान स्थिति' : 'Current stage'} />
-        <CardBody className="pg-stack">
-          <KeyValue columns={2} items={[
-            { label: hi ? 'पॉलिसी' : 'Policy', value: <Link href={`/c/policies/${claim.policyNo}`}>{claim.policyNo}</Link> },
-            { label: hi ? 'क्लेम किसके पास है' : 'Claim with', value: claim.holder ?? (hi ? 'हमारी क्लेम टीम' : 'Our claims team') },
-            ...(claim.claimedPaise !== null ? [{ label: hi ? 'क्लेम राशि' : 'Claimed amount', value: <Amount paise={claim.claimedPaise} locale={locale} /> }] : []),
-            ...(claim.reportedAt ? [{ label: hi ? 'दर्ज किया गया' : 'Reported', value: formatDateTime(claim.reportedAt, locale) }] : []),
-          ]} />
-          {claim.slaStartedAt && claim.slaDueAt ? (
-            <PromiseClock startedAt={claim.slaStartedAt} dueAt={claim.slaDueAt} pausedAt={claim.slaPausedAt} label={slaLabel(claim.slaLabel, locale)} serverNowOffsetMs={offset} reassure locale={locale} />
+
+      <section className="cp-kpis" aria-label={hi ? 'मुख्य आँकड़े' : 'Key figures'}>
+        <StatTile icon="rupee" label={hi ? 'क्लेम राशि' : 'Claimed amount'} value={claim.claimedPaise !== null ? <Amount paise={claim.claimedPaise} locale={locale} size="lg" /> : (hi ? 'तय नहीं' : 'Not set')} />
+        <StatTile icon="paperclip" label={hi ? 'दस्तावेज़' : 'Documents'} value={extra?.documentCount ?? 0} href={`${path}/documents`} />
+        <StatTile icon="check-circle" label={hi ? 'अब तक भुगतान' : 'Paid so far'} value={<Amount paise={extra?.paidPaise ?? 0} locale={locale} size="lg" />} />
+        <StatTile icon="message" label={hi ? 'हमारे संदेश' : 'Messages from us'} value={extra?.messageCount ?? 0} href="/c/notifications" />
+      </section>
+
+      <div className="cp-cols cp-cols--stack">
+        <div className="pg-stack pg-stack--loose">
+          <Card>
+            <CardHeader title={hi ? 'वर्तमान स्थिति' : 'Current stage'} icon="activity" />
+            <CardBody className="pg-stack">
+              <KeyValue columns={2} items={[
+                { label: hi ? 'पॉलिसी' : 'Policy', value: <Link href={`/c/policies/${claim.policyNo}`}>{claim.policyNo}</Link> },
+                { label: hi ? 'क्लेम किसके पास है' : 'Claim with', value: claim.holder ?? (hi ? 'हमारी क्लेम टीम' : 'Our claims team') },
+                ...(claim.claimedPaise !== null ? [{ label: hi ? 'क्लेम राशि' : 'Claimed amount', value: <Amount paise={claim.claimedPaise} locale={locale} /> }] : []),
+                ...(claim.reportedAt ? [{ label: hi ? 'दर्ज किया गया' : 'Reported', value: formatDateTime(claim.reportedAt, locale) }] : []),
+              ]} />
+              {claim.slaStartedAt && claim.slaDueAt ? (
+                <PromiseClock startedAt={claim.slaStartedAt} dueAt={claim.slaDueAt} pausedAt={claim.slaPausedAt} label={slaLabel(claim.slaLabel, locale)} serverNowOffsetMs={offset} reassure locale={locale} />
+              ) : null}
+            </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title={timeline} icon="history" />
+            <CardBody>
+              {claim.timeline.length ? (
+                <Timeline label={timeline} locale={locale} items={claim.timeline.map((item, i) => ({
+                  id: item.id, at: item.at, title: labels[item.status as ClaimStatus] ?? (hi ? 'अपडेट' : 'Claim updated'),
+                  state: i === claim.timeline.length - 1 ? 'current' : 'done',
+                }))} />
+              ) : <EmptyState title={hi ? 'अभी कोई अपडेट नहीं' : 'No updates yet'} compact />}
+            </CardBody>
+          </Card>
+        </div>
+
+        <aside className="cp-side">
+          {claim.incidentAt || claim.place || claim.description ? (
+            <Card>
+              <CardHeader title={hi ? 'घटना का विवरण' : 'What happened'} icon="file-text" level={3} />
+              <CardBody className="pg-stack">
+                <dl className="cp-facts">
+                  {claim.incidentAt ? <div><dt>{hi ? 'घटना की तारीख' : 'Date of incident'}</dt><dd>{formatDateTime(claim.incidentAt, locale)}</dd></div> : null}
+                  {claim.place ? <div><dt>{hi ? 'स्थान' : 'Place'}</dt><dd>{claim.place}</dd></div> : null}
+                </dl>
+                {claim.description ? <p className="pg-muted">{claim.description}</p> : null}
+              </CardBody>
+            </Card>
           ) : null}
-        </CardBody>
-      </Card>
-      <Card>
-        <CardHeader title={timeline} />
-        <CardBody>
-          {claim.timeline.length ? (
-            <Timeline label={timeline} locale={locale} items={claim.timeline.map((item, i) => ({
-              id: item.id, at: item.at, title: labels[item.status as ClaimStatus] ?? (hi ? 'अपडेट' : 'Claim updated'),
-              state: i === claim.timeline.length - 1 ? 'current' : 'done',
-            }))} />
-          ) : <EmptyState title={hi ? 'अभी कोई अपडेट नहीं' : 'No updates yet'} compact />}
-        </CardBody>
-      </Card>
+          <Card>
+            <CardHeader title={hi ? 'इस क्लेम के पेज' : 'More on this claim'} icon="layers" level={3} />
+            <CardBody>
+              <ul className="cp-quick" role="list">
+                <li><Link href={`${path}/documents`} className="cp-quick__item"><span className="cp-quick__icon"><Icon name="paperclip" size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{hi ? 'दस्तावेज़' : 'Documents'}</span><span className="cp-quick__hint">{hi ? 'अपलोड और स्थिति' : 'Upload and check status'}</span></span></Link></li>
+                {claim.hasCoverage ? <li><Link href={`${path}/coverage`} className="cp-quick__item"><span className="cp-quick__icon"><Icon name="shield-check" size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{hi ? 'कवर की जाँच' : 'Coverage'}</span><span className="cp-quick__hint">{hi ? 'कौन-सी शर्तें जाँची गईं' : 'Which rules were checked'}</span></span></Link></li> : null}
+                {claim.hasSettlement ? <li><Link href={`${path}/settlement`} className="cp-quick__item"><span className="cp-quick__icon"><Icon name="receipt" size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{hi ? 'निपटान' : 'Settlement'}</span><span className="cp-quick__hint">{hi ? 'राशि और कटौतियाँ' : 'Amounts and deductions'}</span></span></Link></li> : null}
+              </ul>
+            </CardBody>
+          </Card>
+          <Card tone="muted">
+            <CardHeader title={hi ? 'कुछ ठीक नहीं लगा?' : 'Something not right?'} icon="help" level={3} />
+            <CardBody className="pg-stack">
+              <p className="pg-muted">{hi ? 'सहायक से पूछें या शिकायत दर्ज करें। हम जवाब देंगे।' : 'Ask the assistant or raise a complaint. We will reply.'}</p>
+              <div className="pg-actions">
+                <ButtonLink href="/c/assistant" size="sm" variant="secondary" icon="message">{hi ? 'सहायक' : 'Assistant'}</ButtonLink>
+                <ButtonLink href="/c/grievances" size="sm" variant="ghost" icon="gavel">{hi ? 'शिकायत' : 'Complaint'}</ButtonLink>
+              </div>
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

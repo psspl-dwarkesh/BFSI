@@ -6,7 +6,7 @@ import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerPayments } from '@/server/read/customer';
-import { Card, CardBody, CardHeader, PageHeader, StatusChip, EmptyState, Amount, DataTable, VerifiedBadge, CoolingOffBadge, KeyValueList, Alert, type StatusTone } from '@/ui';
+import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Amount, DataTable, VerifiedBadge, CoolingOffBadge, KeyValueList, Icon, type StatusTone } from '@/ui';
 
 export const metadata: Metadata = { title: 'Payments & mandates' };
 export const dynamic = 'force-dynamic';
@@ -19,83 +19,116 @@ export default async function PaymentsPage() {
   const [locale, data] = await Promise.all([getLocale(), read((db) => customerPayments(db, actor))]);
   const hi = locale === 'hi';
   const now = (await clockNow()).getTime();
+  const confirmed = data.received.filter((r) => r.status === 'confirmed');
+  const total = confirmed.reduce((n, r) => n + r.amountPaise + r.interestPaise, 0);
+  const lastPaid = confirmed.map((r) => r.settledAt).filter((d): d is string => Boolean(d)).sort().at(-1);
+  const activeMandates = data.mandates.filter((m) => m.status === 'active').length;
+  const nextDebit = data.mandates.filter((m) => m.status === 'active' && m.nextDebitAt).map((m) => m.nextDebitAt as string).sort()[0];
 
   return (
     <div className="pg">
       <PageHeader title={hi ? 'भुगतान और मैंडेट' : 'Payments & mandates'} subtitle={hi ? 'आपको मिले भुगतान, आपके सत्यापित बैंक खाते और ऑटो-डेबिट मैंडेट।' : 'Money we have paid you, your verified bank accounts, and any auto-debit mandates.'} />
 
-      <Card>
-        <CardHeader title={hi ? 'ऑटो-डेबिट मैंडेट' : 'Auto-debit mandates'} icon="refresh" level={3} />
-        <CardBody>
-          {data.mandates.length ? (
-            <ul className="pg-grid pg-grid--wide" role="list">
-              {data.mandates.map((m) => (
-                <li key={m.id}>
-                  <Card tone="muted">
-                    <CardBody className="pg-stack pg-stack--tight">
-                      <div className="pg-cluster pg-cluster--between">
-                        <strong>{railLabel(m.rail, hi)}</strong>
-                        <StatusChip tone={MANDATE_TONE[m.status] ?? 'neutral'} size="sm">{mandateStatus(m.status, hi)}</StatusChip>
-                      </div>
-                      <KeyValueList dense items={[
-                        ...(m.policyNo ? [{ label: hi ? 'पॉलिसी' : 'Policy', value: <span className="pg-num">{m.policyNo}</span> }] : []),
-                        { label: hi ? 'अधिकतम राशि' : 'Maximum per debit', value: <Amount paise={m.maxAmountPaise} locale={locale} /> },
-                        ...(m.nextDebitAt ? [{ label: hi ? 'अगला डेबिट' : 'Next debit', value: `${formatDate(m.nextDebitAt, locale)} (${formatRelative(m.nextDebitAt, locale, now)})` }] : []),
-                        ...(m.amountPaise != null ? [{ label: hi ? 'डेबिट राशि' : 'Amount', value: <Amount paise={m.amountPaise} locale={locale} /> }] : []),
-                      ]} />
-                      {m.status === 'active' && m.nextDebitAt ? <p className="pg-sample">{hi ? 'डेबिट से कम से कम 24 घंटे पहले हम आपको सूचित करते हैं।' : 'We notify you at least 24 hours before each debit.'}</p> : null}
-                    </CardBody>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          ) : <EmptyState compact title={hi ? 'कोई मैंडेट नहीं' : 'No mandates'} body={hi ? 'रिन्यूअल के समय आप ऑटो-डेबिट सेट कर सकते हैं।' : 'You can set up auto-debit when you renew.'} icon="bank" headingLevel={4} />}
-        </CardBody>
-      </Card>
+      <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
+        <StatTile icon="rupee" tone={total > 0 ? 'good' : undefined} label={hi ? 'अब तक मिला भुगतान' : 'Paid to you so far'} value={<Amount paise={total} locale={locale} size="lg" />}
+          hint={lastPaid ? `${hi ? 'अंतिम' : 'Last'} ${formatDate(lastPaid, locale)}` : (hi ? 'अभी कोई भुगतान नहीं' : 'No payments yet')} />
+        <StatTile icon="receipt" label={hi ? 'भुगतान की संख्या' : 'Payments'} value={data.received.length} />
+        <StatTile icon="bank" label={hi ? 'बैंक खाते' : 'Bank accounts'} value={data.accounts.length} />
+        <StatTile icon="refresh" label={hi ? 'सक्रिय मैंडेट' : 'Active mandates'} value={activeMandates}
+          hint={nextDebit ? `${hi ? 'अगला डेबिट' : 'Next debit'} ${formatDate(nextDebit, locale)}` : undefined} />
+      </section>
 
-      <Card>
-        <CardHeader title={hi ? 'सत्यापित बैंक खाते' : 'Verified bank accounts'} icon="bank" level={3} />
-        <CardBody>
-          {data.accounts.length ? (
-            <ul className="pg-list pg-list--divided" role="list">
-              {data.accounts.map((a) => {
-                const cooling = a.coolingOffUntil && Date.parse(a.coolingOffUntil) > now;
-                return (
-                  <li key={a.id} className="pg-cluster pg-cluster--between">
-                    <span className="pg-stack pg-stack--tight">
-                      <strong>{a.bankName}</strong>
-                      <span className="pg-num pg-muted">•••• {a.accountLast4} · {a.holderName}</span>
-                    </span>
-                    {cooling ? <CoolingOffBadge changedAt={a.verifiedAt ?? a.coolingOffUntil!} until={a.coolingOffUntil!} now={now} locale={locale} />
-                      : a.verifiedAt ? <VerifiedBadge date={a.verifiedAt} subject={hi ? 'बैंक खाता' : 'Bank account'} locale={locale} /> : <StatusChip tone="warning" size="sm">{hi ? 'सत्यापन लंबित' : 'Pending verification'}</StatusChip>}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : <EmptyState compact title={hi ? 'कोई बैंक खाता नहीं' : 'No bank accounts on file'} icon="bank" headingLevel={4} />}
-          <p className="pg-sample" style={{ marginTop: 'var(--space-3)' }}>{hi ? 'नया खाता जोड़ने या बदलने पर अतिरिक्त सत्यापन और कूलिंग-ऑफ अवधि लागू होती है।' : 'Adding or changing an account needs extra verification and a short cooling-off period before we pay into it.'}</p>
-        </CardBody>
-      </Card>
+      <div className="cp-cols">
+        <div className="pg-stack pg-stack--loose">
+          <Card>
+            <CardHeader title={hi ? 'भुगतान इतिहास' : 'Payment history'} icon="receipt" level={3} />
+            <CardBody>
+              {data.received.length ? (
+                <DataTable
+                  caption={hi ? 'आपको मिले भुगतान' : 'Payments made to you'}
+                  rowKey={(r) => r.paymentNo}
+                  rows={data.received}
+                  columns={[
+                    { key: 'ref', header: hi ? 'संदर्भ' : 'Reference', rowHeader: true, render: (r) => <span className="pg-num">{r.claimNo ?? r.paymentNo}</span> },
+                    { key: 'purpose', header: hi ? 'कारण' : 'Purpose', render: (r) => purposeLabel(r.purpose, hi) },
+                    { key: 'amount', header: hi ? 'राशि' : 'Amount', align: 'end', render: (r) => <Amount paise={r.amountPaise + r.interestPaise} locale={locale} /> },
+                    { key: 'status', header: hi ? 'स्थिति' : 'Status', render: (r) => <StatusChip tone={PAY_TONE[r.status] ?? 'neutral'} size="sm">{payStatus(r.status, hi)}</StatusChip> },
+                    { key: 'when', header: hi ? 'तारीख' : 'Date', render: (r) => r.settledAt ? formatDate(r.settledAt, locale) : '-' },
+                  ]}
+                />
+              ) : <EmptyState compact title={hi ? 'अभी कोई भुगतान नहीं' : 'No payments yet'} body={hi ? 'क्लेम निपटने पर भुगतान यहाँ दिखेगा।' : 'When a claim is settled, the payment shows here.'} icon="receipt" headingLevel={4} />}
+            </CardBody>
+          </Card>
 
-      <Card>
-        <CardHeader title={hi ? 'भुगतान इतिहास' : 'Payment history'} icon="receipt" level={3} />
-        <CardBody>
-          {data.received.length ? (
-            <DataTable
-              caption={hi ? 'आपको मिले भुगतान' : 'Payments made to you'}
-              rowKey={(r) => r.paymentNo}
-              rows={data.received}
-              columns={[
-                { key: 'ref', header: hi ? 'संदर्भ' : 'Reference', rowHeader: true, render: (r) => <span className="pg-num">{r.claimNo ?? r.paymentNo}</span> },
-                { key: 'purpose', header: hi ? 'कारण' : 'Purpose', render: (r) => purposeLabel(r.purpose, hi) },
-                { key: 'amount', header: hi ? 'राशि' : 'Amount', align: 'end', render: (r) => <Amount paise={r.amountPaise + r.interestPaise} locale={locale} /> },
-                { key: 'status', header: hi ? 'स्थिति' : 'Status', render: (r) => <StatusChip tone={PAY_TONE[r.status] ?? 'neutral'} size="sm">{payStatus(r.status, hi)}</StatusChip> },
-                { key: 'when', header: hi ? 'तारीख' : 'Date', render: (r) => r.settledAt ? formatDate(r.settledAt, locale) : '—' },
-              ]}
-            />
-          ) : <EmptyState compact title={hi ? 'अभी कोई भुगतान नहीं' : 'No payments yet'} icon="receipt" headingLevel={4} />}
-        </CardBody>
-      </Card>
+          <Card>
+            <CardHeader title={hi ? 'ऑटो-डेबिट मैंडेट' : 'Auto-debit mandates'} icon="refresh" level={3} />
+            <CardBody>
+              {data.mandates.length ? (
+                <ul className="cp-grid" role="list">
+                  {data.mandates.map((m) => (
+                    <li key={m.id}>
+                      <Card tone="muted">
+                        <CardBody className="pg-stack pg-stack--tight">
+                          <div className="pg-cluster pg-cluster--between">
+                            <strong>{railLabel(m.rail, hi)}</strong>
+                            <StatusChip tone={MANDATE_TONE[m.status] ?? 'neutral'} size="sm">{mandateStatus(m.status, hi)}</StatusChip>
+                          </div>
+                          <KeyValueList dense items={[
+                            ...(m.policyNo ? [{ label: hi ? 'पॉलिसी' : 'Policy', value: <span className="pg-num">{m.policyNo}</span> }] : []),
+                            { label: hi ? 'अधिकतम राशि' : 'Maximum per debit', value: <Amount paise={m.maxAmountPaise} locale={locale} /> },
+                            ...(m.nextDebitAt ? [{ label: hi ? 'अगला डेबिट' : 'Next debit', value: `${formatDate(m.nextDebitAt, locale)} (${formatRelative(m.nextDebitAt, locale, now)})` }] : []),
+                            ...(m.amountPaise != null ? [{ label: hi ? 'डेबिट राशि' : 'Amount', value: <Amount paise={m.amountPaise} locale={locale} /> }] : []),
+                          ]} />
+                          {m.status === 'active' && m.nextDebitAt ? <p className="pg-sample">{hi ? 'डेबिट से कम से कम 24 घंटे पहले हम आपको सूचित करते हैं।' : 'We notify you at least 24 hours before each debit.'}</p> : null}
+                        </CardBody>
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+              ) : <EmptyState compact title={hi ? 'कोई मैंडेट नहीं' : 'No mandates'} body={hi ? 'रिन्यूअल के समय आप ऑटो-डेबिट सेट कर सकते हैं।' : 'You can set up auto-debit when you renew.'} icon="bank" headingLevel={4} />}
+            </CardBody>
+          </Card>
+        </div>
+
+        <aside className="cp-side">
+          <Card>
+            <CardHeader title={hi ? 'सत्यापित बैंक खाते' : 'Verified bank accounts'} icon="bank" level={3} />
+            <CardBody className="pg-stack">
+              {data.accounts.length ? (
+                <ul className="pg-list pg-list--divided" role="list">
+                  {data.accounts.map((a) => {
+                    const cooling = a.coolingOffUntil && Date.parse(a.coolingOffUntil) > now;
+                    return (
+                      <li key={a.id} className="pg-stack pg-stack--tight">
+                        <strong>{a.bankName}</strong>
+                        <span className="pg-num pg-muted pg-small">•••• {a.accountLast4} · {a.holderName}</span>
+                        <span>
+                          {cooling ? <CoolingOffBadge changedAt={a.verifiedAt ?? a.coolingOffUntil!} until={a.coolingOffUntil!} now={now} locale={locale} />
+                            : a.verifiedAt ? <VerifiedBadge date={a.verifiedAt} subject={hi ? 'बैंक खाता' : 'Bank account'} locale={locale} /> : <StatusChip tone="warning" size="sm">{hi ? 'सत्यापन लंबित' : 'Pending verification'}</StatusChip>}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <EmptyState compact title={hi ? 'कोई बैंक खाता नहीं' : 'No bank accounts on file'} icon="bank" headingLevel={4} />}
+              <p className="pg-sample">{hi ? 'नया खाता जोड़ने या बदलने पर अतिरिक्त सत्यापन और कूलिंग-ऑफ अवधि लागू होती है।' : 'Adding or changing an account needs extra verification and a short cooling-off period before we pay into it.'}</p>
+            </CardBody>
+          </Card>
+          <Card tone="muted">
+            <CardHeader title={hi ? 'आपके पैसे की सुरक्षा' : 'How your money is kept safe'} icon="shield-check" level={3} />
+            <CardBody>
+              <ul className="cp-points" role="list">
+                {(hi
+                  ? [['lock', 'भुगतान सिर्फ़ सत्यापित खाते में', 'हम केवल आपके नाम के सत्यापित खाते में पैसा भेजते हैं।'], ['clock', 'बदलाव पर इंतज़ार', 'खाता बदलने पर कुछ समय की सुरक्षा अवधि लगती है।'], ['bell', 'डेबिट से पहले सूचना', 'ऑटो-डेबिट से 24 घंटे पहले हम बताते हैं।']]
+                  : [['lock', 'Paid only to a verified account', 'We send money only to a verified account in your name.'], ['clock', 'A wait after changes', 'Changing an account starts a short safety period.'], ['bell', 'Notice before a debit', 'We tell you 24 hours before any auto-debit.']]
+                ).map(([icon, title, body]) => (
+                  <li key={title}><Icon name={icon as 'lock'} size={18} className="cp-points__icon" /><span className="cp-points__body"><span className="cp-points__title">{title}</span><span className="pg-small pg-muted">{body}</span></span></li>
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }

@@ -5,7 +5,8 @@ import { formatDate } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsFraudAlerts } from '@/server/read/ops';
-import { Badge, Card, CardBody, DataTable, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { opsFraudMix } from '@/server/read/ops-overview';
+import { BarChart, Badge, Card, CardBody, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import { FRAUD_STATUS_LABELS, titleCase } from '../labels';
 import { FraudDispositionForm } from './FraudDispositionForm';
 
@@ -16,7 +17,16 @@ const BAND_TONE = { high: 'critical', medium: 'warning', low: 'neutral' } as con
 
 export default async function OpsFraudPage() {
   const actor = await requirePageRole('ops', 'fraud_investigator', 'claims_manager');
-  const rows = await read((db, at) => opsFraudAlerts(db, actor, at));
+  const { rows, mix } = await read(async (db, at) => {
+    const [rows, mix] = await Promise.all([opsFraudAlerts(db, actor, at), opsFraudMix(db, actor, at)]);
+    return { rows, mix };
+  });
+  const BAND_ORDER = ['high', 'medium', 'low'];
+  const bandSegments = [...mix.byBand].sort((a, b) => BAND_ORDER.indexOf(a.band) - BAND_ORDER.indexOf(b.band)).map((b) => ({ label: titleCase(b.band), value: b.count }));
+  const layerData = mix.byLayer.map((l) => ({ label: titleCase(l.layer), value: l.count }));
+  const statusData = mix.byStatus.map((s) => ({ label: FRAUD_STATUS_LABELS[s.status] ?? titleCase(s.status), value: s.count }));
+  const statusCount = (st: string) => mix.byStatus.find((s) => s.status === st)?.count ?? 0;
+  const total = mix.byStatus.reduce((n, s) => n + s.count, 0);
   const open = rows.filter((r) => r.status === 'open').length;
   const high = rows.filter((r) => r.band === 'high').length;
 
@@ -35,11 +45,15 @@ export default async function OpsFraudPage() {
   return (
     <div className="pg">
       <PageHeader title="Fraud alerts" subtitle="Model-raised alerts for claims in your scope. Highest score and open alerts first." />
-      <div className="pg-grid">
+      <div className="ops-kpis">
         <StatTile label="Open alerts" value={open} tone={open ? 'warning' : 'neutral'} icon="shield-check" />
         <StatTile label="High band" value={high} tone={high ? 'critical' : 'neutral'} icon="alert" />
-        <StatTile label="Total in scope" value={rows.length} icon="list" />
+        <StatTile label="Average open score" value={mix.avgOpenScore != null ? Math.round(mix.avgOpenScore) : '0'} icon="activity" />
+        <StatTile label="Cases opened" value={statusCount('case_opened')} icon="briefcase" />
+        <StatTile label="Dismissed" value={statusCount('dismissed')} icon="x-circle" />
+        <StatTile label="Total in scope" value={total} icon="list" />
       </div>
+      <div className="ops-split">
       <Card><CardBody>
         <DataTable
           caption="Fraud alert queue"
@@ -50,6 +64,24 @@ export default async function OpsFraudPage() {
           columns={columns}
         />
       </CardBody></Card>
+        <div className="ops-side">
+          <Card><CardBody>
+            {bandSegments.length
+              ? <Donut title="Alerts by band" segments={bandSegments} centerLabel="Alerts" />
+              : <EmptyState title="No alerts" compact icon="shield-check" />}
+          </CardBody></Card>
+          <Card><CardBody>
+            {layerData.length
+              ? <BarChart title="Alerts by detection layer" data={layerData} categoryLabel="Layer" valueLabel="Alerts" />
+              : <EmptyState title="No layers fired" compact icon="layers" />}
+          </CardBody></Card>
+          <Card><CardBody>
+            {statusData.length
+              ? <BarChart title="Alerts by outcome" data={statusData} categoryLabel="Status" valueLabel="Alerts" />
+              : <EmptyState title="No alerts" compact icon="list" />}
+          </CardBody></Card>
+        </div>
+      </div>
     </div>
   );
 }

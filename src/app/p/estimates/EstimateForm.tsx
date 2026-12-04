@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { Alert, Button, Checkbox, Input, Select, Textarea } from '@/ui';
+import { Alert, Button, Checkbox, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { submitGarageEstimateAction } from './actions';
 
 type ClaimOption = { claimNo: string; customer: string; hasEstimate: boolean };
@@ -10,7 +10,7 @@ type Line = { category: 'part' | 'labour' | 'paint'; description: string; quanti
 const BLANK: Line = { category: 'part', description: '', quantity: '1', amountRupees: '' };
 
 export function EstimateForm({ claims }: { claims: ClaimOption[] }) {
-  const [error, submit, pending] = useActionState(submitGarageEstimateAction, null);
+  const [error, submit] = useActionState(submitGarageEstimateAction, null);
   const [lines, setLines] = useState<Line[]>([{ ...BLANK }]);
 
   const update = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -57,7 +57,7 @@ export function EstimateForm({ claims }: { claims: ClaimOption[] }) {
       <details className="pg-stack pg-stack--tight">
         <summary>Confirm and submit the estimate</summary>
         <p className="pg-small pg-muted">The estimate is compared line by line with the AI estimate. Within tolerance, the repair is authorised automatically. Otherwise an assessor reviews it.</p>
-        <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending || !ready}>{pending ? 'Submitting…' : 'Submit estimate'}</Button></div>
+        <div className="pg-actions"><SubmitButton variant="primary" disabled={!ready} pendingLabel="Submitting…">Submit estimate</SubmitButton></div>
       </details>
     </form>
   );

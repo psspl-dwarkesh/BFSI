@@ -5,10 +5,13 @@ import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { agentWorklist, type WorklistRenewal } from '@/server/read/partner';
+import { agentStats } from '@/server/read/partner-overview';
 import {
   Amount, Badge, Card, CardBody, DataTable, EmptyState, PageHeader, RenewalStatusChip, StatTile,
   type DataTableColumn,
 } from '@/ui';
+import { AgentInsights, HelpCard } from '../_components/blocks';
+import { copyFor } from '../_components/copy';
 
 export const metadata: Metadata = { title: 'Renewal worklist' };
 export const dynamic = 'force-dynamic';
@@ -21,7 +24,11 @@ const NBA_LABEL: Record<string, string> = { call: 'Call the customer', remind: '
 
 export default async function WorklistPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'agent'), getLocale()]);
-  const rows = await read((db) => agentWorklist(db, actor));
+  const { rows, stats } = await read(async (db, at) => {
+    const [rows, stats] = await Promise.all([agentWorklist(db, actor), agentStats(db, actor, at)]);
+    return { rows, stats };
+  });
+  const t = copyFor(locale);
   const atRisk = rows.filter((r) => r.band === 'at_risk' || r.band === 'very_high_risk');
   const premiumAtRisk = atRisk.reduce((s, r) => s + Number(r.premiumPaise), 0);
 
@@ -47,16 +54,25 @@ export default async function WorklistPage() {
       <PageHeader title="Renewal worklist" subtitle={actor.partnerName ?? undefined}
         meta={<span className="pg-sample">Scores and actions are model suggestions.</span>} />
 
-      <div className="pg-grid pg-grid--wide">
+      <div className="pp-kpis">
         <StatTile label="Renewals to work" value={String(rows.length)} icon="list" />
         <StatTile label="At risk" value={String(atRisk.length)} icon="alert-circle" tone={atRisk.length ? 'warning' : 'neutral'} />
         <StatTile label="Premium at risk" value={<Amount paise={premiumAtRisk} locale={locale} />} icon="rupee" tone={premiumAtRisk ? 'critical' : 'neutral'} />
+        <StatTile label={t.aDue30} value={String(stats.dueIn30)} icon="calendar" tone={stats.overdue ? 'warning' : 'neutral'} hint={stats.overdue ? `${t.aOverdue}: ${stats.overdue}` : t.aDue30Hint} />
       </div>
 
+      <div className="pp-layout">
+        <div className="pp-main">
       <Card><CardBody>
         <DataTable caption="Renewals ranked by premium at risk" captionHidden rowKey={(r) => r.renewalNo} rows={rows} columns={columns}
           empty={<EmptyState title="No renewals to work" body="Upcoming renewals in your book will be ranked here." icon="list" compact />} />
       </CardBody></Card>
+        </div>
+        <aside className="pp-side">
+          <AgentInsights stats={stats} locale={locale} />
+          <HelpCard role="agent" locale={locale} />
+        </aside>
+      </div>
     </div>
   );
 }

@@ -1,14 +1,14 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Alert, Button, Input, Select, Textarea } from '@/ui';
+import { Alert, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { answerPreauthQueryAction, requestEnhancementAction } from './actions';
 
 type QueryOption = { requestNo: string; patient: string | null; claimNo: string | null };
 type AdmissionOption = { claimNo: string; patient: string | null };
 
 export function AnswerQueryForm({ queries }: { queries: QueryOption[] }) {
-  const [error, submit, pending] = useActionState(answerPreauthQueryAction, null);
+  const [error, submit] = useActionState(answerPreauthQueryAction, null);
   return (
     <form action={submit} className="pg-stack">
       {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
@@ -17,13 +17,13 @@ export function AnswerQueryForm({ queries }: { queries: QueryOption[] }) {
       </Select>
       <Textarea name="note" label="Your answer to the medical officer" required minLength={5} maxLength={2000} rows={3}
         placeholder="e.g. Revised discharge summary attached; stay extended for post-op observation." />
-      <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? 'Sending…' : 'Send answer'}</Button></div>
+      <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Sending…">Send answer</SubmitButton></div>
     </form>
   );
 }
 
 export function EnhancementForm({ admissions }: { admissions: AdmissionOption[] }) {
-  const [error, submit, pending] = useActionState(requestEnhancementAction, null);
+  const [error, submit] = useActionState(requestEnhancementAction, null);
   return (
     <form action={submit} className="pg-stack">
       {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
@@ -36,7 +36,7 @@ export function EnhancementForm({ admissions }: { admissions: AdmissionOption[] 
       </div>
       <Textarea name="reason" label="Clinical reason for the enhancement" required minLength={10} maxLength={2000} rows={3}
         placeholder="e.g. Intra-op finding needed an additional procedure; estimate revised." />
-      <div className="pg-actions"><Button type="submit" variant="primary" disabled={pending}>{pending ? 'Submitting…' : 'Request enhancement'}</Button></div>
+      <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Submitting…">Request enhancement</SubmitButton></div>
     </form>
   );
 }

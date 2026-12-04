@@ -9,6 +9,7 @@ import {
   Alert, Amount, Badge, Button, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, PageHeader,
   type DataTableColumn,
 } from '@/ui';
+import { CommissionCard, HelpCard } from '../_components/blocks';
 import { ContactLogForm } from './ContactLogForm';
 
 export const metadata: Metadata = { title: 'Assist a customer' };
@@ -41,41 +42,50 @@ export default async function AssistPage() {
     <div className="pg">
       <PageHeader title="Assist a customer" subtitle={actor.partnerName ?? undefined} />
 
-      <Card>
-        <CardHeader title="Act on a customer's behalf" icon="user-check" />
-        <CardBody className="pg-stack">
-          <p className="pg-muted">Start a claim or renewal for a customer in your book. The customer confirms with a one-time passcode (OTP) sent to their registered mobile before anything is submitted in their name. Their consent is recorded against the action.</p>
-          <Alert tone="info" compact title="Consent required">Assisted actions are disabled in this read-only view.</Alert>
-          <div className="pg-actions">
-            <Button icon="plus" disabled>Start a claim</Button>
-            <Button variant="secondary" icon="refresh" disabled>Start a renewal</Button>
-          </div>
-        </CardBody>
-      </Card>
+      <div className="pp-layout">
+        <div className="pp-main">
+          <Card>
+            <CardHeader title="Your customers' open claims" subtitle={`${data.openClaims.length} open`} icon="file-text" />
+            <CardBody>
+              <DataTable caption="Open claims for customers in my book" captionHidden rowKey={(r, i) => r.claimNo ?? `row-${i}`} rows={data.openClaims} columns={claimColumns}
+                empty={<EmptyState title="No open claims right now" compact icon="check-circle" />} />
+            </CardBody>
+          </Card>
 
-      {contactOptions.length ? (
-        <Card>
-          <CardHeader title="Log a service contact" subtitle="Record a call or message with a customer in your book" icon="message" />
-          <CardBody><ContactLogForm customers={contactOptions} /></CardBody>
-        </Card>
-      ) : null}
+          <Card>
+            <CardHeader title="Commission statement" subtitle="Read-only" icon="percent"
+              actions={<span className="pg-cluster"><Badge tone="outline">Accrued <Amount paise={data.accruedPaise} locale={locale} /></Badge><Badge tone="brand">Paid <Amount paise={data.paidPaise} locale={locale} /></Badge></span>} />
+            <CardBody>
+              <DataTable caption="Commission entries" captionHidden rowKey={(r, i) => `${r.policyNo}-${i}`} rows={data.commissions} columns={commissionColumns}
+                empty={<EmptyState title="No commission entries" compact icon="percent" />} />
+            </CardBody>
+          </Card>
+        </div>
 
-      <Card>
-        <CardHeader title="Your customers' open claims" icon="file-text" />
-        <CardBody>
-          <DataTable caption="Open claims for customers in my book" captionHidden rowKey={(r, i) => r.claimNo ?? `row-${i}`} rows={data.openClaims} columns={claimColumns}
-            empty={<EmptyState title="No open claims right now" compact icon="check-circle" />} />
-        </CardBody>
-      </Card>
+        <aside className="pp-side">
+          <Card>
+            <CardHeader title="Act on a customer's behalf" icon="user-check" level={3} />
+            <CardBody className="pg-stack">
+              <p className="pg-muted">Start a claim or renewal for a customer in your book. The customer confirms with a one-time passcode (OTP) sent to their registered mobile before anything is submitted in their name. Their consent is recorded against the action.</p>
+              <Alert tone="info" compact title="Consent required">Assisted actions are disabled in this read-only view.</Alert>
+              <div className="pg-actions">
+                <Button icon="plus" disabled>Start a claim</Button>
+                <Button variant="secondary" icon="refresh" disabled>Start a renewal</Button>
+              </div>
+            </CardBody>
+          </Card>
 
-      <Card>
-        <CardHeader title="Commission statement" subtitle="Read-only" icon="percent"
-          actions={<span className="pg-cluster"><Badge tone="outline">Accrued <Amount paise={data.accruedPaise} locale={locale} /></Badge><Badge tone="brand">Paid <Amount paise={data.paidPaise} locale={locale} /></Badge></span>} />
-        <CardBody>
-          <DataTable caption="Commission entries" captionHidden rowKey={(r, i) => `${r.policyNo}-${i}`} rows={data.commissions} columns={commissionColumns}
-            empty={<EmptyState title="No commission entries" compact icon="percent" />} />
-        </CardBody>
-      </Card>
+          {contactOptions.length ? (
+            <Card>
+              <CardHeader title="Log a service contact" subtitle="Record a call or message with a customer in your book" icon="message" level={3} />
+              <CardBody><ContactLogForm customers={contactOptions} /></CardBody>
+            </Card>
+          ) : null}
+
+          <CommissionCard accruedPaise={data.accruedPaise} paidPaise={data.paidPaise} locale={locale} />
+          <HelpCard role="agent" locale={locale} />
+        </aside>
+      </div>
     </div>
   );
 }

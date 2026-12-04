@@ -5,7 +5,8 @@ import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerGrievances } from '@/server/read/customer';
-import { Card, CardBody, CardHeader, PageHeader, StatusChip, EmptyState, Alert, ProgressSteps, type StatusTone } from '@/ui';
+import Link from 'next/link';
+import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Alert, Icon, ProgressSteps, type StatusTone } from '@/ui';
 import { GrievanceForm } from './GrievanceForm';
 
 export const metadata: Metadata = { title: 'Complaints' };
@@ -19,12 +20,25 @@ export default async function GrievancesPage() {
   const [locale, grievances] = await Promise.all([getLocale(), read((db) => customerGrievances(db, actor))]);
   const hi = locale === 'hi';
   const now = (await clockNow()).getTime();
+  const resolved = grievances.filter((g) => g.resolvedAt || g.status === 'resolved' || g.status === 'closed');
+  const openList = grievances.filter((g) => !resolved.includes(g));
+  const overdueCount = openList.filter((g) => g.dueAt && Date.parse(g.dueAt) < now).length;
+  const nextDue = openList.map((g) => g.dueAt).filter((d): d is string => Boolean(d)).sort()[0];
 
   return (
     <div className="pg">
       <PageHeader title={hi ? 'शिकायत केंद्र' : 'Complaints'} subtitle={hi ? 'शिकायत दर्ज करें और उसकी प्रगति देखें। हम 14 दिनों में जवाब देते हैं।' : 'Raise a complaint and track it. We respond within 14 days, and you can escalate if needed.'} />
 
-      <div className="pg-split">
+      {grievances.length ? (
+        <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
+          <StatTile icon="gavel" label={hi ? 'कुल शिकायतें' : 'All complaints'} value={grievances.length} />
+          <StatTile icon="activity" label={hi ? 'खुली' : 'Open'} value={openList.length} tone={overdueCount ? 'critical' : undefined} hint={overdueCount ? (hi ? `${overdueCount} की समयसीमा पार` : `${overdueCount} past the response date`) : undefined} />
+          <StatTile icon="check-circle" label={hi ? 'हल हुईं' : 'Resolved'} value={resolved.length} />
+          <StatTile icon="calendar" label={hi ? 'अगला जवाब' : 'Next reply due'} value={nextDue ? formatDate(nextDue, locale) : '-'} hint={nextDue ? formatRelative(nextDue, locale, now) : undefined} />
+        </section>
+      ) : null}
+
+      <div className="cp-cols cp-cols--stack">
         <div className="pg-stack">
           {grievances.length ? grievances.map((g) => {
             const overdue = g.dueAt && !g.resolvedAt && Date.parse(g.dueAt) < now;
@@ -68,10 +82,26 @@ export default async function GrievancesPage() {
           }) : <EmptyState title={hi ? 'कोई शिकायत नहीं' : 'No complaints yet'} body={hi ? 'अगर कुछ ठीक नहीं है, तो हमें बताएँ। हम उसे ठीक करेंगे।' : 'If something is not right, tell us and we will put it right.'} icon="gavel" headingLevel={3} />}
         </div>
 
-        <Card as="aside">
-          <CardHeader title={hi ? 'नई शिकायत दर्ज करें' : 'Raise a complaint'} level={3} />
-          <CardBody><GrievanceForm locale={locale} /></CardBody>
-        </Card>
+        <aside className="cp-side">
+          <Card className="cp-sticky">
+            <CardHeader title={hi ? 'नई शिकायत दर्ज करें' : 'Raise a complaint'} icon="gavel" level={3} />
+            <CardBody><GrievanceForm locale={locale} /></CardBody>
+          </Card>
+          <Card tone="muted">
+            <CardHeader title={hi ? 'आपके अधिकार' : 'Your rights'} icon="scale" level={3} />
+            <CardBody className="pg-stack">
+              <ul className="cp-points" role="list">
+                {(hi
+                  ? [['clock', '14 दिन में जवाब', 'शिकायत अधिकारी 14 दिनों में अंतिम उत्तर देते हैं।'], ['arrow-up', 'आगे जाने का हक', 'संतुष्ट न हों तो Bima Bharosa और फिर बीमा लोकपाल के पास जाएँ।'], ['shield', 'कोई प्रचार नहीं', 'शिकायत खुली रहने तक हम प्रचार संदेश नहीं भेजते।']]
+                  : [['clock', 'A reply in 14 days', 'The grievance officer gives a final reply within 14 days.'], ['arrow-up', 'The right to escalate', 'If you are not satisfied, go to Bima Bharosa and then the Insurance Ombudsman.'], ['shield', 'No promotions', 'While a complaint is open we send no promotional messages.']]
+                ).map(([icon, title, body]) => (
+                  <li key={title}><Icon name={icon as 'clock'} size={18} className="cp-points__icon" /><span className="cp-points__body"><span className="cp-points__title">{title}</span><span className="pg-small pg-muted">{body}</span></span></li>
+                ))}
+              </ul>
+              <Link className="pg-small" href="/c/help/grievance">{hi ? 'पूरी प्रक्रिया पढ़ें' : 'Read the full process'}</Link>
+            </CardBody>
+          </Card>
+        </aside>
       </div>
     </div>
   );

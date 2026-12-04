@@ -3,7 +3,7 @@ import { formatDateTime, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerDocuments, customerUploadChecklist } from '@/server/read/customer';
-import { Alert, Card, CardBody, CardHeader, DocumentCard, EmptyState, PageHeader } from '@/ui';
+import { Alert, Card, CardBody, CardHeader, DocumentCard, EmptyState, PageHeader, StatTile } from '@/ui';
 import { UploadForm } from './UploadForm';
 
 export default async function DocumentsPage({ params }: { params: Promise<{ claimNo: string }> }) {
@@ -14,34 +14,45 @@ export default async function DocumentsPage({ params }: { params: Promise<{ clai
   const canUpload = !['closed', 'withdrawn', 'rejected', 'paid'].includes(record.claim.status);
   const hi = locale === 'hi';
   const title = hi ? 'क्लेम के दस्तावेज़' : 'Claim documents';
+  const openQueries = record.queries.filter((q) => q.addressedTo === 'customer' && q.status === 'open');
+  const readable = record.documents.filter((d) => d.state === 'verified' || d.state === 'readable').length;
   return (
     <div className="pg">
-      <PageHeader title={title} breadcrumbs={[{ label: claimNo, href: `/c/claims/${claimNo}` }, { label: title }]} />
-      {canUpload ? (
-        <Card>
-          <CardHeader title={hi ? 'दस्तावेज़ अपलोड करें' : 'Upload a document'} icon="plus" />
-          <CardBody>
-            <UploadForm claimNo={claimNo} checklist={checklist} locale={locale} />
-          </CardBody>
-        </Card>
-      ) : null}
-      {record.queries.filter((q) => q.addressedTo === 'customer' && q.status === 'open').map((query) => (
+      <PageHeader title={title} subtitle={hi ? 'भेजे गए दस्तावेज़ और जो हमें अभी चाहिए।' : 'What you have sent and what we still need.'} breadcrumbs={[{ label: claimNo, href: `/c/claims/${claimNo}` }, { label: title }]} />
+      <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
+        <StatTile icon="paperclip" label={hi ? 'प्राप्त दस्तावेज़' : 'Received'} value={record.documents.length} />
+        <StatTile icon="check-circle" label={hi ? 'पढ़ने योग्य या सत्यापित' : 'Readable or verified'} value={readable} />
+        <StatTile icon="clipboard" label={hi ? 'हमें अभी चाहिए' : 'Still needed'} value={openQueries.reduce((n, q) => n + q.items.length, 0)} tone={openQueries.length ? 'warning' : undefined} />
+      </section>
+      {openQueries.map((query) => (
         <Alert key={query.id} tone="warning" title={hi ? 'आपसे माँगे गए दस्तावेज़' : 'Requested from you'}>
           {query.deadlineAt ? <p>{hi ? 'इस समय तक भेजें' : 'Send by'} {formatDateTime(query.deadlineAt, locale)}</p> : null}
           <ul>{query.items.map((item, i) => <li key={i}>{item.label}{item.why ? ` · ${item.why}` : ''}</li>)}</ul>
         </Alert>
       ))}
-      {record.documents.length ? (
-        <ul className="pg-list" role="list">
-          {record.documents.map((document) => (
-            <li key={document.id}>
-              <DocumentCard docType={document.docType} fileName={document.fileName} version={document.version} receivedAt={document.uploadedAt}
-                state={document.state === 'verified' || document.state === 'readable' ? document.state : document.state === 'received' ? 'received' : 'unreadable'}
-                trust={document.trust === 'gallery' || document.trust === 'live_capture' ? document.trust : undefined} locale={locale} />
-            </li>
-          ))}
-        </ul>
-      ) : <Card><CardBody><EmptyState title={hi ? 'कोई दस्तावेज़ प्राप्त नहीं हुआ' : 'No documents received'} compact /></CardBody></Card>}
+      <div className={canUpload ? 'cp-cols cp-cols--wide-side' : 'pg'}>
+        <section aria-label={hi ? 'प्राप्त दस्तावेज़' : 'Received documents'}>
+          {record.documents.length ? (
+            <ul className="pg-list" role="list">
+              {record.documents.map((document) => (
+                <li key={document.id}>
+                  <DocumentCard docType={document.docType} fileName={document.fileName} version={document.version} receivedAt={document.uploadedAt}
+                    state={document.state === 'verified' || document.state === 'readable' ? document.state : document.state === 'received' ? 'received' : 'unreadable'}
+                    trust={document.trust === 'gallery' || document.trust === 'live_capture' ? document.trust : undefined} locale={locale} />
+                </li>
+              ))}
+            </ul>
+          ) : <Card><CardBody><EmptyState title={hi ? 'कोई दस्तावेज़ प्राप्त नहीं हुआ' : 'No documents received'} compact /></CardBody></Card>}
+        </section>
+        {canUpload ? (
+          <Card className="cp-sticky">
+            <CardHeader title={hi ? 'दस्तावेज़ अपलोड करें' : 'Upload a document'} icon="plus" level={3} />
+            <CardBody>
+              <UploadForm claimNo={claimNo} checklist={checklist} locale={locale} />
+            </CardBody>
+          </Card>
+        ) : null}
+      </div>
     </div>
   );
 }

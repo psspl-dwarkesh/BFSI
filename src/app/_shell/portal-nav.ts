@@ -22,11 +22,13 @@ export function navFor(portal: 'customer' | 'partner' | 'ops' | 'admin', actor: 
 const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserActor) => Section[]> = {
   customer: () => [
     { label: 'Overview', links: [
-      { href: '/c', label: 'Home', icon: 'home' },
+      { href: '/c', label: 'Dashboard', icon: 'home' },
+    ] },
+    { label: 'My cover', links: [
       { href: '/c/policies', label: 'Policies', icon: 'umbrella' },
       { href: '/c/claims', label: 'Claims', icon: 'file-text' },
     ] },
-    { label: 'Act', links: [
+    { label: 'Actions', links: [
       { href: '/c/claims/new', label: 'Start a claim', icon: 'plus' },
       { href: '/c/renew', label: 'Renew', icon: 'refresh' },
       { href: '/c/network', label: 'Find a hospital or garage', icon: 'map-pin' },
@@ -40,9 +42,11 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/c/help', label: 'Help & guides', icon: 'help' },
     ] },
   ],
-  partner: (a) => [
-    { label: 'Work', links: [
+  partner: () => [
+    { label: 'Overview', links: [
       { href: '/p', label: 'Dashboard', icon: 'home' },
+    ] },
+    { label: 'Work', links: [
       { href: '/p/preauth', label: 'Pre-authorisation', icon: 'heart-pulse', roles: ['hospital_desk', 'tpa'] },
       { href: '/p/discharge', label: 'Discharge & billing', icon: 'receipt', roles: ['hospital_desk', 'tpa'] },
       { href: '/p/estimates', label: 'Estimate desk', icon: 'wrench', roles: ['garage'] },
@@ -59,12 +63,14 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/p/payments', label: 'Payments', icon: 'rupee' },
     ] },
     { label: 'Account', links: [
-      { href: '/p/profile', label: `${a.partnerName ? '' : ''}Partner profile`, icon: 'briefcase' },
+      { href: '/p/profile', label: 'Partner profile', icon: 'briefcase' },
     ] },
   ],
   ops: () => [
+    { label: 'Overview', links: [
+      { href: '/ops', label: 'Dashboard', icon: 'home' },
+    ] },
     { label: 'Claims', links: [
-      { href: '/ops', label: 'My queue', icon: 'inbox' },
       { href: '/ops/claims', label: 'Claims', icon: 'file-text' },
       { href: '/ops/adjudication', label: 'Adjudication', icon: 'scale', roles: ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer', 'motor_assessor'] },
       { href: '/ops/approvals', label: 'Approvals', icon: 'check-circle', roles: ['claims_manager', 'review_committee', 'senior_processor'] },
@@ -86,8 +92,10 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
     ] },
   ],
   admin: () => [
+    { label: 'Overview', links: [
+      { href: '/admin', label: 'Dashboard', icon: 'home' },
+    ] },
     { label: 'People', links: [
-      { href: '/admin', label: 'Overview', icon: 'home' },
       { href: '/admin/users', label: 'Users & roles', icon: 'users', roles: ['user_admin', 'security_admin'] },
       { href: '/admin/access', label: 'Access reviews', icon: 'user-check', roles: ['security_admin', 'user_admin'] },
     ] },
@@ -102,7 +110,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
     ] },
     { label: 'Oversight', links: [
       { href: '/admin/audit', label: 'Audit explorer', icon: 'history' },
-      { href: '/admin/health', label: 'Ops health & demo', icon: 'power', roles: ['integration_admin', 'security_admin'] },
+      { href: '/admin/health', label: 'System health', icon: 'power', roles: ['integration_admin', 'security_admin'] },
     ] },
   ],
 };

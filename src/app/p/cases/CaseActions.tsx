@@ -1,12 +1,12 @@
 'use client';
 
 import { useActionState } from 'react';
-import { Alert, Button, Input, Select, Textarea } from '@/ui';
+import { Alert, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { addFindingAction, recordOutcomeAction } from './actions';
 
 export function CaseActions({ caseNo }: { caseNo: string }) {
-  const [findingError, addFinding, addingFinding] = useActionState(addFindingAction, null);
-  const [outcomeError, recordOutcome, recordingOutcome] = useActionState(recordOutcomeAction, null);
+  const [findingError, addFinding] = useActionState(addFindingAction, null);
+  const [outcomeError, recordOutcome] = useActionState(recordOutcomeAction, null);
   return (
     <div className="pg-stack">
       <details className="pg-stack pg-stack--tight">
@@ -16,7 +16,7 @@ export function CaseActions({ caseNo }: { caseNo: string }) {
           <input type="hidden" name="caseNo" value={caseNo} />
           <Textarea name="text" label="Finding" required minLength={10} maxLength={4000} rows={3} placeholder="What you verified and what you concluded." />
           <Input name="costRupees" label="Field cost (optional)" type="number" min={0} step="1" inputMode="numeric" optional prefix="₹" placeholder="e.g. 1500" />
-          <div className="pg-actions"><Button type="submit" variant="secondary" icon="plus" disabled={addingFinding}>{addingFinding ? 'Adding…' : 'Add finding'}</Button></div>
+          <div className="pg-actions"><SubmitButton variant="secondary" icon="plus" pendingLabel="Adding…">Add finding</SubmitButton></div>
         </form>
       </details>
       <details className="pg-stack pg-stack--tight">
@@ -36,7 +36,7 @@ export function CaseActions({ caseNo }: { caseNo: string }) {
           <details className="pg-stack pg-stack--tight">
             <summary>Confirm and record the outcome</summary>
             <p className="pg-small pg-muted">The outcome goes to a claims manager for four-eyes approval before the claim is decided.</p>
-            <div className="pg-actions"><Button type="submit" variant="primary" disabled={recordingOutcome}>{recordingOutcome ? 'Recording…' : 'Record outcome'}</Button></div>
+            <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Recording…">Record outcome</SubmitButton></div>
           </details>
         </form>
       </details>
