@@ -3,7 +3,7 @@
 // Money is integer paise. Keywords are lower-case and matched on word boundaries (see keywordIn).
 
 import type { Line } from '../core/types.ts';
-import type { Bilingual, HealthProductRules, MotorProductRules } from './types.ts';
+import type { Bilingual, HealthProductRules, MotorProductRules, ProductRules } from './types.ts';
 
 const rupees = (value: number): number => value * 100;
 
@@ -236,4 +236,23 @@ export function compulsoryDeductibleFor(rules: MotorProductRules, cc: number): n
 export function resolveCopayPercent(policyCopayPercent: number, rules: HealthProductRules, ageYears: number | null): number {
   const senior = ageYears !== null && ageYears >= rules.seniorCopayAge ? rules.seniorCopayPercent : 0;
   return Math.max(policyCopayPercent, senior);
+}
+
+const shapeOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
+
+/**
+ * The full rule set for a product line: the stored product rules laid over the defaults above. Stored products may
+ * carry only a few fields (the seed keeps grace and room-rent terms), and the engines need every field. A stored
+ * value replaces a default only when it has the same shape, so a scalar never stands in for a per-band table.
+ */
+export function withDefaultRules(line: Line, stored: unknown): ProductRules {
+  const base: Record<string, unknown> = line === 'health' ? { ...DEFAULT_HEALTH_RULES } : { ...DEFAULT_MOTOR_RULES };
+  const defaults: Record<string, unknown> = line === 'health' ? DEFAULT_HEALTH_RULES : DEFAULT_MOTOR_RULES;
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+    for (const [key, value] of Object.entries(stored)) {
+      if (!(key in defaults) || shapeOf(defaults[key]) === shapeOf(value)) base[key] = value;
+    }
+  }
+  base.kind = defaults.kind;
+  return base as unknown as ProductRules;
 }

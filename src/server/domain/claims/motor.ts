@@ -11,6 +11,7 @@ import { formatINR } from '../../core/money.ts';
 import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { assertNotConflicted, assertWithinAuthority, requireRole } from '../../policy.ts';
 import { aiDamageEstimate, calculateMotor, compareEstimates, type MotorEstimateLine, type MotorProductRules, type AiEstimate } from '../../engines/index.ts';
+import { withDefaultRules } from '../../engines/product-rules.ts';
 import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
 import { CLAIM_SELECT, loadClaim, shortRef, type ClaimRow } from './common.ts';
@@ -25,12 +26,12 @@ export const MOTOR_ACTOR = systemActor('rule:MOTOR-AUTH@2026.11', 'Motor authori
 type Vehicle = { make: string; model: string; cc: number; manufactureYear: number; idvPaise: number; regNo: string };
 
 async function vehicleOf(ctx: Ctx, claim: ClaimRow): Promise<{ v: Vehicle; rules: MotorProductRules; addOns: string[]; voluntaryDeductiblePaise: number; city: string }> {
-  const r = await ctx.db.one<{ risk: Record<string, unknown>; rules: MotorProductRules; add_ons: string[]; deductible_paise: number; city: string | null }>(
+  const r = await ctx.db.one<{ risk: Record<string, unknown>; rules: unknown; add_ons: string[]; deductible_paise: number; city: string | null }>(
     'select p.risk, pr.rules, p.add_ons, p.deductible_paise, py.city from insure.policies p join insure.products pr on pr.code = p.product_code join insure.parties py on py.id = p.party_id where p.id = $1', [claim.policy_id]);
   const risk = r.risk;
   return {
     v: { make: String(risk.make ?? 'Maruti'), model: String(risk.model ?? 'Swift'), cc: Number(risk.cc ?? 1200), manufactureYear: Number(risk.manufactureYear ?? 2021), idvPaise: Number(risk.idvPaise ?? 50000000), regNo: String(risk.regNo ?? '') },
-    rules: r.rules, addOns: r.add_ons, voluntaryDeductiblePaise: r.deductible_paise, city: r.city ?? 'Pune',
+    rules: withDefaultRules('motor', r.rules) as MotorProductRules, addOns: r.add_ons, voluntaryDeductiblePaise: r.deductible_paise, city: r.city ?? 'Pune',
   };
 }
 

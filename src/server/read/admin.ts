@@ -285,30 +285,26 @@ export function adminPartners(db: Db): Promise<AdminPartnerRow[]> {
 
 // ------------------------------------------------------------------ A7: audit explorer
 
-export type AdminAuditRow = {
-  id: string;
-  at: string;
-  actor: string;
-  actorLabel: string | null;
-  action: string;
-  recordType: string;
-  recordRef: string | null;
-  reason: string | null;
-  prevHash: string | null;
-  hash: string;
-};
+import type { AdminAuditRow } from './audit-chain.ts';
+export type { AdminAuditRow } from './audit-chain.ts';
 
 export function adminAuditEvents(db: Db, limit = 100): Promise<AdminAuditRow[]> {
   return db.query<AdminAuditRow>(
-    // Order by the numeric column, table-qualified: a bare `order by id` binds to the `id::text`
-    // output alias and would sort ids lexicographically ("99" > "178"), scrambling the hash chain.
-    `select id::text as id, at::text as at, actor, actor_label as "actorLabel", action,
-            record_type as "recordType", record_ref as "recordRef", reason,
-            prev_hash as "prevHash", hash
-       from insure.audit_events
-      order by audit_events.id desc
+    // Newest first: positioned events (seq) in chain order, then the older events by id. Order by the numeric
+    // columns, table-qualified: a bare `order by id` binds to the `id::text` alias and sorts lexicographically.
+    // The recompute uses the chain trigger's formula with the time as UTC text, so the session time zone is irrelevant.
+    `select a.id::text as id, a.at::text as at, a.actor, a.actor_label as "actorLabel", a.action,
+            a.record_type as "recordType", a.record_ref as "recordRef", a.reason,
+            a.prev_hash as "prevHash", a.hash, a.seq::text as seq,
+            a.hash = encode(sha256(convert_to(coalesce(a.prev_hash, 'genesis') || '|' || ((a.at at time zone 'UTC')::text || '+00') || '|' || a.actor || '|'
+              || a.action || '|' || a.record_type || '|' || coalesce(a.record_ref, '') || '|' || coalesce(a.reason, '') || '|' || a.detail::text, 'UTF8')), 'hex') as "hashValid",
+            (a.prev_hash is null and not exists (select 1 from insure.audit_events e where e.id < a.id))
+              or exists (select 1 from insure.audit_events p where p.hash = a.prev_hash and p.id <> a.id) as linked
+       from insure.audit_events a
+      order by a.seq desc nulls last, a.id desc
       limit $1`, [limit]);
 }
+
 
 // ------------------------------------------------------------------ A8: ops health
 

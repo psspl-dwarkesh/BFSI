@@ -104,13 +104,15 @@ Only the six one-click sign-in roles can be used on the live site, so the videos
 
 ## 6. Live-site findings
 
-These turned up during recording. Each affected scene was changed to point at the control and explain it, without saving anything:
+These turned up during recording. The affected scenes point at the control without saving. All five are now fixed. Each fix was checked against the live data inside a transaction that was rolled back. The videos still show the read-only versions until those scenes are recorded again.
 
-1. **Customer document upload fails.** Uploading a PDF on a claim's documents page returns "Something went wrong on our side. Nothing was saved." The documents scene shows the form only, and the bill-lines scene was dropped.
-2. **Partner enhancement request fails** with "SLA preauth is not configured".
-3. **Partner discharge request fails** with "Something went wrong on our side. Nothing was saved."
-4. **Admin system health** shows "Delivery is waiting for a database update / Apply migration", and messaging channels are not configured. Items 1 to 3 are probably the same missing migration or SLA configuration.
-5. **Audit explorer** shows "Chain integrity: Broken / Hash-chain mismatch detected".
+| Finding | Cause | Fix |
+| --- | --- | --- |
+| Customer document upload failed ("Something went wrong on our side") | The extraction values called `.slice` on the claim's incident time, which the database driver returns as a date object, not text | Take the calendar day from either form (`documents.ts`) |
+| Partner enhancement failed ("SLA preauth is not configured") | Cashless requests asked for a `preauth` clock that the SLA config never defined. Initial requests and query answers failed the same way. | Initial requests use `cashless_initial`, enhancements and query answers use `preauth_review`, discharge uses `discharge` (`requestClock` in `cashless.ts`) |
+| Partner discharge failed ("Something went wrong on our side") | The stored product rules hold only a few seed terms, so the bill engine had no non-payable keyword list. The same gap made health coverage run the motor rules and gave cashless requests no packages. | `withDefaultRules` lays the stored terms over the full defaults wherever the engines read rules. The engines now also receive ISO timestamps. |
+| System health: "Delivery is waiting for a database update" | Migration `20261206000200_messaging.sql` had never been applied | Applied. WhatsApp, SMS and email remain "not configured" until provider accounts and keys are added. |
+| Audit explorer: "Hash-chain mismatch detected" | Each event linked to the highest id rather than the last commit, which caused out-of-order links and forks under concurrent writes. The hashed time also depended on the session time zone, and the seed hashed its own text. | Migration `20261207000100_audit_chain_order.sql` keeps the chain head under the chain lock, records each event's position, and hashes the time as UTC. The explorer recomputes each hash and checks its link. The seed asks Postgres for the hash. Existing events are append-only and stay as written; the 16 seed events at the start of the log do not recompute, and they fall outside the shown window. |
 
 Recording made real changes on the live site, as approved:
 - Claim CLM-104307 for ₹48,500 was filed, and complaint GRV-2301 was raised.

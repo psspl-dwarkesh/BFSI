@@ -10,6 +10,7 @@ import { formatINR } from '../../core/money.ts';
 import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { assertMakerChecker, assertNotConflicted, assertWithinAuthority, requireRole } from '../../policy.ts';
 import type { HealthProductRules } from '../../engines/index.ts';
+import { withDefaultRules } from '../../engines/product-rules.ts';
 import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
 import { loadClaim, moveClaim, nextNumber, post, shortRef, slaMinutes, type ClaimRow } from './common.ts';
@@ -31,9 +32,15 @@ async function hospitalUsers(ctx: Ctx, hospitalId: string) {
   return ctx.db.query<{ id: string }>('select id from insure.users where partner_id = $1 and active', [hospitalId]);
 }
 
+/** The promise clock for each request kind, as named in the `sla`/`regulatory` config. */
+export function requestClock(kind: string): 'cashless_initial' | 'preauth_review' | 'discharge' {
+  if (kind === 'discharge') return 'discharge';
+  return kind === 'enhancement' ? 'preauth_review' : 'cashless_initial';
+}
+
 async function rulesFor(ctx: Ctx, claim: ClaimRow): Promise<HealthProductRules> {
-  const r = await ctx.db.one<{ rules: HealthProductRules }>('select pr.rules from insure.products pr where pr.code = $1', [claim.product_code]);
-  return r.rules;
+  const r = await ctx.db.one<{ rules: unknown }>('select pr.rules from insure.products pr where pr.code = $1', [claim.product_code]);
+  return withDefaultRules('health', r.rules) as HealthProductRules;
 }
 
 async function authorisedSoFar(ctx: Ctx, claimId: string): Promise<number> {
@@ -70,7 +77,7 @@ export async function requestPreauth(ctx: Ctx, input: {
 }
 
 async function insertRequest(ctx: Ctx, claimId: string, hospitalId: string, kind: 'initial' | 'enhancement' | 'discharge', input: { diagnosis: string; diagnosisCode?: string; procedureCode?: string; procedureName?: string; treatmentPlan?: string; roomCategory?: string; expectedDays?: number; estimatePaise: number; packagePaise?: number | null; note?: string }) {
-  const sla = await slaMinutes(ctx, kind === 'discharge' ? 'discharge' : 'preauth');
+  const sla = await slaMinutes(ctx, requestClock(kind));
   const requestNo = await nextNumber(ctx, 'preauth_no_seq', 'PA-');
   const due = new Date(ctx.now.getTime() + sla.minutes * 60_000);
   const escalate = new Date(ctx.now.getTime() + (sla.escalateAt ?? Math.round(sla.minutes * 0.75)) * 60_000);
@@ -262,7 +269,7 @@ export async function answerPreauthQuery(ctx: Ctx, requestId: string, note: stri
   const req = await ctx.db.one<PreauthRow>('select * from insure.preauth_requests where id = $1 for update', [requestId]);
   if (req.hospital_id !== actor.partnerId) throw new ForbiddenError();
   if (req.status !== 'queried') throw new DomainError('state', 'No open question on this request');
-  const sla = await slaMinutes(ctx, req.kind === 'discharge' ? 'discharge' : 'preauth');
+  const sla = await slaMinutes(ctx, requestClock(req.kind));
   await ctx.db.query("update insure.preauth_requests set status = 'referred', note = coalesce(note,'') || $2, due_at = $3, escalate_at = $4, escalated = false where id = $1",
     [requestId, `\n[Hospital] ${note}`, new Date(ctx.now.getTime() + sla.minutes * 60_000).toISOString(), new Date(ctx.now.getTime() + (sla.escalateAt ?? sla.minutes * 0.75) * 60_000).toISOString()]);
   const claim = await loadClaim(ctx, req.claim_id);

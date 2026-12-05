@@ -4,7 +4,8 @@
 
 import type { Ctx } from '../../db.ts';
 import { asActor, audit, emit } from '../../db.ts';
-import { systemActor, type Lane } from '../../core/types.ts';
+import { systemActor, type Lane, type Line } from '../../core/types.ts';
+import { withDefaultRules } from '../../engines/product-rules.ts';
 import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { ageOn } from '../../clock.ts';
 import {
@@ -27,11 +28,18 @@ type PolicyInfo = {
   rules: ProductRules; risk: Record<string, unknown>; financier: string | null; party_id: string; agent_user_id: string | null;
 };
 
+/** ISO text for a timestamp column: pg returns timestamptz as a Date, while the engines expect ISO strings. */
+function isoTime(value: string | Date | null | undefined): string | undefined {
+  return value ? new Date(value).toISOString() : undefined;
+}
+
 async function policyInfo(ctx: Ctx, policyId: string): Promise<PolicyInfo> {
-  return ctx.db.one<PolicyInfo>(
+  const p = await ctx.db.one<PolicyInfo & { line: Line }>(
     `select p.policy_no, p.status, p.period_start::text, p.period_end::text, p.first_inception::text, p.premium_mode, p.sum_insured_paise, p.cumulative_bonus_paise,
-            p.add_ons, p.deductible_paise, p.copay_percent, p.wording_version, pr.rules, p.risk, p.financier, p.party_id, p.agent_user_id
+            p.add_ons, p.deductible_paise, p.copay_percent, p.wording_version, pr.rules, pr.line, p.risk, p.financier, p.party_id, p.agent_user_id
        from insure.policies p join insure.products pr on pr.code = p.product_code where p.id = $1`, [policyId]);
+  // Stored products may hold only a few terms; the engines need the full rule set.
+  return { ...p, rules: withDefaultRules(p.line, p.rules) };
 }
 
 async function usedSumInsured(ctx: Ctx, claim: ClaimRow): Promise<number> {
@@ -65,8 +73,8 @@ export async function buildCoverageInput(ctx: Ctx, claim: ClaimRow): Promise<Cov
     },
     member: member ? { name: member.name, relation: member.relation, dob: member.dob, coveredSince: member.covered_since, preExisting: member.pre_existing, disclosedConditions: disclosed.map((d) => d.condition) } : undefined,
     claim: {
-      incidentAt: claim.incident_at ?? ctx.now.toISOString(),
-      reportedAt: claim.created_at,
+      incidentAt: isoTime(claim.incident_at) ?? ctx.now.toISOString(),
+      reportedAt: isoTime(claim.created_at) ?? ctx.now.toISOString(),
       cause: claim.cause ?? (claim.line === 'health' ? 'illness' : 'accident'),
       diagnosis: (draft.diagnosis as string | undefined) ?? undefined,
       procedureCode: (draft.procedureCode as string | undefined) ?? undefined,
@@ -146,7 +154,7 @@ export async function runFraud(ctx: Ctx, claim: ClaimRow) {
   const diagnosis = String(draft.diagnosis ?? '').toLowerCase();
   const normal: number | undefined = rules.losNorms ? Object.entries(rules.losNorms).find(([k]) => diagnosis.includes(k))?.[1] : undefined;
   const out = scoreFraud({
-    line: claim.line, claimType: claim.claim_type, incidentAt: claim.incident_at ?? ctx.now.toISOString(), reportedAt: claim.created_at,
+    line: claim.line, claimType: claim.claim_type, incidentAt: isoTime(claim.incident_at) ?? ctx.now.toISOString(), reportedAt: isoTime(claim.created_at) ?? ctx.now.toISOString(),
     policyStart: p.period_start, policyEnd: p.period_end, firstInception: p.first_inception, claimedPaise: claim.claimed_paise ?? 0,
     approvalLimitL1Paise: thresholds.body.levels.L1, lengthOfStayDays: Number(draft.losDays ?? 0) || undefined, normalStayDays: normal,
     garageCostRatioVsPeers: Number(draft.garageCostRatio ?? 0) || undefined, forensicFlags: forensic, duplicatePhotoMatches: dupes,

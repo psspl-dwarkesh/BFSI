@@ -63,9 +63,11 @@ const arr = (items: string[]) => `{${items.map((s) => `"${s.replace(/"/g, '\\"')
 // hash-chained audit, computed here since the chain trigger is bypassed during the seed
 let prevHash: string | null = null;
 async function audit(at: string, actor: string, action: string, recordType: string, recordRef: string | null, detail: Record<string, unknown> = {}, reason: string | null = null) {
-  const detailJson = JSON.stringify(detail);
-  const base = `${prevHash ?? 'genesis'}|${at}|${actor}|${action}|${recordType}|${recordRef ?? ''}|${reason ?? ''}|${detailJson}`;
-  const hash = createHash('sha256').update(base, 'utf8').digest('hex');
+  // Postgres renders the time and the jsonb, exactly as the chain trigger does, so seeded events verify like live ones.
+  const { rows: [{ hash }] } = await client.query<{ hash: string }>(
+    `select encode(sha256(convert_to(coalesce($1::text, 'genesis') || '|' || (($2::timestamptz at time zone 'UTC')::text || '+00') || '|' || $3 || '|' || $4 || '|' || $5
+       || '|' || coalesce($6::text, '') || '|' || coalesce($7::text, '') || '|' || $8::jsonb::text, 'UTF8')), 'hex') as hash`,
+    [prevHash, at, actor, action, recordType, recordRef, reason, JSON.stringify(detail)]);
   await ins('audit_events', { at, actor, actor_label: null, action, record_type: recordType, record_ref: recordRef, reason, detail, prev_hash: prevHash, hash });
   prevHash = hash;
 }

@@ -104,11 +104,13 @@ async function knownValues(ctx: Ctx, claim: ClaimRow, code: string): Promise<Rec
   const draft = claim.draft_data as Record<string, string>;
   const name = info?.member_name ?? info?.party_name ?? '';
   const total = claim.claimed_paise ? (claim.claimed_paise / 100).toFixed(2) : '';
+  // pg returns timestamptz as a Date (ClaimRow types it as string): take the calendar day in India either way.
+  const incidentDay = claim.incident_at ? new Date(claim.incident_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '';
   const base: Record<string, string> = {
     patient_name: name, name, holder: info?.party_name ?? '', owner: info?.party_name ?? '', dob: info?.dob ?? '',
-    admission_date: draft.admissionDate ?? claim.incident_at?.slice(0, 10) ?? '', discharge_date: draft.dischargeDate ?? '',
+    admission_date: draft.admissionDate || incidentDay, discharge_date: draft.dischargeDate ?? '',
     diagnosis: draft.diagnosis ?? '', reg_no: info?.risk?.regNo ?? draft.vehicleRegNo ?? '', garage: info?.garage ?? '',
-    total, amount: total, bill_date: claim.incident_at?.slice(0, 10) ?? '', treating_doctor: 'Dr. (as printed)', panels: (draft.panels as unknown as Array<{ panel: string }> | undefined)?.map((p) => p.panel).join(', ') ?? '',
+    total, amount: total, bill_date: incidentDay, treating_doctor: 'Dr. (as printed)', panels: (draft.panels as unknown as Array<{ panel: string }> | undefined)?.map((p) => p.panel).join(', ') ?? '',
   };
   if (code === 'final_invoice') base.irn = 'IRN verified against e-invoice portal (mock)';
   return base;
