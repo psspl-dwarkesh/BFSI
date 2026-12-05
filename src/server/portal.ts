@@ -56,11 +56,20 @@ export async function demoState(): Promise<DemoState> {
   const settings = await runtimeSettings();
   const enabled = settings.demoMode && process.env.DEMO_MODE !== 'false';
   if (!enabled) return { enabled: false, clockOffsetMs: 0, personas: [] };
+  return { enabled, clockOffsetMs: settings.clockOffsetMs, personas: await personaList() };
+}
+
+/**
+ * One-click role cards on the sign-in page. Kept apart from the demo controls (time travel, header role switcher), so a
+ * deployment can offer the cards while those stay off. On unless QUICK_SIGN_IN=false.
+ */
+export async function quickSignInState(): Promise<{ enabled: boolean; personas: DemoState['personas'] }> {
+  if (process.env.QUICK_SIGN_IN === 'false') return { enabled: false, personas: [] };
+  return { enabled: true, personas: await personaList() };
+}
+
+async function personaList(): Promise<DemoState['personas']> {
   const rows = await readDb().query<{ id: string; name: string; persona: string; kind: UserActor['userKind']; title: string | null; email: string; mobile: string | null }>(
     "select id, display_name as name, persona, kind, title, email, mobile from insure.users where persona is not null and active order by array_position(array['customer','partner','staff','admin'], kind), display_name");
-  return {
-    enabled,
-    clockOffsetMs: settings.clockOffsetMs,
-    personas: rows.map((r) => ({ id: r.id, name: r.name, persona: r.persona, portal: PORTAL_OF_KIND[r.kind], roleLabel: r.title ?? r.kind, loginId: loginIdOf(r.kind, r.email, r.mobile) })),
-  };
+  return rows.map((r) => ({ id: r.id, name: r.name, persona: r.persona, portal: PORTAL_OF_KIND[r.kind], roleLabel: r.title ?? r.kind, loginId: loginIdOf(r.kind, r.email, r.mobile) }));
 }
