@@ -1,0 +1,1004 @@
+{
+  "video": "partner",
+  "portal": "partner",
+  "title": "Partner portal overview",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    {
+      "id": "P00",
+      "type": "slide",
+      "narration": "When a patient is admitted on cashless cover, the hospital's insurance desk and the insurer have to move together, and quickly. The Abhaya Partner Hub gives that desk one place to do it.",
+      "slide": {
+        "kind": "title",
+        "eyebrow": "Partner portal",
+        "heading": "Cashless care, from admission to payment",
+        "sub": "Abhaya Partner Hub for hospital insurance desks"
+      }
+    },
+    {
+      "id": "P01",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p",
+      "lowerThird": "Anita Rao · Hospital insurance desk",
+      "chapter": "Dashboard",
+      "tab": {
+        "label": "Dashboard",
+        "href": "/p",
+        "summary": "Open claims, money on its way and news from the insurer."
+      },
+      "narration": "Meet Anita Rao, who runs the insurance desk at Sunrise Multispecialty Hospital. Her dashboard opens with what matters today: three open claims, and sixty-six thousand rupees on its way to the hospital.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Partner dashboard"
+          },
+          "ms": 600,
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Open claims"
+          },
+          "ms": 600,
+          "hold": 2000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Payout in transit"
+          },
+          "ms": 600,
+          "hold": 2000
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p",
+      "narration": "Each assigned claim shows its stage, with a clock wherever a response promise is running. Recent activity lists every status change, so she never has to phone to ask where a claim stands.",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Assigned claims"
+          },
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "CLM-104207 · Health"
+          },
+          "ms": 500,
+          "hold": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "CLM-104201 · Health"
+          },
+          "ms": 500,
+          "hold": 1200
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Recent activity"
+          },
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "CLM-104209: Payment on the way"
+          },
+          "ms": 500,
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "CLM-104207: Approved"
+          },
+          "ms": 500,
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p",
+      "narration": "Further down, a chart shows where her claims stand today, and network announcements bring news from the insurer, like this update to the discharge time limit.",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Recent activity"
+          },
+          "ms": 300
+        }
+      ],
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Claims by stage"
+          },
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Approved, awaiting payment"
+          },
+          "ms": 500,
+          "hold": 1200
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Network announcements"
+          },
+          "offset": 0.55,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Updated discharge SLA"
+          },
+          "ms": 500,
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "type": "slide",
+      "narration": "Now, the heart of the desk: cashless care.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 1",
+        "heading": "Cashless care",
+        "sub": "Pre-authorisation and discharge"
+      }
+    },
+    {
+      "id": "P05",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/preauth",
+      "chapter": "Pre-authorisation",
+      "tab": {
+        "label": "Pre-authorisation",
+        "href": "/p/preauth",
+        "summary": "Every cashless request with its decision clock, and enhancements."
+      },
+      "narration": "The pre-authorisation desk lists every cashless request with the patient, the hospital's estimate and the amount approved. Meena Nair's admission, estimated at eighty-five thousand rupees, was approved for seventy-six thousand five hundred. A request still waiting shows its decision clock, in red once the one-hour promise has passed.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "link",
+            "name": "Initial requests"
+          },
+          "offset": 0.08,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "columnheader",
+            "name": "Patient"
+          },
+          "ms": 500,
+          "hold": 500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "columnheader",
+            "name": "Estimate"
+          },
+          "ms": 500,
+          "hold": 500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "columnheader",
+            "name": "Approved"
+          },
+          "ms": 500,
+          "hold": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Meena"
+          },
+          "ms": 500,
+          "hold": 800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "₹85,000",
+            "exact": true
+          },
+          "ms": 500,
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "₹76,500",
+            "exact": true
+          },
+          "ms": 500,
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Awaiting decision",
+            "within": "table"
+          },
+          "ms": 600,
+          "hold": 2500
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/preauth",
+      "narration": "If treatment changes after approval, Anita can ask for more cover right here. She picks Meena's admission, enters the extra amount and writes the clinical reason, and Request enhancement sends it to the medical officer. Requests she sends wait under the Enhancement tab.",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Request an enhancement"
+          },
+          "offset": 0.12,
+          "ms": 300
+        }
+      ],
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Request an enhancement"
+          },
+          "ms": 500,
+          "hold": 600
+        },
+        {
+          "do": "select",
+          "target": {
+            "label": "Approved admission"
+          },
+          "value": "CLM-104207",
+          "ms": 450,
+          "hold": 500
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Extra amount"
+          },
+          "value": "18000",
+          "ms": 450,
+          "delay": 30,
+          "hold": 200
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Clinical reason for the enhancement"
+          },
+          "value": "Wound infection after surgery; IV antibiotics needed.",
+          "ms": 450,
+          "delay": 16,
+          "hold": 300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Request enhancement"
+          },
+          "ms": 500,
+          "hold": 1500
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "link",
+            "name": "Initial requests"
+          },
+          "offset": 0.12,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "Enhancement"
+          },
+          "ms": 500,
+          "hold": 2000
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/discharge",
+      "chapter": "Discharge & billing",
+      "tab": {
+        "label": "Discharge & billing",
+        "href": "/p/discharge",
+        "summary": "Raise the discharge request with the itemised final bill."
+      },
+      "narration": "When the patient is ready to go home, Anita raises the discharge request from Discharge and billing. She chooses the admission, then enters the final bill total, the room rent and the days admitted.",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Raise a discharge request"
+          },
+          "offset": 0.12,
+          "ms": 300
+        }
+      ],
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Raise a discharge request"
+          },
+          "ms": 600,
+          "hold": 1000
+        },
+        {
+          "do": "select",
+          "target": {
+            "label": "Cashless admission"
+          },
+          "value": "CLM-104207",
+          "ms": 500,
+          "hold": 900
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Final bill total"
+          },
+          "value": "85000",
+          "ms": 500,
+          "delay": 60
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Room rent per day"
+          },
+          "value": "4500",
+          "ms": 500,
+          "delay": 60
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Days admitted"
+          },
+          "value": "3",
+          "ms": 500,
+          "delay": 60,
+          "hold": 1000
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/discharge",
+      "narration": "Then she types each line exactly as printed on the bill: the room rent for three days, then the surgery package. The portal keeps a running total and shows just how far off she is, until the lines match the bill total.",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Raise a discharge request"
+          },
+          "offset": 0.12,
+          "ms": 200
+        },
+        {
+          "do": "select",
+          "target": {
+            "label": "Cashless admission"
+          },
+          "value": "CLM-104207",
+          "ms": 100,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Final bill total"
+          },
+          "value": "85000",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Room rent per day"
+          },
+          "value": "4500",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Days admitted"
+          },
+          "value": "3",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Itemised final bill"
+          },
+          "offset": 0.1,
+          "ms": 200
+        }
+      ],
+      "steps": [
+        {
+          "do": "fill",
+          "target": {
+            "label": "What the charge is for",
+            "nth": 0
+          },
+          "value": "General ward",
+          "ms": 500,
+          "delay": 30,
+          "hold": 150
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Days or quantity",
+            "nth": 0
+          },
+          "value": "3",
+          "ms": 400,
+          "delay": 30,
+          "hold": 150
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Amount",
+            "nth": 0
+          },
+          "value": "13500",
+          "ms": 400,
+          "delay": 40,
+          "hold": 200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Difference",
+            "exact": true
+          },
+          "ms": 600,
+          "hold": 900
+        },
+        {
+          "do": "select",
+          "target": {
+            "label": "Category",
+            "nth": 1
+          },
+          "value": "package",
+          "ms": 600,
+          "hold": 300
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "What the charge is for",
+            "nth": 1
+          },
+          "value": "Surgery package",
+          "ms": 400,
+          "delay": 25,
+          "hold": 150
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Amount",
+            "nth": 1
+          },
+          "value": "71500",
+          "ms": 500,
+          "delay": 40,
+          "hold": 200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Lines match the bill total"
+          },
+          "ms": 600,
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "P09",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/discharge",
+      "narration": "With the lines matching, she confirms the final bill. Sending it starts the three-hour discharge clock, and the request appears in the list at the top, so the patient isn't kept waiting at the desk.",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Raise a discharge request"
+          },
+          "offset": 0.12,
+          "ms": 200
+        },
+        {
+          "do": "select",
+          "target": {
+            "label": "Cashless admission"
+          },
+          "value": "CLM-104207",
+          "ms": 100,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Final bill total"
+          },
+          "value": "85000",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Room rent per day"
+          },
+          "value": "4500",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Days admitted"
+          },
+          "value": "3",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "What the charge is for",
+            "nth": 0
+          },
+          "value": "General ward",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Days or quantity",
+            "nth": 0
+          },
+          "value": "3",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Amount",
+            "nth": 0
+          },
+          "value": "13500",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "select",
+          "target": {
+            "label": "Category",
+            "nth": 1
+          },
+          "value": "package",
+          "ms": 100,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "What the charge is for",
+            "nth": 1
+          },
+          "value": "Surgery package",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Amount",
+            "nth": 1
+          },
+          "value": "71500",
+          "ms": 100,
+          "delay": 0,
+          "hold": 100
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "text": "Lines total"
+          },
+          "offset": 0.2,
+          "ms": 200
+        }
+      ],
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "Lines match the bill total"
+          },
+          "ms": 600,
+          "hold": 900
+        },
+        {
+          "do": "click",
+          "target": {
+            "text": "Confirm and submit the final bill"
+          },
+          "ms": 600,
+          "hold": 500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "This starts the 3-hour discharge clock"
+          },
+          "ms": 500,
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Request discharge authorisation"
+          },
+          "ms": 500,
+          "hold": 1500
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Discharge requests"
+          },
+          "offset": 0.15,
+          "ms": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Discharge requests"
+          },
+          "ms": 500,
+          "hold": 2000
+        }
+      ]
+    },
+    {
+      "id": "P10",
+      "type": "slide",
+      "narration": "Next, money, and the hospital's own details.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 2",
+        "heading": "Money and profile",
+        "sub": "Payments and the partner profile"
+      }
+    },
+    {
+      "id": "P11",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/payments",
+      "chapter": "Payments",
+      "tab": {
+        "label": "Payments",
+        "href": "/p/payments",
+        "summary": "Every settlement to the hospital's account and where it stands."
+      },
+      "narration": "Payment advice shows every settlement to the hospital's account: the claim it's for, how it's sent, the amount and its status. Here, sixty-six thousand rupees for claim 104209 is heading to the hospital by IMPS.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "Payout in transit"
+          },
+          "ms": 600,
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Settlements to your account"
+          },
+          "ms": 500,
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "columnheader",
+            "name": "For"
+          },
+          "ms": 400,
+          "hold": 400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "columnheader",
+            "name": "Rail"
+          },
+          "ms": 400,
+          "hold": 400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "columnheader",
+            "name": "Amount"
+          },
+          "ms": 400,
+          "hold": 400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "columnheader",
+            "name": "Status"
+          },
+          "ms": 400,
+          "hold": 600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "CLM-104209",
+            "exact": true
+          },
+          "ms": 500,
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "IMPS",
+            "exact": true
+          },
+          "ms": 500,
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "P12",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/profile",
+      "chapter": "Partner profile",
+      "tab": {
+        "label": "Partner profile",
+        "href": "/p/profile",
+        "summary": "Hospital details, rate card, scorecard and settlement account."
+      },
+      "narration": "The partner profile keeps the hospital's details in one place: active empanelment, live cashless, its partner number and category, and the rate card in force since October 2025.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "Empanelment: active"
+          },
+          "ms": 600,
+          "hold": 800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Cashless: live"
+          },
+          "ms": 500,
+          "hold": 600
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Partner details"
+          },
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "HOSP-9001"
+          },
+          "ms": 500,
+          "hold": 600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "v1",
+            "exact": true
+          },
+          "ms": 500,
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "P13",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/profile",
+      "narration": "Her scorecard shows an average turnaround of 2.4 hours, and the settlement account is marked verified. If a detail is ever wrong, the desk guide tells her who to ask.",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Rate cards"
+          },
+          "ms": 200
+        }
+      ],
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Scorecard"
+          },
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "2.4 hrs"
+          },
+          "ms": 500,
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Verified",
+            "exact": true
+          },
+          "ms": 600,
+          "hold": 1300
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Desk guide"
+          },
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "ask your relationship manager"
+          },
+          "ms": 600,
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "P14",
+      "type": "slide",
+      "narration": "So that's the hospital desk: the dashboard, pre-authorisation, discharge and billing, payments, and the partner profile. Everything the desk needs for a cashless patient, in one place.",
+      "chapter": "Summary",
+      "slide": {
+        "kind": "summary",
+        "heading": "One desk for cashless care",
+        "items": [
+          "Dashboard",
+          "Pre-authorisation",
+          "Discharge & billing",
+          "Payments",
+          "Partner profile"
+        ]
+      }
+    },
+    {
+      "id": "P15",
+      "type": "slide",
+      "narration": "Abhaya Partner Hub. Faster cashless care, for every patient.",
+      "slide": {
+        "kind": "closing",
+        "heading": "Abhaya Partner Hub",
+        "sub": "Faster cashless care, for every patient."
+      }
+    }
+  ]
+}

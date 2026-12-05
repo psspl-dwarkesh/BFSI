@@ -1,0 +1,1132 @@
+{
+  "video": "customer",
+  "portal": "customer",
+  "title": "Customer portal overview",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    {
+      "id": "C00",
+      "type": "slide",
+      "narration": "Insurance is something you buy hoping you'll never need it. When you do, you want clear answers, fast. Let's walk through the Abhaya customer portal with Priya Patel, who has a health policy, open claims and a renewal coming up.",
+      "slide": {
+        "kind": "title",
+        "eyebrow": "Customer portal",
+        "heading": "Your cover, your claims, in one place",
+        "sub": "Abhaya Insurance · Health and motor cover"
+      }
+    },
+    {
+      "id": "C01",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c",
+      "chapter": "Dashboard",
+      "tab": {
+        "label": "Dashboard",
+        "href": "/c",
+        "summary": "Your cover, open claims and next renewal at a glance."
+      },
+      "lowerThird": "Priya Patel · Policyholder",
+      "narration": "Priya's dashboard shows her cover at a glance: one active policy, five lakh rupees of total cover, and her next renewal on the third of January. Unread messages are one click away.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "Active policies",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Total cover",
+            "exact": true
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "Next renewal"
+          },
+          "hold": 1800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "unread messages"
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c",
+      "narration": "Below that is her Health Flex policy and the bonus she has earned, then every claim in progress, each with a clear status. Further down, her renewal is ready with one button.",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "text": "Your policies",
+            "exact": true
+          },
+          "offset": 0.08,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Bonus earned",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "text": "Claims in progress",
+            "exact": true
+          },
+          "offset": 0.1,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "CLM-104209 · Health"
+          },
+          "hold": 900
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Renewal",
+            "exact": true
+          },
+          "offset": 0.1,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "Review and renew"
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "type": "slide",
+      "narration": "First, her cover: the policy itself, and the claims made on it.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Part 1",
+        "heading": "Your cover",
+        "sub": "Policies and claims"
+      }
+    },
+    {
+      "id": "C04",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/policies",
+      "chapter": "Policies",
+      "tab": {
+        "label": "Policies",
+        "href": "/c/policies",
+        "summary": "Every policy, its cover, premium, dates and who is covered."
+      },
+      "narration": "Policies lists every policy she holds, with the essentials in plain view: five lakh rupees sum insured, a yearly premium of twelve thousand eight hundred rupees, and a cumulative bonus of fifty thousand. Opening it shows the detail.",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Health Flex Individual"
+          },
+          "offset": 0.12,
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Sum insured",
+            "exact": true
+          },
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Yearly premium",
+            "exact": true,
+            "nth": 1
+          },
+          "hold": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Bonus earned",
+            "exact": true
+          },
+          "hold": 1300
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "View policy"
+          },
+          "navigates": true
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/policies/ABHP-5002",
+      "narration": "The policy page spells out her cover in plain words: no deductible, no co-payment and her e-card number. Cover used shows what has been paid out and what is left, and below, who is covered.",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Coverage summary"
+          },
+          "offset": 0.1,
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Deductible",
+            "exact": true
+          },
+          "hold": 800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Co-payment",
+            "exact": true
+          },
+          "hold": 800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "E-card number",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Cover remaining",
+            "exact": true
+          },
+          "hold": 1100
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Covered members"
+          },
+          "offset": 0.3,
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Self · Born",
+            "exact": false
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/claims",
+      "chapter": "Claims",
+      "tab": {
+        "label": "Claims",
+        "href": "/c/claims",
+        "summary": "Every claim in one place, with its status and full timeline."
+      },
+      "narration": "Claims gathers everything in progress and everything settled. Each claim shows its amount, when it last moved and a clear status, so nothing gets lost in an email thread.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "All claims",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "scroll",
+          "by": 0.45,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "CLM-104201 · Health"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Claimed ₹66,000",
+            "exact": false
+          },
+          "hold": 900
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "CLM-104209 · Health"
+          },
+          "navigates": true
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/claims/CLM-104209",
+      "narration": "Opening a claim tells its whole story. Every step is dated: registered on the twentieth of November, then checked, assessed and approved three days later, before moving on to payment.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "css": "main h1"
+          },
+          "ms": 450,
+          "hold": 400
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Claim timeline"
+          },
+          "offset": 0.235,
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Claim registered",
+            "exact": true
+          },
+          "ms": 500,
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Being assessed",
+            "exact": true
+          },
+          "ms": 450,
+          "hold": 300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Approved",
+            "exact": true
+          },
+          "ms": 400,
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "type": "slide",
+      "narration": "Next, the things Priya can do herself, starting with a new claim.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Part 2",
+        "heading": "Getting things done",
+        "sub": "Claims, renewals, payments and answers"
+      }
+    },
+    {
+      "id": "C09",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/claims/new",
+      "chapter": "Start a claim",
+      "tab": {
+        "label": "Start a claim",
+        "href": "/c/claims/new",
+        "summary": "File a claim in a few minutes and get a claim number at once."
+      },
+      "narration": "Starting a claim takes a few minutes. Priya spent three days at CityCare Hospital in Mumbai with a fever, and paid the bill herself: forty-eight thousand five hundred rupees. She enters the date, the place, the amount and a line about what happened, and submits.",
+      "steps": [
+        {
+          "do": "fill",
+          "target": {
+            "label": "Incident or admission date"
+          },
+          "value": "01122026",
+          "delay": 30,
+          "ms": 450,
+          "hold": 150
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Location"
+          },
+          "value": "CityCare, Mumbai",
+          "delay": 20,
+          "ms": 400,
+          "hold": 150
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "Final hospital bill total"
+          },
+          "value": "48500",
+          "delay": 30,
+          "ms": 400,
+          "hold": 150
+        },
+        {
+          "do": "fill",
+          "target": {
+            "label": "What happened?"
+          },
+          "value": "Viral fever, three days in hospital.",
+          "delay": 20,
+          "ms": 400,
+          "hold": 250
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "Submit claim"
+          },
+          "submit": true,
+          "navigates": true,
+          "ms": 500
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/claims",
+      "setup": [
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "CLM-",
+            "within": "li:has-text('48,500')"
+          },
+          "navigates": true,
+          "ms": 100
+        }
+      ],
+      "narration": "She gets a claim number straight away. The page points her to the next useful step, uploading the final hospital bill, and a clock shows when we have promised to settle her claim.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "css": "main h1"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "Upload the final bill"
+          },
+          "hold": 1800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Settling your claim",
+            "exact": true
+          },
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/claims",
+      "setup": [
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "CLM-",
+            "within": "li:has-text('48,500')"
+          },
+          "navigates": true,
+          "ms": 100
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "Upload the final bill"
+          },
+          "navigates": true,
+          "ms": 100
+        }
+      ],
+      "narration": "The documents page shows what has arrived and what is still needed. To send one, she says what it is and picks the file from her phone or computer, so nothing goes missing in an email chain.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "Received",
+            "exact": true
+          },
+          "hold": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Still needed",
+            "exact": true
+          },
+          "hold": 700
+        },
+        {
+          "do": "select",
+          "target": {
+            "label": "What is this document?"
+          },
+          "value": "final_bill",
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": "main input[type=file]"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Upload document"
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "C13",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/renew",
+      "chapter": "Renew",
+      "tab": {
+        "label": "Renew",
+        "href": "/c/renew",
+        "summary": "Your renewal quote, explained line by line."
+      },
+      "narration": "Renew shows each renewal with its due date and quoted premium. Priya's is due on the third of January at twelve thousand eight hundred rupees, no change from last year.",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "text": "REN-40105",
+            "exact": true
+          },
+          "offset": 0.2,
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Renewal due",
+            "exact": true
+          },
+          "hold": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Quoted premium",
+            "exact": true
+          },
+          "hold": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Change",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "See the status"
+          },
+          "navigates": true
+        }
+      ]
+    },
+    {
+      "id": "C14",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/renew/REN-40105",
+      "narration": "Renewal takes four steps: quote, check details, pay, and done. Right now an underwriter is taking a short look, and the page says plainly that no payment is taken until they decide.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "css": ".ui-steps__label:text-is(\"Quote\")"
+          },
+          "hold": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": ".ui-steps__label:text-is(\"Check details\")"
+          },
+          "ms": 500,
+          "hold": 450
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": ".ui-steps__label:text-is(\"Pay\")"
+          },
+          "ms": 500,
+          "hold": 450
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": ".ui-steps__label:text-is(\"Done\")"
+          },
+          "ms": 500,
+          "hold": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "An underwriter is reviewing this renewal",
+            "exact": true
+          },
+          "hold": 2400
+        }
+      ]
+    },
+    {
+      "id": "C15",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/renew/REN-40105",
+      "narration": "The quote compares every line of last year against this year, in plain words. Her claims don't raise the price, and renewing on time keeps her fifty-thousand-rupee bonus.",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Why your premium changed"
+          },
+          "offset": 0.05,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": "main th:text-is(\"Base premium\")"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": "main th:text-is(\"Claims this year\")"
+          },
+          "hold": 1600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "What you keep"
+          },
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "C16",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/network",
+      "chapter": "Find a hospital or garage",
+      "tab": {
+        "label": "Find a hospital or garage",
+        "href": "/c/network",
+        "summary": "Network hospitals and garages by city, and where cashless works."
+      },
+      "narration": "Find a hospital or garage lists the network by city. Filtering to hospitals, she can see that CityCare in Mumbai has paused cashless for now, while Sunrise Multispecialty in Pune offers it.",
+      "steps": [
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "Hospitals",
+            "exact": true
+          },
+          "navigates": true
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "CityCare Hospital"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Cashless suspended",
+            "exact": true
+          },
+          "hold": 1300
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Sunrise Multispecialty Hospital"
+          },
+          "offset": 0.35,
+          "ms": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Sunrise Multispecialty Hospital"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Cashless available",
+            "exact": true,
+            "nth": 1
+          },
+          "hold": 1100
+        }
+      ]
+    },
+    {
+      "id": "C17",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/payments",
+      "chapter": "Payments & mandates",
+      "tab": {
+        "label": "Payments & mandates",
+        "href": "/c/payments",
+        "summary": "Claim payouts, renewal receipts, auto-debit and verified bank accounts."
+      },
+      "narration": "Payments and mandates is where claim payouts, renewal receipts and auto-debit mandates appear. Money only goes to a verified account in her name, shown partly hidden, and any change starts a short safety wait.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Payment history"
+          },
+          "hold": 600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Verified bank accounts"
+          },
+          "hold": 800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "8765",
+            "exact": false
+          },
+          "hold": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "A wait after changes",
+            "exact": true
+          },
+          "hold": 1300
+        }
+      ]
+    },
+    {
+      "id": "C18",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/assistant",
+      "chapter": "Assistant",
+      "tab": {
+        "label": "Assistant",
+        "href": "/c/assistant",
+        "summary": "Answers from your own records, and a person whenever you want one."
+      },
+      "narration": "The assistant answers from Priya's own records. She asks where her claim ending two-oh-nine is, and gets a straight answer with the record it's based on. She can ask for a person at any time.",
+      "steps": [
+        {
+          "do": "fill",
+          "target": {
+            "label": "Type your question"
+          },
+          "value": "Where is my claim CLM-104209?",
+          "delay": 35,
+          "ms": 600
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "Send",
+            "exact": true
+          },
+          "submit": true,
+          "hold": 400
+        },
+        {
+          "do": "wait",
+          "ms": 3200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Talk to a person"
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "C19",
+      "type": "slide",
+      "narration": "Finally, her account: complaints, messages, settings and help.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Part 3",
+        "heading": "You and your account",
+        "sub": "Complaints, messages, settings and help"
+      }
+    },
+    {
+      "id": "C20",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/grievances",
+      "chapter": "Complaints",
+      "tab": {
+        "label": "Complaints",
+        "href": "/c/grievances",
+        "summary": "Raise a complaint and track it, with a reply within 14 days."
+      },
+      "narration": "Complaints keeps each one on record, with its reference, its status and the date a reply is due, always within fourteen days. The escalation ladder shows where to go next if the answer isn't right. Raising a new complaint takes just a few lines.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "GRV-2301"
+          },
+          "ms": 500,
+          "hold": 1600
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "text": "Escalation ladder"
+          },
+          "offset": 0.15,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Escalation ladder"
+          },
+          "ms": 500,
+          "hold": 1500
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Raise a complaint"
+          },
+          "offset": 0.12,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "label": "What is this about?"
+          },
+          "ms": 500,
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "label": "What happened?"
+          },
+          "ms": 500,
+          "hold": 900
+        },
+        {
+          "do": "scroll",
+          "by": 0.25,
+          "ms": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Submit complaint"
+          },
+          "ms": 500,
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "C21",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/notifications",
+      "chapter": "Notifications",
+      "tab": {
+        "label": "Notifications",
+        "href": "/c/notifications",
+        "summary": "Every message we have sent you, in one place."
+      },
+      "narration": "Notifications keeps every message we've sent her in one place, newest first, so she never has to search her inbox for an update.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "Messages",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "scroll",
+          "by": 0.45,
+          "ms": 1300
+        },
+        {
+          "do": "scroll",
+          "by": 0.35,
+          "ms": 1200
+        }
+      ]
+    },
+    {
+      "id": "C22",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/profile",
+      "chapter": "Profile & consent",
+      "tab": {
+        "label": "Profile & consent",
+        "href": "/c/profile",
+        "summary": "Your language, how we reach you, and every consent."
+      },
+      "narration": "Profile and consent holds her contact details and her choices: her language, English or Hindi, the channel we use to reach her, and exactly which consents are switched on.",
+      "steps": [
+        {
+          "do": "hover",
+          "target": {
+            "text": "Preferred channel",
+            "exact": true,
+            "nth": 0
+          },
+          "hold": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Consents on",
+            "exact": true
+          },
+          "hold": 700
+        },
+        {
+          "do": "scroll",
+          "by": 0.35,
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "label": "Language"
+          },
+          "hold": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "label": "Preferred channel"
+          },
+          "hold": 1100
+        }
+      ]
+    },
+    {
+      "id": "C23",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c/help",
+      "chapter": "Help & guides",
+      "tab": {
+        "label": "Help & guides",
+        "href": "/c/help",
+        "summary": "What to do when something happens, in plain words."
+      },
+      "narration": "And Help and guides explains what to do when something happens, whether it's a hospital stay, a reimbursement or a car accident, with a clear reminder that we never ask for an OTP.",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Hospital admission (cashless)"
+          },
+          "offset": 0.2,
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Hospital admission (cashless)"
+          },
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Reimbursement after treatment"
+          },
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Vehicle accident or damage"
+          },
+          "hold": 1000
+        },
+        {
+          "do": "top",
+          "ms": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "We never ask for your OTP",
+            "exact": true
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "C24",
+      "type": "slide",
+      "chapter": "Summary",
+      "narration": "So that's the customer portal, from top to bottom: the Dashboard, Policies, Claims, Start a claim, Renew, Find a hospital or garage, Payments and mandates, the Assistant, Complaints, Notifications, Profile and consent, and Help and guides.",
+      "slide": {
+        "kind": "summary",
+        "eyebrow": "Customer portal",
+        "heading": "Everything in one place",
+        "items": [
+          "Dashboard",
+          "Policies",
+          "Claims",
+          "Start a claim",
+          "Renew",
+          "Find a hospital or garage",
+          "Payments & mandates",
+          "Assistant",
+          "Complaints",
+          "Notifications",
+          "Profile & consent",
+          "Help & guides"
+        ]
+      }
+    },
+    {
+      "id": "C25",
+      "type": "slide",
+      "narration": "Everything about her cover, in one place, in plain words. Abhaya. Clear cover, honest claims.",
+      "slide": {
+        "kind": "closing",
+        "heading": "Abhaya Insurance",
+        "sub": "Clear cover, honest claims."
+      }
+    }
+  ]
+}

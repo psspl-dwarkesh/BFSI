@@ -1,0 +1,324 @@
+WEBVTT
+
+1
+00:00:00.391 --> 00:00:05.871
+An insurer's rules change all the time:
+limits, wording, who can do what.
+
+2
+00:00:05.938 --> 00:00:08.711
+The Abhaya Control Console
+makes every one of those
+
+3
+00:00:08.751 --> 00:00:12.304
+changes deliberate,
+reviewed and on the record.
+
+4
+00:00:12.671 --> 00:00:14.714
+We'll start as a rules configurator.
+
+5
+00:00:14.781 --> 00:00:19.715
+The overview shows the console at a
+glance: thirty-five people with access,
+
+6
+00:00:19.755 --> 00:00:24.714
+one configuration change waiting for
+approval, and no kill switches paused.
+
+7
+00:00:25.110 --> 00:00:28.312
+Further down, the change
+in flight is spelled out:
+
+8
+00:00:28.352 --> 00:00:32.674
+a draft that raises claims audit
+sampling to twelve percent.
+
+9
+00:00:32.753 --> 00:00:35.448
+Live configuration is counted by kind,
+
+10
+00:00:35.488 --> 00:00:39.171
+and all thirty-five accounts
+use multi-factor sign-in.
+
+11
+00:00:39.504 --> 00:00:44.854
+The AI Analyst answers questions in plain
+English, straight from live records.
+
+12
+00:00:44.921 --> 00:00:47.915
+It only covers what this
+person's role can see,
+
+13
+00:00:47.955 --> 00:00:51.247
+so every suggestion here
+is about rule sets.
+
+14
+00:00:51.604 --> 00:00:54.207
+Let's ask it which rule
+sets are live right now.
+
+15
+00:00:54.286 --> 00:00:58.504
+It reads the records and answers
+in a moment: one rule set,
+
+16
+00:00:58.544 --> 00:01:03.087
+renewal add-ons, on version
+one, approved by Arjun Reddy.
+
+17
+00:01:03.424 --> 00:01:05.467
+Next, people and access.
+
+18
+00:01:06.024 --> 00:01:08.406
+Now we switch to a compliance auditor,
+
+19
+00:01:08.446 --> 00:01:11.986
+who can open every page in the
+console, but only to look.
+
+20
+00:01:12.040 --> 00:01:15.372
+Users and roles lists all
+thirty-five accounts,
+
+21
+00:01:15.412 --> 00:01:20.619
+from console admins and staff to partners
+and customers, each with their roles.
+
+22
+00:01:20.971 --> 00:01:24.303
+Granting a role is a
+request, not a switch.
+
+23
+00:01:24.383 --> 00:01:28.262
+It needs a reason, a different
+security admin must approve it,
+
+24
+00:01:28.302 --> 00:01:31.100
+and clashing combinations
+of roles are blocked.
+
+25
+00:01:31.437 --> 00:01:36.410
+Access reviews is where that
+second person approves each grant,
+
+26
+00:01:36.450 --> 00:01:40.472
+and where every role is
+regularly confirmed or revoked.
+
+27
+00:01:40.552 --> 00:01:45.785
+The reviewer is never the person under
+review, and today the queue is clear.
+
+28
+00:01:46.137 --> 00:01:47.503
+Next, decisioning.
+
+29
+00:01:48.737 --> 00:01:52.225
+Back with the rules configurator,
+in the Rules studio.
+
+30
+00:01:52.266 --> 00:01:57.147
+Every rule set is versioned,
+and only one version is live.
+
+31
+00:01:57.214 --> 00:02:01.627
+Renewal add-ons is on version
+one, approved by Arjun Reddy,
+
+32
+00:02:01.667 --> 00:02:03.710
+a different person from its author.
+
+33
+00:02:04.024 --> 00:02:07.187
+Each change moves through
+the same steps: draft,
+
+34
+00:02:07.227 --> 00:02:12.239
+tested, approved, scheduled,
+live and finally retired.
+
+35
+00:02:12.305 --> 00:02:16.822
+And every decision records the
+exact rule version it used.
+
+36
+00:02:17.256 --> 00:02:22.464
+Thresholds are the limits decisions
+run on, such as a fast-lane maximum
+
+37
+00:02:22.504 --> 00:02:27.059
+of twenty-five thousand rupees and
+a ten percent audit sampling rate.
+
+38
+00:02:27.450 --> 00:02:31.876
+Here's a change waiting: raising
+audit sampling to twelve percent.
+
+39
+00:02:31.942 --> 00:02:36.589
+It's tested against past claims first,
+and its author can't approve it.
+
+40
+00:02:36.669 --> 00:02:38.230
+A different person must.
+
+41
+00:02:38.604 --> 00:02:43.278
+Templates holds every message customers
+receive, eighty-three of them,
+
+42
+00:02:43.318 --> 00:02:47.301
+all approved by compliance, each
+with its category and channels,
+
+43
+00:02:47.341 --> 00:02:51.181
+from SMS and WhatsApp
+to email and the app.
+
+44
+00:02:51.537 --> 00:02:58.332
+The Model registry tracks each scoring
+model: its stage, owner, accuracy and drift.
+
+45
+00:02:58.451 --> 00:03:02.239
+Fraud model version three is
+the champion in production,
+
+46
+00:03:02.279 --> 00:03:06.132
+while version four runs in
+shadow until it proves itself.
+
+47
+00:03:06.504 --> 00:03:09.589
+And finally, the network and oversight.
+
+48
+00:03:09.950 --> 00:03:14.389
+Partner network lists every
+hospital, garage, surveyor,
+
+49
+00:03:14.429 --> 00:03:19.831
+investigator and agency, with empanelment,
+cashless status and a risk score.
+
+50
+00:03:19.898 --> 00:03:22.189
+CityCare Hospital, for example,
+
+51
+00:03:22.229 --> 00:03:25.886
+scores sixty-two and has its
+cashless service suspended.
+
+52
+00:03:26.237 --> 00:03:31.340
+The Audit explorer keeps a record
+of every action, newest first:
+
+53
+00:03:31.380 --> 00:03:34.725
+when it happened, who or what
+did it, and what was done.
+
+54
+00:03:35.104 --> 00:03:36.874
+It can be filtered by action,
+
+55
+00:03:36.914 --> 00:03:41.066
+here changes to claim status,
+showing which claim and why.
+
+56
+00:03:41.120 --> 00:03:45.897
+And exactly what's shown can be exported
+for a regulator or an internal review.
+
+57
+00:03:46.237 --> 00:03:50.624
+System health brings together the
+controls that matter in an incident.
+
+58
+00:03:50.690 --> 00:03:55.312
+Each automated decision point, such as
+straight-through claims or automatic
+
+59
+00:03:55.352 --> 00:04:00.311
+renewal debits, can be paused on its own,
+and right now all three are running.
+
+60
+00:04:00.697 --> 00:04:04.603
+Further down, open work
+is shown queue by queue,
+
+61
+00:04:04.643 --> 00:04:07.115
+and declared catastrophes
+are tracked here.
+
+62
+00:04:07.195 --> 00:04:11.112
+One is active today: the
+west-coast monsoon floods.
+
+63
+00:04:11.437 --> 00:04:17.126
+That's the Control Console: the dashboard,
+the AI Analyst, users and roles,
+
+64
+00:04:17.166 --> 00:04:22.712
+access reviews, the rules studio,
+thresholds, templates, the model registry,
+
+65
+00:04:22.752 --> 00:04:26.123
+the partner network, the audit
+explorer and system health.
+
+66
+00:04:26.471 --> 00:04:28.240
+Abhaya Control Console.
+
+67
+00:04:28.320 --> 00:04:30.936
+Change with confidence, and prove it.

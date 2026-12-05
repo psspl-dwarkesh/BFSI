@@ -1,0 +1,137 @@
+{
+  "video": "customer",
+  "portal": "customer",
+  "title": "Customer portal overview",
+  "src": "/video/customer.mp4",
+  "poster": "/video/customer.jpg",
+  "captions": "/video/customer.vtt",
+  "duration": 302.4,
+  "chapters": [
+    {
+      "title": "Dashboard",
+      "start": 14.83
+    },
+    {
+      "title": "Policies",
+      "start": 45.6
+    },
+    {
+      "title": "Claims",
+      "start": 75.2
+    },
+    {
+      "title": "Start a claim",
+      "start": 104.63
+    },
+    {
+      "title": "Renew",
+      "start": 146.13
+    },
+    {
+      "title": "Find a hospital or garage",
+      "start": 181.57
+    },
+    {
+      "title": "Payments & mandates",
+      "start": 195.27
+    },
+    {
+      "title": "Assistant",
+      "start": 210.6
+    },
+    {
+      "title": "Complaints",
+      "start": 229.17
+    },
+    {
+      "title": "Notifications",
+      "start": 246.03
+    },
+    {
+      "title": "Profile & consent",
+      "start": 254.63
+    },
+    {
+      "title": "Help & guides",
+      "start": 266.77
+    },
+    {
+      "title": "Summary",
+      "start": 278.47
+    }
+  ],
+  "tabs": [
+    {
+      "label": "Dashboard",
+      "href": "/c",
+      "summary": "Your cover, open claims and next renewal at a glance.",
+      "start": 14.83
+    },
+    {
+      "label": "Policies",
+      "href": "/c/policies",
+      "summary": "Every policy, its cover, premium, dates and who is covered.",
+      "start": 45.6
+    },
+    {
+      "label": "Claims",
+      "href": "/c/claims",
+      "summary": "Every claim in one place, with its status and full timeline.",
+      "start": 75.2
+    },
+    {
+      "label": "Start a claim",
+      "href": "/c/claims/new",
+      "summary": "File a claim in a few minutes and get a claim number at once.",
+      "start": 104.63
+    },
+    {
+      "label": "Renew",
+      "href": "/c/renew",
+      "summary": "Your renewal quote, explained line by line.",
+      "start": 146.13
+    },
+    {
+      "label": "Find a hospital or garage",
+      "href": "/c/network",
+      "summary": "Network hospitals and garages by city, and where cashless works.",
+      "start": 181.57
+    },
+    {
+      "label": "Payments & mandates",
+      "href": "/c/payments",
+      "summary": "Claim payouts, renewal receipts, auto-debit and verified bank accounts.",
+      "start": 195.27
+    },
+    {
+      "label": "Assistant",
+      "href": "/c/assistant",
+      "summary": "Answers from your own records, and a person whenever you want one.",
+      "start": 210.6
+    },
+    {
+      "label": "Complaints",
+      "href": "/c/grievances",
+      "summary": "Raise a complaint and track it, with a reply within 14 days.",
+      "start": 229.17
+    },
+    {
+      "label": "Notifications",
+      "href": "/c/notifications",
+      "summary": "Every message we have sent you, in one place.",
+      "start": 246.03
+    },
+    {
+      "label": "Profile & consent",
+      "href": "/c/profile",
+      "summary": "Your language, how we reach you, and every consent.",
+      "start": 254.63
+    },
+    {
+      "label": "Help & guides",
+      "href": "/c/help",
+      "summary": "What to do when something happens, in plain words.",
+      "start": 266.77
+    }
+  ]
+}

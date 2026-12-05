@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import './frame.css';
 import './page.css';
-import { PortalShell, ComplianceFooter, LanguageSwitch, ThemeToggle, Icon, HeaderPopover, PopoverSubmit, type ShellNavSection } from '@/ui';
+import { PortalShell, ComplianceFooter, LanguageSwitch, ThemeToggle, Icon, HeaderPopover, PopoverSubmit, WalkthroughPlayer, type ShellNavSection } from '@/ui';
 import { getLocale, getTheme } from '@/i18n';
 import { formatDuration } from '@/i18n/shared';
 import { ROLE_LABELS, type Portal, type UserActor } from '@/server/core/types';
@@ -123,19 +123,24 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
     </span>
   ) : null;
 
+  // The walkthrough player sits beside the shell (not inside <main>, whose container query would trap its fixed
+  // position). Each portal layout renders this frame, so the player stays mounted while the viewer moves between pages.
   return (
-    <PortalShell
-      portal={portal}
-      brand={BRAND[portal]}
-      user={{ name: actor.name, roleLabel: roleLabel(actor) }}
-      sections={sections}
-      locale={locale}
-      topbarSlot={clockSlot || topbarSlot ? <>{clockSlot}{topbarSlot}</> : undefined}
-      userSlot={<>{roleSwitcher}<LanguageSwitch current={locale} /></>}
-      profileMenu={profileMenu}
-      footer={portal === 'customer' ? <ComplianceFooter locale={locale} /> : undefined}
-    >
-      {children}
-    </PortalShell>
+    <>
+      <PortalShell
+        portal={portal}
+        brand={BRAND[portal]}
+        user={{ name: actor.name, roleLabel: roleLabel(actor) }}
+        sections={sections}
+        locale={locale}
+        topbarSlot={clockSlot || topbarSlot ? <>{clockSlot}{topbarSlot}</> : undefined}
+        userSlot={<>{roleSwitcher}<LanguageSwitch current={locale} /></>}
+        profileMenu={profileMenu}
+        footer={portal === 'customer' ? <ComplianceFooter locale={locale} /> : undefined}
+      >
+        {children}
+      </PortalShell>
+      <WalkthroughPlayer portal={portal} locale={locale} />
+    </>
   );
 }

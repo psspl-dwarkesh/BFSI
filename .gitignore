@@ -11,3 +11,7 @@
 
 .vercel
 .env*
+
+# walkthrough video pipeline
+.video-cache/
+scripts/video/node_modules/

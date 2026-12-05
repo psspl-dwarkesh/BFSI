@@ -1,0 +1,974 @@
+{
+  "video": "admin",
+  "portal": "admin",
+  "title": "Admin console overview",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    {
+      "id": "A00",
+      "type": "slide",
+      "narration": "An insurer's rules change all the time: limits, wording, who can do what. The Abhaya Control Console makes every one of those changes deliberate, reviewed and on the record.",
+      "slide": {
+        "kind": "title",
+        "eyebrow": "Admin console",
+        "heading": "Every rule, every role, every change: under control",
+        "sub": "Abhaya Control Console"
+      }
+    },
+    {
+      "id": "A01",
+      "type": "app",
+      "narration": "We'll start as a rules configurator. The overview shows the console at a glance: thirty-five people with access, one configuration change waiting for approval, and no kill switches paused.",
+      "chapter": "Dashboard",
+      "tab": {
+        "label": "Dashboard",
+        "href": "/admin",
+        "summary": "The console at a glance: access, changes awaiting approval, live configuration and activity."
+      },
+      "persona": "admin-rules",
+      "route": "/admin",
+      "lowerThird": "Rules configurator",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "People with access"
+          },
+          "hold": 1400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Changes awaiting approval"
+          },
+          "hold": 1600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Kill switches paused"
+          },
+          "hold": 1400
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "type": "app",
+      "narration": "Further down, the change in flight is spelled out: a draft that raises claims audit sampling to twelve percent. Live configuration is counted by kind, and all thirty-five accounts use multi-factor sign-in.",
+      "persona": "admin-rules",
+      "route": "/admin",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Configuration changes in flight"
+          },
+          "offset": 0.12
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Raise STP audit sampling to 12%"
+          },
+          "hold": 2200
+        },
+        {
+          "do": "scroll",
+          "by": 0.55
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Configuration in force"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Active users with MFA"
+          },
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "type": "app",
+      "narration": "The AI Analyst answers questions in plain English, straight from live records. It only covers what this person's role can see, so every suggestion here is about rule sets.",
+      "chapter": "AI Analyst",
+      "tab": {
+        "label": "AI Analyst",
+        "href": "/admin/assistant",
+        "summary": "Plain-English questions answered from live records, limited to what your role can see."
+      },
+      "persona": "admin-rules",
+      "route": "/admin/assistant",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Ask me about rule sets"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Which rule sets are live?"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Rule set versions in flight"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Rule set history"
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "type": "app",
+      "narration": "Let's ask it which rule sets are live right now. It reads the records and answers in a moment: one rule set, renewal add-ons, on version one, approved by Arjun Reddy.",
+      "persona": "admin-rules",
+      "route": "/admin/assistant",
+      "steps": [
+        {
+          "do": "type",
+          "target": {
+            "label": "Your question"
+          },
+          "value": "Which rule sets are live right now?",
+          "delay": 28,
+          "ms": 500
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "button",
+            "name": "Ask",
+            "exact": true
+          },
+          "ms": 450,
+          "hold": 2000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "renewal_addons",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "Open rule sets"
+          },
+          "hold": 1000
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "type": "slide",
+      "narration": "Next, people and access.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 2",
+        "heading": "People",
+        "sub": "Who has access, and who said yes"
+      }
+    },
+    {
+      "id": "A06",
+      "type": "app",
+      "narration": "Now we switch to a compliance auditor, who can open every page in the console, but only to look. Users and roles lists all thirty-five accounts, from console admins and staff to partners and customers, each with their roles.",
+      "chapter": "Users & roles",
+      "tab": {
+        "label": "Users & roles",
+        "href": "/admin/users",
+        "summary": "Everyone with access, their roles and scope; new roles are requested and need a second approver."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/users",
+      "lowerThird": "Compliance auditor",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Control-console admins"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Operations staff"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "All users"
+          },
+          "offset": 0.1
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "People by kind"
+          },
+          "hold": 1400
+        },
+        {
+          "do": "move",
+          "x": 0.42,
+          "y": 0.42,
+          "ms": 800
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "type": "app",
+      "narration": "Granting a role is a request, not a switch. It needs a reason, a different security admin must approve it, and clashing combinations of roles are blocked.",
+      "persona": "admin-audit",
+      "route": "/admin/users",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Grant a role"
+          },
+          "offset": 0.15,
+          "ms": 1400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "placeholder": "Why this access is needed"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Request role (needs approval)"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "A different security admin must approve"
+          },
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "type": "app",
+      "narration": "Access reviews is where that second person approves each grant, and where every role is regularly confirmed or revoked. The reviewer is never the person under review, and today the queue is clear.",
+      "chapter": "Access reviews",
+      "tab": {
+        "label": "Access reviews",
+        "href": "/admin/access",
+        "summary": "Second-person approval of role grants and periodic recertification of every role."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/access",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Periodic recertification"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Recertification queue"
+          },
+          "offset": 0.15
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Reviewer is never the same person"
+          },
+          "hold": 1800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Each pending grant needs a second person"
+          },
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "type": "slide",
+      "narration": "Next, decisioning.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 3",
+        "heading": "Decisioning",
+        "sub": "Rules, limits, messages and models"
+      }
+    },
+    {
+      "id": "A10",
+      "type": "app",
+      "narration": "Back with the rules configurator, in the Rules studio. Every rule set is versioned, and only one version is live. Renewal add-ons is on version one, approved by Arjun Reddy, a different person from its author.",
+      "chapter": "Rules studio",
+      "tab": {
+        "label": "Rules studio",
+        "href": "/admin/rules",
+        "summary": "Every rule set as versions; only one is live, and each was approved by someone other than its author."
+      },
+      "persona": "admin-rules",
+      "route": "/admin/rules",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Only one version is live"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "renewal_addons"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "approved by Arjun Reddy"
+          },
+          "hold": 2200
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "type": "app",
+      "narration": "Each change moves through the same steps: draft, tested, approved, scheduled, live and finally retired. And every decision records the exact rule version it used.",
+      "persona": "admin-rules",
+      "route": "/admin/rules",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Lifecycle"
+          },
+          "offset": 0.2
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "draft",
+            "exact": true
+          },
+          "hold": 500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "approved",
+            "exact": true
+          },
+          "hold": 500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "live",
+            "exact": true,
+            "within": "aside"
+          },
+          "hold": 500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "retired",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "top",
+          "ms": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Decisions record the exact version they used"
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "type": "app",
+      "narration": "Thresholds are the limits decisions run on, such as a fast-lane maximum of twenty-five thousand rupees and a ten percent audit sampling rate.",
+      "chapter": "Thresholds",
+      "tab": {
+        "label": "Thresholds",
+        "href": "/admin/thresholds",
+        "summary": "The caps, limits and sampling rates decisions run on, changed only through approved versions."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/thresholds",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Live values (version 1)"
+          },
+          "offset": 0.15
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Fast Lane Max"
+          },
+          "hold": 1800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Sampling Rate Percent"
+          },
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "type": "app",
+      "narration": "Here's a change waiting: raising audit sampling to twelve percent. It's tested against past claims first, and its author can't approve it. A different person must.",
+      "persona": "admin-audit",
+      "route": "/admin/thresholds",
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "text": "Draft version 2 awaiting approval"
+          },
+          "offset": 0.15,
+          "ms": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Raise STP audit sampling to 12%"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Run replay test"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Needs a different person to approve it"
+          },
+          "hold": 2000
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "type": "app",
+      "narration": "Templates holds every message customers receive, eighty-three of them, all approved by compliance, each with its category and channels, from SMS and WhatsApp to email and the app.",
+      "chapter": "Templates",
+      "tab": {
+        "label": "Templates",
+        "href": "/admin/templates",
+        "summary": "Every customer message by category and channel, with its compliance approval."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/templates",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Live templates"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Compliance approved"
+          },
+          "hold": 1400
+        },
+        {
+          "do": "scroll",
+          "by": 0.5
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "claim.approved",
+            "exact": true
+          },
+          "hold": 1500
+        },
+        {
+          "do": "scroll",
+          "by": 0.5,
+          "ms": 1600
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "type": "app",
+      "narration": "The Model registry tracks each scoring model: its stage, owner, accuracy and drift. Fraud model version three is the champion in production, while version four runs in shadow until it proves itself.",
+      "chapter": "Model registry",
+      "tab": {
+        "label": "Model registry",
+        "href": "/admin/models",
+        "summary": "Each scoring model with its stage, owner, metrics, drift and risk tier."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/models",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Models",
+            "exact": true
+          },
+          "offset": 0.15
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "fraud-model v3"
+          },
+          "hold": 1800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "auc 0.86"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "fraud-model v4"
+          },
+          "hold": 2000
+        }
+      ]
+    },
+    {
+      "id": "A16",
+      "type": "slide",
+      "narration": "And finally, the network and oversight.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 4",
+        "heading": "Network and oversight",
+        "sub": "Partners, the audit trail and system health"
+      }
+    },
+    {
+      "id": "A17",
+      "type": "app",
+      "narration": "Partner network lists every hospital, garage, surveyor, investigator and agency, with empanelment, cashless status and a risk score. CityCare Hospital, for example, scores sixty-two and has its cashless service suspended.",
+      "chapter": "Partner network",
+      "tab": {
+        "label": "Partner network",
+        "href": "/admin/network",
+        "summary": "Empanelled hospitals, garages and other partners with cashless status and risk scores."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/network",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Partners",
+            "exact": true
+          },
+          "offset": 0.12
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Sunrise Multispecialty Hospital"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "AutoFix Garage"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "R. Deshpande Surveyors"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "CityCare Hospital"
+          },
+          "hold": 2500
+        }
+      ]
+    },
+    {
+      "id": "A18",
+      "type": "app",
+      "narration": "The Audit explorer keeps a record of every action, newest first: when it happened, who or what did it, and what was done.",
+      "chapter": "Audit explorer",
+      "tab": {
+        "label": "Audit explorer",
+        "href": "/admin/audit",
+        "summary": "Every recorded action, newest first, filterable and exportable."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/audit",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Recent events"
+          },
+          "offset": 0.08,
+          "ms": 300
+        }
+      ],
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "move",
+          "x": 0.25,
+          "y": 0.345,
+          "ms": 700
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "move",
+          "x": 0.38,
+          "y": 0.345,
+          "ms": 600
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "move",
+          "x": 0.64,
+          "y": 0.345,
+          "ms": 600
+        },
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "move",
+          "x": 0.36,
+          "y": 0.52,
+          "ms": 700
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        }
+      ]
+    },
+    {
+      "id": "A19",
+      "type": "app",
+      "narration": "It can be filtered by action, here changes to claim status, showing which claim and why. And exactly what's shown can be exported for a regulator or an internal review.",
+      "persona": "admin-audit",
+      "route": "/admin/audit",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Recent events"
+          },
+          "offset": 0.08,
+          "ms": 300
+        }
+      ],
+      "steps": [
+        {
+          "do": "select",
+          "target": {
+            "label": "Action"
+          },
+          "value": "claim.status",
+          "hold": 1800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "button",
+            "name": "Export CSV"
+          },
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "A20",
+      "type": "app",
+      "narration": "System health brings together the controls that matter in an incident. Each automated decision point, such as straight-through claims or automatic renewal debits, can be paused on its own, and right now all three are running.",
+      "chapter": "System health",
+      "tab": {
+        "label": "System health",
+        "href": "/admin/health",
+        "summary": "Kill switches, work queues, catastrophe events and event volume."
+      },
+      "persona": "admin-audit",
+      "route": "/admin/health",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Kill switches"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "claim stp",
+            "exact": true
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "renewal auto debit",
+            "exact": true
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Running",
+            "exact": true,
+            "nth": 1
+          },
+          "hold": 1500
+        }
+      ],
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Kill switches"
+          },
+          "offset": 0.12,
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "A21",
+      "type": "app",
+      "narration": "Further down, open work is shown queue by queue, and declared catastrophes are tracked here. One is active today: the west-coast monsoon floods.",
+      "persona": "admin-audit",
+      "route": "/admin/health",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Kill switches"
+          },
+          "offset": 0.12,
+          "ms": 300
+        }
+      ],
+      "steps": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Work-queue depths"
+          },
+          "offset": 0.15,
+          "ms": 1400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Work-queue depths"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "claims manager",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Catastrophe events"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "West-coast monsoon floods",
+            "exact": true
+          },
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "A22",
+      "type": "slide",
+      "narration": "That's the Control Console: the dashboard, the AI Analyst, users and roles, access reviews, the rules studio, thresholds, templates, the model registry, the partner network, the audit explorer and system health.",
+      "chapter": "Summary",
+      "slide": {
+        "kind": "summary",
+        "heading": "Everything under control",
+        "items": [
+          "Dashboard",
+          "AI Analyst",
+          "Users & roles",
+          "Access reviews",
+          "Rules studio",
+          "Thresholds",
+          "Templates",
+          "Model registry",
+          "Partner network",
+          "Audit explorer",
+          "System health"
+        ]
+      }
+    },
+    {
+      "id": "A23",
+      "type": "slide",
+      "narration": "Abhaya Control Console. Change with confidence, and prove it.",
+      "slide": {
+        "kind": "closing",
+        "heading": "Abhaya Control Console",
+        "sub": "Change with confidence, and prove it."
+      }
+    }
+  ]
+}

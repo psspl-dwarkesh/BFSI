@@ -1,0 +1,110 @@
+{
+  "video": "overview",
+  "portal": "admin",
+  "title": "Platform overview",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    {
+      "id": "V00",
+      "type": "slide",
+      "narration": "Abhaya brings everyone involved in a health or motor claim, and every renewal that follows, onto the same page.",
+      "slide": { "kind": "title", "portal": "overview", "eyebrow": "Platform overview", "heading": "Claims and renewals, end to end", "sub": "Abhaya Insurance" }
+    },
+    {
+      "id": "V01",
+      "type": "app",
+      "route": "/",
+      "narration": "It starts on the welcome page. One claim record follows the customer from the first report, through documents, coverage and the decision, all the way to payment and renewal.",
+      "chapter": "Welcome page",
+      "tab": { "label": "Welcome page", "href": "/", "summary": "How a claim moves from report to renewal, on one record." },
+      "steps": [
+        { "do": "wait", "ms": 1600 },
+        { "do": "hover", "target": { "role": "link", "name": "See how a claim moves" }, "hold": 500 },
+        { "do": "scroll", "by": 1.05, "ms": 1800 },
+        { "do": "wait", "ms": 1800 },
+        { "do": "scroll", "by": 0.6, "ms": 1400 }
+      ]
+    },
+    {
+      "id": "V02",
+      "type": "slide",
+      "narration": "There are four portals, one for each group of people: customers, partners, the operations team, and administrators.",
+      "chapter": "Four portals",
+      "slide": { "kind": "diagram", "portal": "overview", "heading": "Four portals, one record", "items": ["Customers", "Partners", "Operations", "Admin"] }
+    },
+    {
+      "id": "V03",
+      "type": "app",
+      "persona": "cust-midclaim",
+      "route": "/c",
+      "lowerThird": "Customer portal",
+      "narration": "Customers see their cover at a glance, follow each claim against a clear promise, upload documents and renew in a few steps.",
+      "chapter": "Customers",
+      "tab": { "label": "Customer portal", "href": "/c", "summary": "Policies, claims, renewals and help for policyholders." },
+      "steps": [
+        { "do": "wait", "ms": 1200 },
+        { "do": "scroll", "by": 0.55, "ms": 1500 },
+        { "do": "wait", "ms": 1500 },
+        { "do": "scroll", "by": 0.5, "ms": 1400 }
+      ]
+    },
+    {
+      "id": "V04",
+      "type": "app",
+      "persona": "partner-hospital",
+      "route": "/p/preauth",
+      "lowerThird": "Partner portal",
+      "narration": "Partners, such as a hospital's insurance desk, handle cashless approvals and discharge bills in the Partner Hub, with every response clock in view.",
+      "chapter": "Partners",
+      "tab": { "label": "Partner portal", "href": "/p", "summary": "Cashless pre-authorisation, discharge and payments for hospitals." },
+      "steps": [
+        { "do": "wait", "ms": 1400 },
+        { "do": "scroll", "by": 0.5, "ms": 1500 },
+        { "do": "wait", "ms": 2000 }
+      ]
+    },
+    {
+      "id": "V05",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/approvals",
+      "lowerThird": "Operations portal",
+      "narration": "The operations team assesses, approves and pays, always within their own limits, and with a second person checking every decision that needs one.",
+      "chapter": "Operations",
+      "tab": { "label": "Operations portal", "href": "/ops", "summary": "Queues, adjudication, approvals, fraud, payments and analytics." },
+      "steps": [
+        { "do": "wait", "ms": 1400 },
+        { "do": "scroll", "by": 0.5, "ms": 1500 },
+        { "do": "wait", "ms": 2200 }
+      ]
+    },
+    {
+      "id": "V06",
+      "type": "app",
+      "persona": "admin-rules",
+      "route": "/admin/rules",
+      "lowerThird": "Admin console",
+      "narration": "And administrators control the rules, the roles and the audit trail behind it all. Every change is tested, approved and recorded before it takes effect.",
+      "chapter": "Admin",
+      "tab": { "label": "Admin console", "href": "/admin", "summary": "Rules, roles, templates, models, network and audit." },
+      "steps": [
+        { "do": "wait", "ms": 1400 },
+        { "do": "scroll", "by": 0.5, "ms": 1500 },
+        { "do": "wait", "ms": 2400 }
+      ]
+    },
+    {
+      "id": "V07",
+      "type": "slide",
+      "narration": "Here's one claim from start to finish. The customer reports it. The hospital or garage adds the details. Operations checks the cover and decides. The money is paid. And the renewal remembers what happened.",
+      "chapter": "One claim, end to end",
+      "slide": { "kind": "diagram", "layout": "flow", "portal": "overview", "heading": "One claim, end to end", "items": ["Customer reports", "Hospital or garage adds details", "Operations checks cover", "Decision", "Payment", "Renewal"] }
+    },
+    {
+      "id": "V08",
+      "type": "slide",
+      "narration": "Choose a portal above to watch its full tour.",
+      "slide": { "kind": "closing", "portal": "overview", "heading": "Abhaya Insurance", "sub": "Pick a portal above to watch its full tour." }
+    }
+  ]
+}

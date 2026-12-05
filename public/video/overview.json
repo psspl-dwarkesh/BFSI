@@ -1,0 +1,71 @@
+{
+  "video": "overview",
+  "portal": "admin",
+  "title": "Platform overview",
+  "src": "/video/overview.mp4",
+  "poster": "/video/overview.jpg",
+  "captions": "/video/overview.vtt",
+  "duration": 85.1,
+  "chapters": [
+    {
+      "title": "Welcome page",
+      "start": 8.2
+    },
+    {
+      "title": "Four portals",
+      "start": 19.13
+    },
+    {
+      "title": "Customers",
+      "start": 27.6
+    },
+    {
+      "title": "Partners",
+      "start": 36.53
+    },
+    {
+      "title": "Operations",
+      "start": 46.23
+    },
+    {
+      "title": "Admin",
+      "start": 56.33
+    },
+    {
+      "title": "One claim, end to end",
+      "start": 67.33
+    }
+  ],
+  "tabs": [
+    {
+      "label": "Welcome page",
+      "href": "/",
+      "summary": "How a claim moves from report to renewal, on one record.",
+      "start": 8.2
+    },
+    {
+      "label": "Customer portal",
+      "href": "/c",
+      "summary": "Policies, claims, renewals and help for policyholders.",
+      "start": 27.6
+    },
+    {
+      "label": "Partner portal",
+      "href": "/p",
+      "summary": "Cashless pre-authorisation, discharge and payments for hospitals.",
+      "start": 36.53
+    },
+    {
+      "label": "Operations portal",
+      "href": "/ops",
+      "summary": "Queues, adjudication, approvals, fraud, payments and analytics.",
+      "start": 46.23
+    },
+    {
+      "label": "Admin console",
+      "href": "/admin",
+      "summary": "Rules, roles, templates, models, network and audit.",
+      "start": 56.33
+    }
+  ]
+}

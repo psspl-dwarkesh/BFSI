@@ -1,0 +1,18 @@
+{
+  "name": "abhaya-walkthrough-video",
+  "private": true,
+  "type": "module",
+  "description": "Walkthrough video pipeline: Playwright capture, Edge/Cartesia narration, FFmpeg assembly. Not part of the app build.",
+  "scripts": {
+    "all": "node run.mjs",
+    "tts": "node tts.mjs",
+    "slides": "node slides.mjs",
+    "capture": "node capture.mjs",
+    "assemble": "node assemble.mjs",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "msedge-tts": "^2.1.1",
+    "playwright": "^1.65.2"
+  }
+}

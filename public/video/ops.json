@@ -1,0 +1,137 @@
+{
+  "video": "ops",
+  "portal": "ops",
+  "title": "Operations portal overview",
+  "src": "/video/ops.mp4",
+  "poster": "/video/ops.jpg",
+  "captions": "/video/ops.vtt",
+  "duration": 334.2,
+  "chapters": [
+    {
+      "title": "Dashboard",
+      "start": 11.43
+    },
+    {
+      "title": "Claims",
+      "start": 39.33
+    },
+    {
+      "title": "Claim 360",
+      "start": 53.43
+    },
+    {
+      "title": "Adjudication",
+      "start": 96.93
+    },
+    {
+      "title": "Approvals",
+      "start": 140.07
+    },
+    {
+      "title": "Fraud alerts",
+      "start": 179.6
+    },
+    {
+      "title": "Retention",
+      "start": 204.5
+    },
+    {
+      "title": "Payment operations",
+      "start": 221.17
+    },
+    {
+      "title": "Grievance desk",
+      "start": 236.37
+    },
+    {
+      "title": "Renewal campaigns",
+      "start": 252.33
+    },
+    {
+      "title": "Manager dashboards",
+      "start": 270.83
+    },
+    {
+      "title": "Claims analytics",
+      "start": 286.47
+    },
+    {
+      "title": "Summary",
+      "start": 312.63
+    }
+  ],
+  "tabs": [
+    {
+      "label": "Dashboard",
+      "href": "/ops",
+      "summary": "My queue: assigned claims, promise clocks, recent activity and open tasks.",
+      "start": 11.43
+    },
+    {
+      "label": "Claims",
+      "href": "/ops/claims",
+      "summary": "Every claim in your lines and regions, with status, promise clock and owner.",
+      "start": 39.33
+    },
+    {
+      "label": "Claim 360",
+      "href": "/ops/claims",
+      "summary": "One claim on one screen: timeline, cover, bill lines, decision and fraud signal.",
+      "start": 53.43
+    },
+    {
+      "label": "Adjudication",
+      "href": "/ops/adjudication",
+      "summary": "The decision queue, earliest promise first, with each assessed line and its reason.",
+      "start": 96.93
+    },
+    {
+      "label": "Approvals",
+      "href": "/ops/approvals",
+      "summary": "Recommendations above someone's limit, shown before and after, decided by a second person.",
+      "start": 140.07
+    },
+    {
+      "label": "Fraud alerts",
+      "href": "/ops/fraud",
+      "summary": "Why a claim was flagged, with score and reasons, and a recorded disposition.",
+      "start": 179.6
+    },
+    {
+      "label": "Retention",
+      "href": "/ops/retention",
+      "summary": "Customers whose claim experience puts renewal at risk, and the signals behind it.",
+      "start": 204.5
+    },
+    {
+      "label": "Payment operations",
+      "href": "/ops/payments",
+      "summary": "Every payout with payee, method, amount and status, checked against the bank file.",
+      "start": 221.17
+    },
+    {
+      "label": "Grievance desk",
+      "href": "/ops/grievances",
+      "summary": "Every complaint on a 14-day promise, with the escalation ladder beyond it.",
+      "start": 236.37
+    },
+    {
+      "label": "Renewal campaigns",
+      "href": "/ops/renewals",
+      "summary": "The renewal book as a funnel, with propensity bands and conversion breakdowns.",
+      "start": 252.33
+    },
+    {
+      "label": "Manager dashboards",
+      "href": "/ops/dashboards",
+      "summary": "Where claims sit, promise-clock pressure by stage, workload and throughput.",
+      "start": 270.83
+    },
+    {
+      "label": "Claims analytics",
+      "href": "/ops/analytics",
+      "summary": "Turnaround, rejections, deductions and bottlenecks for any period or line.",
+      "start": 286.47
+    }
+  ]
+}

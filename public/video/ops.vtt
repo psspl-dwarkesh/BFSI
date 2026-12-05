@@ -1,0 +1,422 @@
+WEBVTT
+
+1
+00:00:00.417 --> 00:00:04.699
+Behind every customer screen
+is a team making decisions.
+
+2
+00:00:04.766 --> 00:00:08.307
+The Operations portal gives
+that team one place to work,
+
+3
+00:00:08.347 --> 00:00:11.470
+with the rules and the
+promised times in plain view.
+
+4
+00:00:11.837 --> 00:00:14.765
+Sanjay Gupta is a claims processor.
+
+5
+00:00:14.832 --> 00:00:18.438
+His day starts on My queue:
+the claims assigned to him,
+
+6
+00:00:18.478 --> 00:00:21.159
+anything close to missing
+its promised time,
+
+7
+00:00:21.199 --> 00:00:23.919
+and the value of open claims in his scope.
+
+8
+00:00:24.271 --> 00:00:29.803
+Promise clocks show how many open claims
+are on track and how many have slipped.
+
+9
+00:00:29.870 --> 00:00:34.544
+Recent activity records every
+status change and who made it,
+
+10
+00:00:34.584 --> 00:00:36.809
+and his tasks sit at the bottom.
+
+11
+00:00:37.137 --> 00:00:38.425
+Let's look at claims.
+
+12
+00:00:39.737 --> 00:00:42.536
+The Claims tab lists
+every claim in Sanjay's
+
+13
+00:00:42.576 --> 00:00:46.090
+product lines and regions,
+with open work first.
+
+14
+00:00:46.143 --> 00:00:50.687
+Each row shows the status, the
+promise clock and who holds it,
+
+15
+00:00:50.727 --> 00:00:53.499
+and finding a claim takes just a moment.
+
+16
+00:00:53.824 --> 00:00:57.495
+Opening a claim shows the
+whole case on one screen.
+
+17
+00:00:57.574 --> 00:01:02.820
+This is Rahul Verma's hospital claim
+for one lakh twenty thousand rupees.
+
+18
+00:01:02.900 --> 00:01:05.216
+Sanjay can raise a query right here,
+
+19
+00:01:05.256 --> 00:01:08.523
+and the timeline shows
+every step and who took it.
+
+20
+00:01:08.923 --> 00:01:11.916
+Further down, the bill
+is checked line by line.
+
+21
+00:01:11.970 --> 00:01:16.722
+Room rent is paid in full, while
+twenty-eight thousand rupees of pharmacy
+
+22
+00:01:16.762 --> 00:01:21.461
+items is deducted, with the reason
+and the policy clause beside it.
+
+23
+00:01:21.540 --> 00:01:25.653
+The decision, and who made
+it, is recorded underneath.
+
+24
+00:01:26.017 --> 00:01:29.402
+The coverage sheet lists
+each check the claim passed,
+
+25
+00:01:29.442 --> 00:01:31.693
+such as the waiting period being served.
+
+26
+00:01:31.759 --> 00:01:34.206
+The fraud signal shows a low model score,
+
+27
+00:01:34.246 --> 00:01:36.979
+plus one open alert that
+we'll come back to later.
+
+28
+00:01:37.337 --> 00:01:42.244
+Adjudication is Sanjay's decision
+queue, earliest promise first.
+
+29
+00:01:42.363 --> 00:01:47.206
+For Vikram Singh's car repair, the
+garage estimate is checked line by line:
+
+30
+00:01:47.246 --> 00:01:51.282
+the bumper is paid in full, and
+part of the labour is deducted,
+
+31
+00:01:51.322 --> 00:01:54.263
+with the reason and the
+policy clause beside it.
+
+32
+00:01:54.604 --> 00:01:58.041
+Sanjay approves the assessed
+sixty-four thousand
+
+33
+00:01:58.081 --> 00:02:02.415
+eight hundred rupees and
+records why, in a sentence.
+
+34
+00:02:02.482 --> 00:02:05.046
+That amount is above
+his own approval limit,
+
+35
+00:02:05.086 --> 00:02:10.071
+so instead of being paid straight away,
+it goes to his manager for a second look.
+
+36
+00:02:10.404 --> 00:02:13.397
+Now let's switch to his
+manager, Arjun Reddy.
+
+37
+00:02:13.477 --> 00:02:15.742
+He sees everything a processor sees,
+
+38
+00:02:15.782 --> 00:02:20.129
+plus the desks for approvals,
+risk, money and oversight.
+
+39
+00:02:20.471 --> 00:02:24.141
+Approvals holds anything
+above the preparer's limit.
+
+40
+00:02:24.208 --> 00:02:27.293
+Sanjay's approval for Vikram
+Singh is waiting here,
+
+41
+00:02:27.333 --> 00:02:30.275
+with exactly what changes
+shown side by side:
+
+42
+00:02:30.315 --> 00:02:33.699
+before and after, who
+proposed it, and when.
+
+43
+00:02:34.071 --> 00:02:37.221
+The person who prepares a
+decision can never approve it.
+
+44
+00:02:37.287 --> 00:02:41.792
+Arjun didn't prepare this one, and
+the amount is within his own limit,
+
+45
+00:02:41.832 --> 00:02:44.851
+so he adds his reasoning and approves it.
+
+46
+00:02:45.204 --> 00:02:47.221
+Rejections go further still.
+
+47
+00:02:47.288 --> 00:02:52.078
+Priya Patel's claim, recommended for
+rejection under the waiting-period clause,
+
+48
+00:02:52.118 --> 00:02:57.052
+now waits for the review committee, so
+no single person can turn a claim down.
+
+49
+00:02:57.391 --> 00:02:58.561
+Next, risk.
+
+50
+00:03:00.030 --> 00:03:05.458
+Fraud alerts explain why a claim was
+flagged, with a score and the top reasons.
+
+51
+00:03:05.512 --> 00:03:08.740
+Rahul Verma's claim, the
+one we opened earlier,
+
+52
+00:03:08.780 --> 00:03:12.203
+was flagged because the bill
+is above the typical package.
+
+53
+00:03:12.571 --> 00:03:15.878
+Arjun knows this bill was
+already checked line by line,
+
+54
+00:03:15.918 --> 00:03:18.963
+so he dismisses the alert
+as a false positive.
+
+55
+00:03:19.017 --> 00:03:22.987
+A written reason is always
+required before he can record it,
+
+56
+00:03:23.027 --> 00:03:24.562
+and it stays on the record.
+
+57
+00:03:24.904 --> 00:03:30.137
+Retention spots customers whose recent claim
+experience puts their renewal at risk.
+
+58
+00:03:30.217 --> 00:03:34.565
+Vikram Singh is marked red with
+a rejection-recovery playbook,
+
+59
+00:03:34.605 --> 00:03:38.601
+and the signals pushing each score
+up or down are listed underneath.
+
+60
+00:03:38.971 --> 00:03:40.962
+Now, money and service.
+
+61
+00:03:41.571 --> 00:03:45.880
+Payment operations tracks
+every payout: who it goes to,
+
+62
+00:03:45.920 --> 00:03:48.809
+the payment method, the
+amount and its status.
+
+63
+00:03:48.876 --> 00:03:51.779
+Confirmed payments carry
+the bank's reference,
+
+64
+00:03:51.819 --> 00:03:56.413
+and any mismatch with the bank file
+shows up as a reconciliation break.
+
+65
+00:03:56.771 --> 00:04:01.653
+The Grievance desk keeps every complaint
+on a fourteen-day response promise,
+
+66
+00:04:01.693 --> 00:04:03.827
+with the escalation ladder beyond it.
+
+67
+00:04:03.907 --> 00:04:08.580
+Rahul Verma's complaint about a claim
+rejection is being investigated,
+
+68
+00:04:08.620 --> 00:04:12.369
+and the resolution record shows
+how often the promise was kept.
+
+69
+00:04:12.698 --> 00:04:16.851
+Renewal campaigns shows
+the whole renewal book:
+
+70
+00:04:16.891 --> 00:04:19.963
+every open renewal with
+its likelihood to renew,
+
+71
+00:04:20.003 --> 00:04:22.241
+then a funnel from upcoming to renewed.
+
+72
+00:04:22.308 --> 00:04:28.269
+Conversion and premium kept are broken down
+by product, region, channel and agent.
+
+73
+00:04:28.624 --> 00:04:30.472
+And finally, oversight.
+
+74
+00:04:31.224 --> 00:04:36.002
+Manager dashboards show where work
+is piling up: where claims sit,
+
+75
+00:04:36.042 --> 00:04:38.879
+which stages are under pressure
+against their promise clocks,
+
+76
+00:04:38.919 --> 00:04:42.838
+the open work in each team's
+queue, weekly throughput,
+
+77
+00:04:42.878 --> 00:04:46.522
+and the most overdue claims,
+so nothing slips through.
+
+78
+00:04:46.858 --> 00:04:51.349
+Claims analytics goes deeper,
+for any period and product line.
+
+79
+00:04:51.415 --> 00:04:57.170
+Arjun picks the last twelve months to see
+turnaround times by line and claim type,
+
+80
+00:04:57.210 --> 00:04:59.982
+from registration to decision and payment.
+
+81
+00:05:00.324 --> 00:05:05.687
+Narrowing it to health claims, the bottleneck
+chart shows where claims wait longest.
+
+82
+00:05:05.780 --> 00:05:09.633
+Here, waiting for documents
+is the slowest stage,
+
+83
+00:05:09.673 --> 00:05:12.666
+which tells the team
+exactly where to focus.
+
+84
+00:05:13.050 --> 00:05:18.414
+That's the Operations portal: the
+dashboard, the claims list, Claim 360,
+
+85
+00:05:18.454 --> 00:05:23.036
+adjudication, approvals, fraud alerts,
+retention, payment operations,
+
+86
+00:05:23.076 --> 00:05:28.543
+the grievance desk, renewal campaigns,
+manager dashboards and claims analytics.
+
+87
+00:05:28.891 --> 00:05:30.361
+Abhaya Operations.
+
+88
+00:05:30.506 --> 00:05:33.838
+Fast decisions, fair
+decisions, on the record.

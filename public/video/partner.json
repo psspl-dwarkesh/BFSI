@@ -1,0 +1,67 @@
+{
+  "video": "partner",
+  "portal": "partner",
+  "title": "Partner portal overview",
+  "src": "/video/partner.mp4",
+  "poster": "/video/partner.jpg",
+  "captions": "/video/partner.vtt",
+  "duration": 201.7,
+  "chapters": [
+    {
+      "title": "Dashboard",
+      "start": 11.67
+    },
+    {
+      "title": "Pre-authorisation",
+      "start": 52.9
+    },
+    {
+      "title": "Discharge & billing",
+      "start": 94.13
+    },
+    {
+      "title": "Payments",
+      "start": 140.1
+    },
+    {
+      "title": "Partner profile",
+      "start": 157.47
+    },
+    {
+      "title": "Summary",
+      "start": 183.1
+    }
+  ],
+  "tabs": [
+    {
+      "label": "Dashboard",
+      "href": "/p",
+      "summary": "Open claims, money on its way and news from the insurer.",
+      "start": 11.67
+    },
+    {
+      "label": "Pre-authorisation",
+      "href": "/p/preauth",
+      "summary": "Every cashless request with its decision clock, and enhancements.",
+      "start": 52.9
+    },
+    {
+      "label": "Discharge & billing",
+      "href": "/p/discharge",
+      "summary": "Raise the discharge request with the itemised final bill.",
+      "start": 94.13
+    },
+    {
+      "label": "Payments",
+      "href": "/p/payments",
+      "summary": "Every settlement to the hospital's account and where it stands.",
+      "start": 140.1
+    },
+    {
+      "label": "Partner profile",
+      "href": "/p/profile",
+      "summary": "Hospital details, rate card, scorecard and settlement account.",
+      "start": 157.47
+    }
+  ]
+}

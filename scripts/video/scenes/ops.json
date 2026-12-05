@@ -1,0 +1,1249 @@
+{
+  "video": "ops",
+  "portal": "ops",
+  "title": "Operations portal overview",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    {
+      "id": "O00",
+      "type": "slide",
+      "narration": "Behind every customer screen is a team making decisions. The Operations portal gives that team one place to work, with the rules and the promised times in plain view.",
+      "slide": {
+        "kind": "title",
+        "eyebrow": "Operations portal",
+        "heading": "Claims and renewals, run in the open",
+        "sub": "Abhaya Insurance"
+      }
+    },
+    {
+      "id": "O01",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops",
+      "lowerThird": "Sanjay Gupta · Claims processor",
+      "chapter": "Dashboard",
+      "tab": {
+        "label": "Dashboard",
+        "href": "/ops",
+        "summary": "My queue: assigned claims, promise clocks, recent activity and open tasks."
+      },
+      "narration": "Sanjay Gupta is a claims processor. His day starts on My queue: the claims assigned to him, anything close to missing its promised time, and the value of open claims in his scope.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Assigned to me",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "At risk, under 12h",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Claimed, open claims",
+            "exact": true
+          },
+          "hold": 900
+        },
+        {
+          "do": "scroll",
+          "by": 0.5,
+          "ms": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Assigned claims"
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "O02",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Where open claims sit"
+          },
+          "ms": 300
+        }
+      ],
+      "narration": "Promise clocks show how many open claims are on track and how many have slipped. Recent activity records every status change and who made it, and his tasks sit at the bottom.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Promise clocks"
+          },
+          "hold": 1600
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Recent activity"
+          },
+          "ms": 1400
+        },
+        {
+          "do": "wait",
+          "ms": 1500
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "My tasks"
+          },
+          "offset": 0.4,
+          "ms": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "My tasks"
+          },
+          "hold": 800
+        }
+      ]
+    },
+    {
+      "id": "O03",
+      "type": "slide",
+      "narration": "Let's look at claims.",
+      "minSeconds": 3,
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 1",
+        "heading": "Claims"
+      }
+    },
+    {
+      "id": "O04",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops/claims",
+      "chapter": "Claims",
+      "tab": {
+        "label": "Claims",
+        "href": "/ops/claims",
+        "summary": "Every claim in your lines and regions, with status, promise clock and owner."
+      },
+      "narration": "The Claims tab lists every claim in Sanjay's product lines and regions, with open work first. Each row shows the status, the promise clock and who holds it, and finding a claim takes just a moment.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "label": "Find a claim"
+          },
+          "offset": 0.3,
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Promise",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Assigned",
+            "exact": true
+          },
+          "hold": 1000
+        },
+        {
+          "do": "type",
+          "target": {
+            "label": "Find a claim"
+          },
+          "value": "Rahul",
+          "delay": 110,
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "CLM-104208"
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "O05",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops/claims/CLM-104208",
+      "chapter": "Claim 360",
+      "tab": {
+        "label": "Claim 360",
+        "href": "/ops/claims",
+        "summary": "One claim on one screen: timeline, cover, bill lines, decision and fraud signal."
+      },
+      "narration": "Opening a claim shows the whole case on one screen. This is Rahul Verma's hospital claim for one lakh twenty thousand rupees. Sanjay can raise a query right here, and the timeline shows every step and who took it.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "CLM-104208",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Raise a query",
+            "exact": true
+          },
+          "hold": 1400
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Timeline"
+          },
+          "ms": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "by Deepa Menon"
+          },
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "by Dr. S. Krishnan"
+          },
+          "hold": 1000
+        }
+      ]
+    },
+    {
+      "id": "O06",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops/claims/CLM-104208",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Financials"
+          },
+          "ms": 300
+        }
+      ],
+      "narration": "Further down, the bill is checked line by line. Room rent is paid in full, while twenty-eight thousand rupees of pharmacy items is deducted, with the reason and the policy clause beside it. The decision, and who made it, is recorded underneath.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "scroll",
+          "by": 0.12,
+          "ms": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Room rent (3 days)"
+          },
+          "hold": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Pharmacy and consumables"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Clause 3.4"
+          },
+          "hold": 1000
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "text": "DEC-PARTLY1"
+          },
+          "offset": 0.35,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "DEC-PARTLY1"
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "O07",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops/claims/CLM-104208",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Coverage sheet"
+          },
+          "offset": 0.3,
+          "ms": 300
+        }
+      ],
+      "narration": "The coverage sheet lists each check the claim passed, such as the waiting period being served. The fraud signal shows a low model score, plus one open alert that we'll come back to later.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Waiting period served"
+          },
+          "hold": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Model fraud score"
+          },
+          "hold": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Bill above typical package"
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "O08",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops/adjudication",
+      "chapter": "Adjudication",
+      "tab": {
+        "label": "Adjudication",
+        "href": "/ops/adjudication",
+        "summary": "The decision queue, earliest promise first, with each assessed line and its reason."
+      },
+      "narration": "Adjudication is Sanjay's decision queue, earliest promise first. For Vikram Singh's car repair, the garage estimate is checked line by line: the bumper is paid in full, and part of the labour is deducted, with the reason and the policy clause beside it.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "CLM-104204"
+          },
+          "offset": 0.12,
+          "ms": 1600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "CLM-104204"
+          },
+          "hold": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Front bumper assembly"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Labour and paint"
+          },
+          "hold": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Clause 3.4"
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "O09",
+      "type": "app",
+      "persona": "ops-processor",
+      "route": "/ops/adjudication",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "CLM-104204"
+          },
+          "offset": 0.12,
+          "ms": 300
+        }
+      ],
+      "narration": "Sanjay approves the assessed sixty-four thousand eight hundred rupees and records why, in a sentence. That amount is above his own approval limit, so instead of being paid straight away, it goes to his manager for a second look.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "click",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) summary:has-text(\"Record a decision\")"
+          },
+          "hold": 700
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) select[name=mode]"
+          },
+          "hold": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) input[name=amount]"
+          },
+          "hold": 900
+        },
+        {
+          "do": "type",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) textarea[name=rationale]"
+          },
+          "value": "Estimate matches the survey report. Labour deduction follows clause 3.4.",
+          "delay": 28,
+          "hold": 500
+        },
+        {
+          "do": "click",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) button[type=submit]:has-text(\"Approve\")"
+          },
+          "submit": true,
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "O10",
+      "type": "slide",
+      "narration": "Now let's switch to his manager, Arjun Reddy. He sees everything a processor sees, plus the desks for approvals, risk, money and oversight.",
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Handover",
+        "heading": "The manager's desk",
+        "sub": "Arjun Reddy · Claims manager"
+      }
+    },
+    {
+      "id": "O11",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/approvals",
+      "lowerThird": "Arjun Reddy · Claims manager",
+      "chapter": "Approvals",
+      "tab": {
+        "label": "Approvals",
+        "href": "/ops/approvals",
+        "summary": "Recommendations above someone's limit, shown before and after, decided by a second person."
+      },
+      "narration": "Approvals holds anything above the preparer's limit. Sanjay's approval for Vikram Singh is waiting here, with exactly what changes shown side by side: before and after, who proposed it, and when.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "CLM-104204"
+          },
+          "offset": 0.12,
+          "ms": 1400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "CLM-104204"
+          },
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Payable",
+            "within": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"])"
+          },
+          "hold": 1400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Proposed by Sanjay Gupta"
+          },
+          "hold": 1400
+        }
+      ]
+    },
+    {
+      "id": "O12",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/approvals",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "CLM-104204"
+          },
+          "offset": 0.12,
+          "ms": 300
+        }
+      ],
+      "narration": "The person who prepares a decision can never approve it. Arjun didn't prepare this one, and the amount is within his own limit, so he adds his reasoning and approves it.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 500
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "A manager or the committee must approve this",
+            "within": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"])"
+          },
+          "hold": 1300
+        },
+        {
+          "do": "click",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) summary:has-text(\"Decide\")"
+          },
+          "hold": 600
+        },
+        {
+          "do": "type",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) textarea[name=rationale]"
+          },
+          "value": "Checked the estimate and deduction. Approved.",
+          "delay": 30,
+          "hold": 400
+        },
+        {
+          "do": "click",
+          "target": {
+            "css": "section.ui-card:has(a[href=\"/ops/claims/CLM-104204\"]) button[type=submit]:has-text(\"Approve\")"
+          },
+          "submit": true,
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "O13",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/approvals",
+      "setup": [
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "CLM-104206"
+          },
+          "offset": 0.12,
+          "ms": 300
+        }
+      ],
+      "narration": "Rejections go further still. Priya Patel's claim, recommended for rejection under the waiting-period clause, now waits for the review committee, so no single person can turn a claim down.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "CLM-104206"
+          },
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Clause 4.2",
+            "within": "section.ui-card:has(a[href=\"/ops/claims/CLM-104206\"])"
+          },
+          "hold": 1400
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Pending committee",
+            "within": "section.ui-card:has(a[href=\"/ops/claims/CLM-104206\"])"
+          },
+          "hold": 1400
+        }
+      ]
+    },
+    {
+      "id": "O14",
+      "type": "slide",
+      "narration": "Next, risk.",
+      "minSeconds": 3,
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 2",
+        "heading": "Risk"
+      }
+    },
+    {
+      "id": "O15",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/fraud",
+      "chapter": "Fraud alerts",
+      "tab": {
+        "label": "Fraud alerts",
+        "href": "/ops/fraud",
+        "summary": "Why a claim was flagged, with score and reasons, and a recorded disposition."
+      },
+      "narration": "Fraud alerts explain why a claim was flagged, with a score and the top reasons. Rahul Verma's claim, the one we opened earlier, was flagged because the bill is above the typical package.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Open alerts",
+            "exact": true
+          },
+          "hold": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "FA-2203",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "68 · Medium"
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Bill above typical package"
+          },
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "O16",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/fraud",
+      "narration": "Arjun knows this bill was already checked line by line, so he dismisses the alert as a false positive. A written reason is always required before he can record it, and it stays on the record.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "text": "FA-2203",
+            "exact": true
+          },
+          "offset": 0.25,
+          "ms": 900
+        },
+        {
+          "do": "click",
+          "target": {
+            "css": "summary:has-text(\"Disposition\")"
+          },
+          "hold": 600
+        },
+        {
+          "do": "select",
+          "target": {
+            "css": "select[name=action]"
+          },
+          "value": "dismiss",
+          "hold": 700
+        },
+        {
+          "do": "type",
+          "target": {
+            "css": "textarea[name=reason]"
+          },
+          "value": "Bill checked line by line; room rent capped.",
+          "delay": 30,
+          "hold": 400
+        },
+        {
+          "do": "click",
+          "target": {
+            "css": "td button[type=submit]:has-text(\"Record\")"
+          },
+          "submit": true,
+          "hold": 1800
+        }
+      ]
+    },
+    {
+      "id": "O17",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/retention",
+      "chapter": "Retention",
+      "tab": {
+        "label": "Retention",
+        "href": "/ops/retention",
+        "summary": "Customers whose claim experience puts renewal at risk, and the signals behind it."
+      },
+      "narration": "Retention spots customers whose recent claim experience puts their renewal at risk. Vikram Singh is marked red with a rejection-recovery playbook, and the signals pushing each score up or down are listed underneath.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Open cases",
+            "exact": true
+          },
+          "hold": 1000
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Retention cases"
+          },
+          "offset": 0.15,
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Rejection recovery",
+            "nth": 0
+          },
+          "hold": 1500
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Claims-to-renewal signals"
+          },
+          "offset": 0.25,
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Recent rejection likely to reduce renewal"
+          },
+          "hold": 1500
+        }
+      ]
+    },
+    {
+      "id": "O18",
+      "type": "slide",
+      "narration": "Now, money and service.",
+      "minSeconds": 3,
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 3",
+        "heading": "Money and service"
+      }
+    },
+    {
+      "id": "O19",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/payments",
+      "chapter": "Payment operations",
+      "tab": {
+        "label": "Payment operations",
+        "href": "/ops/payments",
+        "summary": "Every payout with payee, method, amount and status, checked against the bank file."
+      },
+      "narration": "Payment operations tracks every payout: who it goes to, the payment method, the amount and its status. Confirmed payments carry the bank's reference, and any mismatch with the bank file shows up as a reconciliation break.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "In flight",
+            "exact": true
+          },
+          "hold": 1000
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Payments",
+            "exact": true
+          },
+          "offset": 0.15,
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Payee",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "UTR678335522"
+          },
+          "hold": 1500
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Reconciliation breaks"
+          },
+          "offset": 0.35,
+          "ms": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Every instruction matched the bank file."
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "O20",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/grievances",
+      "chapter": "Grievance desk",
+      "tab": {
+        "label": "Grievance desk",
+        "href": "/ops/grievances",
+        "summary": "Every complaint on a 14-day promise, with the escalation ladder beyond it."
+      },
+      "narration": "The Grievance desk keeps every complaint on a fourteen-day response promise, with the escalation ladder beyond it. Rahul Verma's complaint about a claim rejection is being investigated, and the resolution record shows how often the promise was kept.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 1000
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Complaints with the 14-day response promise"
+          },
+          "hold": 1600
+        },
+        {
+          "do": "scroll",
+          "by": 0.35,
+          "ms": 1100
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "GRV-2201",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Resolution record"
+          },
+          "offset": 0.35,
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Resolved within the promise"
+          },
+          "hold": 1000
+        }
+      ]
+    },
+    {
+      "id": "O21",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/renewals",
+      "chapter": "Renewal campaigns",
+      "tab": {
+        "label": "Renewal campaigns",
+        "href": "/ops/renewals",
+        "summary": "The renewal book as a funnel, with propensity bands and conversion breakdowns."
+      },
+      "narration": "Renewal campaigns shows the whole renewal book: every open renewal with its likelihood to renew, then a funnel from upcoming to renewed. Conversion and premium kept are broken down by product, region, channel and agent.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Renewal funnel"
+          },
+          "offset": 0.15,
+          "ms": 1600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "heading",
+            "name": "Renewal funnel"
+          },
+          "hold": 1400
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Renewal conversion"
+          },
+          "offset": 0.12,
+          "ms": 1600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Premium retained",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "scroll",
+          "by": 0.35,
+          "ms": 1000
+        }
+      ]
+    },
+    {
+      "id": "O22",
+      "type": "slide",
+      "narration": "And finally, oversight.",
+      "minSeconds": 3,
+      "slide": {
+        "kind": "section",
+        "eyebrow": "Section 4",
+        "heading": "Oversight"
+      }
+    },
+    {
+      "id": "O23",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/dashboards",
+      "chapter": "Manager dashboards",
+      "tab": {
+        "label": "Manager dashboards",
+        "href": "/ops/dashboards",
+        "summary": "Where claims sit, promise-clock pressure by stage, workload and throughput."
+      },
+      "narration": "Manager dashboards show where work is piling up: where claims sit, which stages are under pressure against their promise clocks, the open work in each team's queue, weekly throughput, and the most overdue claims, so nothing slips through.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Breaching now",
+            "exact": true
+          },
+          "hold": 1000
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Where claims sit"
+          },
+          "offset": 0.15,
+          "ms": 1300
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "SLA pressure by stage"
+          },
+          "offset": 0.15,
+          "ms": 1300
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Team workload"
+          },
+          "offset": 0.15,
+          "ms": 1200
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Throughput"
+          },
+          "offset": 0.15,
+          "ms": 1200
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Most overdue claims"
+          },
+          "offset": 0.45,
+          "ms": 1200
+        },
+        {
+          "do": "hover",
+          "target": {
+            "role": "link",
+            "name": "CLM-104201"
+          },
+          "hold": 900
+        }
+      ]
+    },
+    {
+      "id": "O24",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/analytics",
+      "chapter": "Claims analytics",
+      "tab": {
+        "label": "Claims analytics",
+        "href": "/ops/analytics",
+        "summary": "Turnaround, rejections, deductions and bottlenecks for any period or line."
+      },
+      "narration": "Claims analytics goes deeper, for any period and product line. Arjun picks the last twelve months to see turnaround times by line and claim type, from registration to decision and payment.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "Last 12 months",
+            "exact": true
+          },
+          "navigates": true
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Median registered to paid",
+            "exact": true
+          },
+          "hold": 1200
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "By line and claim type"
+          },
+          "offset": 0.15,
+          "ms": 1300
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Motor · Own damage"
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "O25",
+      "type": "app",
+      "persona": "ops-manager",
+      "route": "/ops/analytics?period=365",
+      "narration": "Narrowing it to health claims, the bottleneck chart shows where claims wait longest. Here, waiting for documents is the slowest stage, which tells the team exactly where to focus.",
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 700
+        },
+        {
+          "do": "click",
+          "target": {
+            "role": "link",
+            "name": "Health",
+            "exact": true
+          },
+          "navigates": true
+        },
+        {
+          "do": "scroll",
+          "to": {
+            "role": "heading",
+            "name": "Bottlenecks"
+          },
+          "offset": 0.12,
+          "ms": 1600
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Slowest: Documents pending"
+          },
+          "hold": 1800
+        },
+        {
+          "do": "hover",
+          "target": {
+            "text": "Documents pending",
+            "exact": true
+          },
+          "hold": 1200
+        }
+      ]
+    },
+    {
+      "id": "O26",
+      "type": "slide",
+      "chapter": "Summary",
+      "narration": "That's the Operations portal: the dashboard, the claims list, Claim 360, adjudication, approvals, fraud alerts, retention, payment operations, the grievance desk, renewal campaigns, manager dashboards and claims analytics.",
+      "slide": {
+        "kind": "summary",
+        "heading": "One place for the whole team",
+        "items": [
+          "Dashboard",
+          "Claims",
+          "Claim 360",
+          "Adjudication",
+          "Approvals",
+          "Fraud alerts",
+          "Retention",
+          "Payment operations",
+          "Grievance desk",
+          "Renewal campaigns",
+          "Manager dashboards",
+          "Claims analytics"
+        ]
+      }
+    },
+    {
+      "id": "O27",
+      "type": "slide",
+      "narration": "Abhaya Operations. Fast decisions, fair decisions, on the record.",
+      "slide": {
+        "kind": "closing",
+        "heading": "Abhaya Operations",
+        "sub": "Fast decisions, fair decisions, on the record."
+      }
+    }
+  ]
+}
