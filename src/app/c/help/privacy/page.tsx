@@ -1,10 +1,10 @@
-import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
 import Link from 'next/link';
 import { Card, CardBody, CardHeader, Icon, PageHeader, type IconName } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
-export const metadata: Metadata = { title: 'Privacy notice' };
+export const generateMetadata = () => localTitle('Privacy notice', 'गोपनीयता सूचना');
 
 export default async function PrivacyPage() {
   await requirePortal('customer');

@@ -4,7 +4,12 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerDocuments, customerUploadChecklist } from '@/server/read/customer';
 import { Alert, Card, CardBody, CardHeader, DocumentCard, EmptyState, PageHeader, StatTile } from '@/ui';
+import { customerReadingNote } from '@/lib/document-reading';
+import { localTitle } from '@/app/c/_components/page-title';
 import { UploadForm } from './UploadForm';
+
+export const generateMetadata = async ({ params }: { params: Promise<{ claimNo: string }> }) =>
+  localTitle('Claim documents', 'क्लेम के दस्तावेज़', (await params).claimNo);
 
 export default async function DocumentsPage({ params }: { params: Promise<{ claimNo: string }> }) {
   const [{ claimNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);
@@ -38,7 +43,8 @@ export default async function DocumentsPage({ params }: { params: Promise<{ clai
                 <li key={document.id}>
                   <DocumentCard docType={document.docType} fileName={document.fileName} version={document.version} receivedAt={document.uploadedAt}
                     state={document.state === 'verified' || document.state === 'readable' ? document.state : document.state === 'received' ? 'received' : 'unreadable'}
-                    trust={document.trust === 'gallery' || document.trust === 'live_capture' ? document.trust : undefined} locale={locale} />
+                    trust={document.trust === 'gallery' || document.trust === 'live_capture' ? document.trust : undefined} locale={locale}
+                    note={customerReadingNote(document.extraction, document.state, locale)} />
                 </li>
               ))}
             </ul>

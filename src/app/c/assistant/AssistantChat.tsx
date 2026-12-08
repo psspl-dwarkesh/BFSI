@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { Locale } from '@/i18n/shared';
-import { Alert, Button, Icon, Textarea, StatusChip } from '@/ui';
+import { Alert, Button, Textarea, StatusChip } from '@/ui';
 import { askCustomerAssistant, askForHuman, type AssistantTurn } from './actions';
 
 type Msg = { role: 'user' | 'assistant'; text: string; sources?: Array<{ ref?: string | null; label?: string }>; handedOff?: boolean; engine?: string | null };

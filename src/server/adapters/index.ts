@@ -22,47 +22,7 @@ function hashInt(text: string): number {
   return parseInt(createHash('sha256').update(text).digest('hex').slice(0, 8), 16);
 }
 
-// ---------------------------------------------------------------- document AI (extraction gateway, §6.2)
-export type ExtractedField = { key: string; label: string; value: string; confidence: number; box: [number, number, number, number] };
-export type Extraction = { engine: string; docType: string; classifiedAs: string; fields: ExtractedField[]; quality: { blur: boolean; glare: boolean; cutOff: boolean } };
-
-const FIELD_SETS: Record<string, Array<{ key: string; label: string; amount?: boolean }>> = {
-  discharge_summary: [{ key: 'patient_name', label: 'Patient name' }, { key: 'admission_date', label: 'Admission date' }, { key: 'discharge_date', label: 'Discharge date' }, { key: 'diagnosis', label: 'Diagnosis' }, { key: 'treating_doctor', label: 'Treating doctor' }],
-  final_bill: [{ key: 'bill_no', label: 'Bill number' }, { key: 'bill_date', label: 'Bill date' }, { key: 'total', label: 'Bill total', amount: true }, { key: 'gstin', label: 'Hospital GSTIN' }],
-  pharmacy_bills: [{ key: 'total', label: 'Pharmacy total', amount: true }, { key: 'bill_date', label: 'Bill date' }],
-  investigation_reports: [{ key: 'test_name', label: 'Test' }, { key: 'report_date', label: 'Report date' }],
-  payment_receipt: [{ key: 'receipt_no', label: 'Receipt number' }, { key: 'amount', label: 'Amount paid', amount: true }],
-  prescription: [{ key: 'doctor', label: 'Doctor' }, { key: 'date', label: 'Date' }],
-  id_proof: [{ key: 'name', label: 'Name' }, { key: 'dob', label: 'Date of birth' }],
-  rc: [{ key: 'reg_no', label: 'Registration number' }, { key: 'owner', label: 'Registered owner' }, { key: 'chassis', label: 'Chassis (last 5)' }],
-  driving_licence: [{ key: 'dl_no', label: 'Licence number' }, { key: 'valid_till', label: 'Valid till' }, { key: 'class', label: 'Vehicle class' }],
-  damage_photos: [{ key: 'reg_no', label: 'Plate read' }, { key: 'panels', label: 'Damaged panels' }],
-  repair_estimate: [{ key: 'total', label: 'Estimate total', amount: true }, { key: 'garage', label: 'Garage' }],
-  final_invoice: [{ key: 'invoice_no', label: 'Invoice number' }, { key: 'total', label: 'Invoice total', amount: true }, { key: 'irn', label: 'e-Invoice IRN' }],
-  fir: [{ key: 'fir_no', label: 'FIR number' }, { key: 'station', label: 'Police station' }],
-  death_certificate: [{ key: 'name', label: 'Name of deceased' }, { key: 'date', label: 'Date of death' }],
-  bank_proof: [{ key: 'holder', label: 'Account holder' }, { key: 'ifsc', label: 'IFSC' }],
-};
-
-export function extractDocument(input: { docType: string; sha256: string; fileName: string; known: Record<string, string>; lowConfidence: boolean; handwritten?: boolean }): Extraction {
-  const set = FIELD_SETS[input.docType] ?? [{ key: 'text', label: 'Text' }];
-  const seed = hashInt(input.sha256);
-  const fields: ExtractedField[] = set.map((f, i) => {
-    let confidence = 0.86 + ((seed >> (i * 3)) % 13) / 100; // 0.86–0.98
-    if (f.amount) confidence -= 0.05;                         // line items and amounts read worse (§3.5)
-    if (input.handwritten) confidence -= 0.18;
-    if (input.lowConfidence) confidence -= 0.3;
-    confidence = Math.max(0.35, Math.min(0.99, Math.round(confidence * 100) / 100));
-    return { key: f.key, label: f.label, value: input.known[f.key] ?? '', confidence, box: [8, 12 + i * 11, 70, 8] };
-  });
-  return {
-    engine: 'mock-docai@2026.10',
-    docType: input.docType,
-    classifiedAs: input.docType,
-    fields,
-    quality: { blur: input.lowConfidence, glare: false, cutOff: false },
-  };
-}
+// ---------------------------------------------------------------- document reading lives in ./ocr.ts (engines: ../engines/doc-reading.ts)
 
 /** Perceptual-hash stand-in: identical bytes give identical hashes, so a reused photo is caught across claims (§6.7). */
 export function perceptualHash(sha256: string): string {

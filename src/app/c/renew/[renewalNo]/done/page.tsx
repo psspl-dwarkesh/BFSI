@@ -1,5 +1,4 @@
 // Renewal confirmation: the receipt and a link to the renewed policy (or, while issuance is delayed, the facts).
-import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { formatDate, formatDateTime, getLocale } from '@/i18n';
 import { read } from '@/server/command';
@@ -7,9 +6,13 @@ import { renewalConfirmation } from '@/server/domain/renewals/checkout';
 import { requirePortal } from '@/server/portal';
 import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, KeyValue, PageHeader, PrintButton, ProgressSteps, RenewalStatusChip } from '@/ui';
 import { checkoutSteps, methodLabel } from '../../copy';
+import { availableDocuments, loadPolicyDocumentData } from '@/server/documents/policy-documents';
+import { localTitle } from '@/app/c/_components/page-title';
+import { PolicyDocuments } from '../../../_components/PolicyDocuments';
 import '../../renew.css';
 
-export const metadata: Metadata = { title: 'Renewal receipt' };
+export const generateMetadata = async ({ params }: { params: Promise<{ renewalNo: string }> }) =>
+  localTitle('Renewal receipt', 'रिन्यूअल की रसीद', (await params).renewalNo);
 export const dynamic = 'force-dynamic';
 
 const RAIL: Record<string, string> = { upi_autopay: 'UPI AutoPay', enach: 'e-NACH', card: 'Card', bima_asba: 'Bima-ASBA' };
@@ -18,6 +21,10 @@ export default async function RenewalDonePage({ params }: { params: Promise<{ re
   const [{ renewalNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);
   const c = actor.partyId ? await read((db) => renewalConfirmation(db, actor.partyId as string, decodeURIComponent(renewalNo))) : null;
   if (!c) notFound();
+  const newPolicyNo = c.newPolicy?.policyNo ?? null;
+  const documents = newPolicyNo && actor.partyId
+    ? await read(async (db) => { const data = await loadPolicyDocumentData(db, actor.partyId as string, newPolicyNo); return data ? availableDocuments(data) : []; })
+    : [];
   const hi = locale === 'hi';
   const back = `/c/renew/${c.renewalNo}`;
   if (!c.receipt && !c.failed) redirect(back);
@@ -78,6 +85,15 @@ export default async function RenewalDonePage({ params }: { params: Promise<{ re
                   { label: c.line === 'health' ? (hi ? 'बीमा राशि' : 'Sum insured') : (hi ? 'बीमित मूल्य (IDV)' : 'Insured value (IDV)'), value: <Amount paise={c.newPolicy.sumInsuredPaise} locale={locale} /> },
                   { label: hi ? 'प्रीमियम' : 'Premium', value: <Amount paise={c.newPolicy.premiumPaise} locale={locale} /> },
                 ]} />
+              </CardBody>
+            </Card>
+          ) : null}
+
+          {c.newPolicy && documents.length ? (
+            <Card>
+              <CardHeader title={hi ? 'आपके पॉलिसी दस्तावेज़' : 'Your policy documents'} icon="file-text" />
+              <CardBody>
+                <PolicyDocuments policyNo={c.newPolicy.policyNo} kinds={documents} locale={locale} />
               </CardBody>
             </Card>
           ) : null}

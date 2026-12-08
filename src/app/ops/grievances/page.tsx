@@ -14,9 +14,6 @@ import { GrievanceForm } from './GrievanceForm';
 export const metadata: Metadata = { title: 'Grievance desk' };
 export const dynamic = 'force-dynamic';
 
-const STATUS_TONE: Record<string, 'good' | 'warning' | 'critical' | 'info' | 'neutral'> = {
-  open: 'warning', acknowledged: 'info', investigating: 'info', awaiting_customer: 'warning', resolved: 'good', closed: 'neutral', escalated: 'critical',
-};
 const LEVEL_TONE: Record<string, 'neutral' | 'warning' | 'critical'> = { gro: 'neutral', bima_bharosa: 'warning', ombudsman: 'critical' };
 
 export default async function OpsGrievancesPage() {

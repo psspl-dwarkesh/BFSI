@@ -1,6 +1,5 @@
 // C10/C11 Renewal quote: why the premium changed (every explainer line), the choices the engine supports, cheaper
 // alternatives, the pre-filled details to check, optional extras (never pre-selected), and the way to pay.
-import type { Metadata } from 'next';
 import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { formatDate, formatDateTime, getLocale, type Locale } from '@/i18n';
@@ -8,6 +7,7 @@ import { command } from '@/server/command';
 import { formatINR } from '@/server/core/money';
 import { openCheckout, type CheckoutView } from '@/server/domain/renewals/checkout';
 import { requirePortal } from '@/server/portal';
+import { localTitle } from '@/app/c/_components/page-title';
 import {
   Alert, Amount, ButtonLink, Card, CardBody, CardHeader, DataTable, EmptyState, Icon, KeyValue, OfferCard, PageHeader, ProgressSteps,
   RenewalStatusChip, StatTile,
@@ -18,7 +18,8 @@ import { ApplySuggestion, QuoteOptionsForm } from './QuoteOptionsForm';
 import { ReviewConfirm } from './ReviewConfirm';
 import '../renew.css';
 
-export const metadata: Metadata = { title: 'Renew your policy' };
+export const generateMetadata = async ({ params }: { params: Promise<{ renewalNo: string }> }) =>
+  localTitle('Renew your policy', 'अपनी पॉलिसी रिन्यू करें', (await params).renewalNo);
 export const dynamic = 'force-dynamic';
 
 export default async function RenewalQuotePage({ params }: { params: Promise<{ renewalNo: string }> }) {

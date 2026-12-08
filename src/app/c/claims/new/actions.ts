@@ -23,6 +23,8 @@ const fields = z.object({
   lateReason: z.string().trim().max(500),
   claimedRupees: z.string().trim().max(20).optional(),
   panelsJson: z.string().max(4000).optional(),
+  hospitalNo: z.string().trim().max(40).optional(),
+  garageNo: z.string().trim().max(40).optional(),
 });
 
 const panelList = z.array(z.object({
@@ -34,7 +36,7 @@ export async function registerCustomerClaim(_previous: string | null, form: Form
   const actor = await requirePortal('customer');
   const parsed = fields.safeParse(Object.fromEntries(form));
   if (!parsed.success) return 'Check the policy, claim type, date and incident details.';
-  const { key, policyId, claimType, incidentDate, place, description, lateReason, claimedRupees, panelsJson } = parsed.data;
+  const { key, policyId, claimType, incidentDate, place, description, lateReason, claimedRupees, panelsJson, hospitalNo, garageNo } = parsed.data;
   const claimedPaise = claimType === 'reimbursement' ? rupeesToPaise(claimedRupees ?? '') : null;
   if (claimType === 'reimbursement' && !claimedPaise) return 'Enter the final hospital bill total in rupees.';
   let panels: z.infer<typeof panelList> = [];
@@ -55,7 +57,21 @@ export async function registerCustomerClaim(_previous: string | null, form: Form
     }
     const incidentAt = new Date(`${incidentDate}T00:00:00+05:30`).toISOString();
     if (Date.parse(incidentAt) > ctx.now.getTime()) throw new DomainError('incident_date', 'The incident date cannot be in the future.');
-    const { claimId } = await createDraft(ctx, { policyId, claimType, channel: 'web' });
+    // The network hospital (health) or garage (own damage) the customer chose. Optional; checked here, never trusted.
+    const partnerNo = claimType === 'reimbursement' ? hospitalNo : claimType === 'own_damage' ? garageNo : '';
+    let partnerId: string | null = null;
+    if (partnerNo) {
+      const want = claimType === 'reimbursement' ? 'hospital' : 'garage';
+      const partner = await ctx.db.maybe<{ id: string; type: string; cashless_status: string }>(
+        "select id, type, cashless_status from insure.partners where partner_no = $1 and empanelment_status = 'active'", [partnerNo]);
+      if (!partner || partner.type !== want) throw new DomainError('partner', want === 'hospital' ? 'Choose a hospital from the list.' : 'Choose a garage from the list.');
+      if (want === 'garage' && partner.cashless_status !== 'live') throw new DomainError('partner', 'This garage is not taking cashless repairs right now. Choose another, or choose later.');
+      partnerId = partner.id;
+    }
+    const { claimId } = await createDraft(ctx, {
+      policyId, claimType, channel: 'web',
+      hospitalId: claimType === 'reimbursement' ? partnerId : null, garageId: claimType === 'own_damage' ? partnerId : null,
+    });
     await saveDraft(ctx, claimId, { incidentAt, place, description, lateReason: lateReason || null, claimedPaise, ...(panels.length ? { panels } : {}) });
     const { claimNo } = await submitClaim(ctx, claimId);
     return claimNo;

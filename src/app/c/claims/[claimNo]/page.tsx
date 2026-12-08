@@ -11,7 +11,11 @@ import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip,
 import { slaLabel } from '@/app/_shell/sla-labels';
 import { billView } from '@/server/domain/claims/bill-entry';
 import { motorOfferView } from '@/server/domain/claims/motor';
+import { localTitle } from '@/app/c/_components/page-title';
 import { CashOfferCard } from './CashOfferCard';
+
+export const generateMetadata = async ({ params }: { params: Promise<{ claimNo: string }> }) =>
+  localTitle('Claim', 'क्लेम', (await params).claimNo);
 
 export default async function ClaimPage({ params }: { params: Promise<{ claimNo: string }> }) {
   const [{ claimNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);

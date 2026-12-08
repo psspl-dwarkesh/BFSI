@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { formatDate, getLocale, type Locale } from '@/i18n';
@@ -8,9 +7,10 @@ import { renewalCtas, type RenewalCta } from '@/server/domain/renewals/checkout'
 import { requirePortal } from '@/server/portal';
 import { customerRenewals, type RenewalCard } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, KeyValue, PageHeader, RenewalStatusChip, StatTile, StatusChip } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { OneStepRenew } from './OneStepRenew';
 
-export const metadata: Metadata = { title: 'Renewals' };
+export const generateMetadata = () => localTitle('Renewals', 'रिन्यूअल');
 export const dynamic = 'force-dynamic';
 
 const DAY = 86_400_000;

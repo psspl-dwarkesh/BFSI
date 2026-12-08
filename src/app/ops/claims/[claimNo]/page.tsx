@@ -11,13 +11,15 @@ import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { maskMobile } from '@/server/policy';
-import { opsClaim360, type Claim360 } from '@/server/read/ops';
+import { opsClaim360 } from '@/server/read/ops';
 import {
   Alert, Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, KeyValueList, LineItemTable,
   Meter, PageHeader, PromiseClock, StatTile, StatusChip, Timeline, type DataTableColumn,
 } from '@/ui';
 import { CHANNEL_LABELS, CLAIM_TYPE_LABELS, DOC_STATE_TONE, FRAUD_STATUS_LABELS, LANE_LABELS, slaLabel, titleCase } from '../../labels';
 import { CaseActions } from './CaseActions';
+import { DocumentReadings } from './DocumentReadings';
+import { liveConfig, type ClaimThresholds } from '@/server/config';
 import { BillLinesPanel, MotorOfferPanel } from './ClaimExtras';
 import { billView } from '@/server/domain/claims/bill-entry';
 import { motorOfferView } from '@/server/domain/claims/motor';
@@ -32,10 +34,11 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
   const canQuery = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager'].includes(r));
   const canReassign = actor.roles.includes('claims_manager');
   const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
-  const { data, offsetMs, staff, bill, motor } = await read(async (db, at) => ({
+  const { data, offsetMs, staff, bill, motor, threshold } = await read(async (db, at) => ({
     data: await opsClaim360(db, actor, at, claimNo),
     bill: await billView(db, claimNo),
     motor: await motorOfferView(db, at, claimNo),
+    threshold: (await liveConfig<ClaimThresholds>('threshold', 'claims', db)).body.confidenceThreshold,
     offsetMs: await clockOffsetMs(),
     staff: canReassign
       ? await db.query<{ id: string; name: string }>("select id, display_name as name from insure.users where kind = 'staff' and active order by display_name limit 200")
@@ -213,6 +216,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
         <Card>
           <CardHeader title="Coverage sheet" icon="clipboard" subtitle={coverage ? `v${coverage.version} · rules ${coverage.rulesVersion}` : undefined} />
           <CardBody>
+            {coverage ? <PolicySourceNote source={coverage.summary.policySource as PolicySource | undefined} /> : null}
             {coverage ? <CoverageResults results={coverage.results} summary={coverage.summary} /> : <EmptyState title="No coverage sheet" body="The cover check runs during validation." compact icon="clipboard" />}
           </CardBody>
         </Card>
@@ -270,6 +274,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
               { key: 'uploaded', header: 'Uploaded', align: 'end', hideBelow: 'sm', render: (r) => formatDate(r.uploadedAt) },
             ] satisfies DataTableColumn<(typeof documents)[number]>[]}
           />
+          <DocumentReadings claimNo={h.claimNo} documents={documents} canConfirm={canQuery} threshold={threshold} />
         </CardBody>
       </Card>
 
@@ -344,6 +349,29 @@ function CoverageResults({ results, summary }: { results: unknown; summary: Reco
             </li>
           ))}
         </ul>
+      ) : null}
+    </div>
+  );
+}
+
+type PolicySource =
+  | { system: 'core'; host: string; fetchedAt: string; ms: number; differences: Array<{ field: string; portal: string; core: string }> }
+  | { system: 'core_unavailable'; host: string; reason: string; ms: number }
+  | { system: 'portal' };
+
+/** Which policy record the coverage sheet was decided on (CLM-04): the live core system, or the portal's copy. */
+function PolicySourceNote({ source }: { source: PolicySource | undefined }) {
+  if (!source || source.system === 'portal') return <p className="ops-note">Policy checked against Abhaya policy records.</p>;
+  if (source.system === 'core_unavailable') {
+    return <Alert tone="warning" compact title="Live policy check unavailable">The core policy system ({source.host}) did not answer ({source.reason.replace(/_/g, ' ')}). This sheet used the portal copy. Confirm the policy before deciding.</Alert>;
+  }
+  return (
+    <div className="pg-stack pg-stack--tight" style={{ marginBottom: 'var(--space-3)' }}>
+      <p className="ops-note">Policy checked live against the core policy system ({source.host}) on {formatDateTime(source.fetchedAt)}.</p>
+      {source.differences.length ? (
+        <Alert tone="info" compact title={`${source.differences.length} difference${source.differences.length === 1 ? '' : 's'} from the portal copy`}>
+          <ul>{source.differences.map((d) => <li key={d.field}>{d.field}: portal {d.portal || 'blank'}, core {d.core || 'blank'}</li>)}</ul>
+        </Alert>
       ) : null}
     </div>
   );

@@ -4,6 +4,7 @@
 import type { Db } from '../db.ts';
 import type { UserActor, ClaimStatus, RenewalStatus } from '../core/types.ts';
 import { claimScope } from '../policy.ts';
+import type { StoredExtraction } from '../../lib/document-reading.ts';
 
 export type Money = number;
 
@@ -181,8 +182,9 @@ export async function customerDocuments(db: Db, actor: UserActor, claimNo: strin
       where c.claim_no = $1 and ${scope.sql}`, [claimNo, ...scope.params]);
   if (!claim) return null;
   const [docs, queries] = await Promise.all([
-    db.query<{ id: string; checklistCode: string; docType: string; fileName: string; state: string; version: number; uploadedAt: string; trust: string }>(
-      `select id, checklist_code as "checklistCode", doc_type as "docType", file_name as "fileName", state, version, uploaded_at::text as "uploadedAt", trust
+    db.query<{ id: string; checklistCode: string; docType: string; fileName: string; state: string; version: number; uploadedAt: string; trust: string; extraction: StoredExtraction | null }>(
+      `select id, checklist_code as "checklistCode", doc_type as "docType", file_name as "fileName", state, version, uploaded_at::text as "uploadedAt", trust,
+              extraction - 'text' as extraction
          from insure.claim_documents
         where claim_id = $1 and state <> 'superseded' and investigation_id is null and source <> 'investigator'
         order by uploaded_at`, [claim.id]),

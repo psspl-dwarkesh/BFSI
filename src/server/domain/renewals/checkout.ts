@@ -454,7 +454,10 @@ async function issueRenewal(ctx: Ctx, r: RenewalRow, q: StoredQuote, pay: { rece
   await notifyParty(ctx, { partyId: r.party_id, template: TPL.policyIssued, renewalId: r.id, recordRef: terms.policyNo,
     vars: {
       name: customerName(r), new_policy_no: terms.policyNo, period: `${fmtDay(terms.periodStart)} to ${fmtDay(terms.periodEnd)}`, premium: money(q.total_paise),
-      e_card: r.line === 'health' ? ', e-card' : '', e_card_hi: r.line === 'health' ? ', ई-कार्ड' : '', link: `/c/policies/${terms.policyNo}`, free_look_until: freeLookUntil,
+      e_card: r.line === 'health' ? ', e-card' : '', e_card_hi: r.line === 'health' ? ', ई-कार्ड' : '',
+      // What the app now issues for this line (src/server/documents). e_card stays for templates published before this.
+      documents: r.line === 'health' ? 'policy schedule, premium receipt, 80D tax certificate and e-card' : 'policy schedule and premium receipt',
+      documents_hi: r.line === 'health' ? 'पॉलिसी शेड्यूल, प्रीमियम रसीद, 80D टैक्स सर्टिफिकेट और ई-कार्ड' : 'पॉलिसी शेड्यूल और प्रीमियम रसीद', link: `/c/policies/${terms.policyNo}`, free_look_until: freeLookUntil,
     } });
   if (r.agent_user_id) {
     const commission = Math.round((q.premium_paise * commissionPercent(r.line, r.product_rules)) / 100);

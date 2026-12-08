@@ -151,9 +151,9 @@ export const RENEWAL_TEMPLATES: Record<RenewalTemplateKey, MessageTemplate> = {
 
   [TPL.policyIssued]: t('transactional', ALL,
     ['Renewed: your new policy {{new_policy_no}}',
-      'Hi {{name}}, your policy is renewed. New policy {{new_policy_no}}, cover from {{period}}, premium {{premium}}. Your policy schedule, tax certificate, receipt{{e_card}} are in the app: {{link}}. Free-look period until {{free_look_until}}: if the renewed terms do not suit you, you can cancel and the refund is paid within 7 days.'],
+      'Hi {{name}}, your policy is renewed. New policy {{new_policy_no}}, cover from {{period}}, premium {{premium}}. Your {{documents}} are ready in the app: {{link}}. Free-look period until {{free_look_until}}: if the renewed terms do not suit you, you can cancel and the refund is paid within 7 days.'],
     ['रिन्यू हो गई: आपकी नई पॉलिसी {{new_policy_no}}',
-      'नमस्ते {{name}}, आपकी पॉलिसी रिन्यू हो गई है। नई पॉलिसी {{new_policy_no}}, कवर {{period}}, प्रीमियम {{premium}}। पॉलिसी शेड्यूल, टैक्स सर्टिफिकेट, रसीद{{e_card_hi}} ऐप में हैं: {{link}}। फ़्री-लुक अवधि {{free_look_until}} तक: अगर नई शर्तें आपके लिए ठीक नहीं हैं, तो आप रद्द कर सकते हैं और रिफ़ंड 7 दिन में मिलेगा।']),
+      'नमस्ते {{name}}, आपकी पॉलिसी रिन्यू हो गई है। नई पॉलिसी {{new_policy_no}}, कवर {{period}}, प्रीमियम {{premium}}। आपके {{documents_hi}} ऐप में तैयार हैं: {{link}}। फ़्री-लुक अवधि {{free_look_until}} तक: अगर नई शर्तें आपके लिए ठीक नहीं हैं, तो आप रद्द कर सकते हैं और रिफ़ंड 7 दिन में मिलेगा।']),
 
   [TPL.cis]: t('statutory', ['email', 'app', 'whatsapp'],
     ['Customer information sheet for {{new_policy_no}}',

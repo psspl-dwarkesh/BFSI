@@ -1,16 +1,16 @@
 import { now as clockNow } from '@/server/clock';
 // C15 Profile & consent: contact details, language & channel, consent ledger with withdraw toggles,
 // delegated-access grants, login devices. Changing contact details triggers verification (handled server-side).
-import type { Metadata } from 'next';
 import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerProfile } from '@/server/read/customer';
 import { Card, CardBody, CardHeader, PageHeader, KeyValueList, ConsentToggle, SubmitButton, EmptyState, StatusChip, StatTile, Icon, Alert } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { toggleConsent, revokeDelegationAction, signOutDeviceAction } from './actions';
 import { PreferencesForm } from './PreferencesForm';
 
-export const metadata: Metadata = { title: 'Profile & consent' };
+export const generateMetadata = () => localTitle('Profile & consent', 'प्रोफ़ाइल और सहमति');
 export const dynamic = 'force-dynamic';
 
 const CONSENTS: Array<[string, string, string, string]> = [

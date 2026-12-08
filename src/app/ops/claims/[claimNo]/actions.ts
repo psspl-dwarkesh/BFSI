@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { flagPriority, reassignClaim } from '@/server/domain/claims/decisions';
-import { raiseQuery } from '@/server/domain/claims/queries';
+import { afterDocumentArrived, raiseQuery } from '@/server/domain/claims/queries';
+import { confirmClaimDocumentField } from '@/server/domain/claims/documents';
 import { loadClaimByNo } from '@/server/domain/claims/common';
 import { BILL_PROCESSOR_ROLES, saveProcessorBillLines } from '@/server/domain/claims/bill-entry';
 import { checkBillLines, parseLinesPayload, rupeesToPaise } from '@/server/domain/claims/bill-lines';
@@ -88,4 +89,26 @@ export async function saveBillLinesAction(_previous: BillLinesFormState, form: F
   revalidatePath(`/ops/claims/${claimNo}`);
   revalidatePath('/ops/adjudication');
   return { error: null, savedRevision: result.data.revision };
+}
+
+/** O2/O4: a processor confirms or corrects a field the document reader found (§6.2). Corrections are kept with the original. */
+export async function confirmDocumentFieldAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager');
+  const parsed = z.object({
+    claimNo: z.string().trim().min(1),
+    documentId: z.uuid(),
+    fieldKey: z.string().trim().min(1).max(40),
+    value: z.string().trim().min(1, 'Type the value as it appears on the document.').max(200),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the value.';
+  const { claimNo, documentId, fieldKey, value } = parsed.data;
+  const result = await command('ops.claim.confirm_document_field', async (ctx) => {
+    const claim = await loadClaimByNo(ctx, claimNo);
+    await confirmClaimDocumentField(ctx, claim.id, documentId, fieldKey, value);
+    // A confirmed field can lift the lowest confidence, so the claim is triaged again.
+    await afterDocumentArrived(ctx, claim.id);
+  });
+  if (!result.ok) return result.error;
+  revalidatePath(`/ops/claims/${claimNo}`);
+  return null;
 }

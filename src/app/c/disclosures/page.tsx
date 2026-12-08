@@ -1,14 +1,14 @@
 import { now as clockNow } from '@/server/clock';
 // C16 Disclosure health-check: declare conditions mid-term, see waiting-period clocks and moratorium status.
-import type { Metadata } from 'next';
 import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerDisclosures } from '@/server/read/customer';
 import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Alert, Badge, Icon, type StatusTone } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { DeclareForm } from './DeclareForm';
 
-export const metadata: Metadata = { title: 'Disclosure health-check' };
+export const generateMetadata = () => localTitle('Disclosure health-check', 'स्वास्थ्य जानकारी अपडेट');
 export const dynamic = 'force-dynamic';
 
 const TONE: Record<string, StatusTone> = { accepted: 'good', accepted_with_waiting: 'warning', pending_review: 'info', referred: 'warning' };

@@ -1,12 +1,16 @@
-// CLM-02 automated document intake (§6.2): capture once, scan, hash receipt, classify, extract with per-field
-// confidence, route by confidence; versioned, never overwritten; forensic duplicate-photo check feeds fraud.
+// CLM-02 automated document intake (§6.2): capture once, scan, hash receipt, read the text (open-source OCR), find the
+// fields with a confidence each, check them against the claim (CLM-03), route by confidence; versioned, never
+// overwritten; forensic duplicate-photo check feeds fraud.
 
 import { createHash } from 'node:crypto';
 import type { Ctx } from '../../db.ts';
 import { DomainError, ForbiddenError, audit, emit } from '../../db.ts';
 import { hasRole } from '../../core/types.ts';
-import { extractDocument, failureToggles, perceptualHash, virusScan } from '../../adapters/index.ts';
+import { failureToggles, perceptualHash, virusScan } from '../../adapters/index.ts';
+import { readDocument } from '../../adapters/ocr.ts';
+import { minFieldConfidence, readFields, type OcrReading } from '../../engines/doc-reading.ts';
 import { liveConfig, type ClaimThresholds } from '../../config.ts';
+import { isoDate } from '../../clock.ts';
 import { checklistFor } from './intake.ts';
 import { loadClaim, type ClaimRow } from './common.ts';
 
@@ -33,9 +37,13 @@ async function assertCanUpload(ctx: Ctx, claim: ClaimRow) {
   throw new ForbiddenError('You cannot add documents to this claim');
 }
 
+/**
+ * Stores one upload and reads it. Pass `reading` when the caller already ran OCR outside the transaction (the upload
+ * action does, so a slow read never holds a database connection); otherwise the file is read here.
+ */
 export async function uploadDocument(ctx: Ctx, input: {
   claimId: string; checklistCode: string; fileName: string; mime: string; bytes: Uint8Array;
-  source?: string; captureMeta?: Record<string, unknown>; handwritten?: boolean; investigationId?: string | null;
+  source?: string; captureMeta?: Record<string, unknown>; investigationId?: string | null; reading?: OcrReading;
 }) {
   const claim = await loadClaim(ctx, input.claimId);
   await assertCanUpload(ctx, claim);
@@ -60,12 +68,11 @@ export async function uploadDocument(ctx: Ctx, input: {
   const version = (prior?.version ?? 0) + 1;
   const toggles = await failureToggles(ctx.db);
   const thresholds = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
-  const known = await knownValues(ctx, claim, input.checklistCode);
-  const extraction = scan === 'clean' && input.mime !== 'text/plain'
-    ? extractDocument({ docType: input.checklistCode, sha256, fileName: input.fileName, known, lowConfidence: Boolean(toggles.ocr_low_confidence), handwritten: input.handwritten })
-    : scan === 'clean' ? extractDocument({ docType: input.checklistCode, sha256, fileName: input.fileName, known, lowConfidence: false }) : null;
-  const minConfidence = extraction?.fields.length ? Math.min(...extraction.fields.map((f) => f.confidence)) : 1;
-  const state = scan === 'infected' ? 'rejected_infected' : minConfidence < 0.6 ? 'unreadable' : 'readable';
+  const known = await knownValues(ctx, claim);
+  const reading = scan === 'clean' ? input.reading ?? await readDocument(input.bytes, input.mime) : null;
+  const extraction = reading ? readFields(input.checklistCode, reading, known, { confidencePenalty: toggles.ocr_low_confidence ? 0.3 : 0 }) : null;
+  const minConfidence = minFieldConfidence(extraction) ?? 1;
+  const state = scan === 'infected' ? 'rejected_infected' : extraction?.quality.readable ? 'readable' : 'unreadable';
   const phash = input.mime.startsWith('image/') ? perceptualHash(sha256) : null;
   const trust = input.source === 'camera' || input.captureMeta?.live ? 'live_capture' : input.mime.startsWith('image/') && input.captureMeta?.gallery ? 'gallery' : 'standard';
 
@@ -88,41 +95,65 @@ export async function uploadDocument(ctx: Ctx, input: {
       JSON.stringify(extraction ?? {}), JSON.stringify(forensic), phash, input.investigationId ?? null],
   );
   if (prior) await ctx.db.query("update insure.claim_documents set state = 'superseded' where id = $1", [prior.id]);
-  audit(ctx, 'document.received', 'claim', claim.claim_no, { documentId: doc.id, checklist: input.checklistCode, sha256, version, scan, state });
+  audit(ctx, 'document.received', 'claim', claim.claim_no, {
+    documentId: doc.id, checklist: input.checklistCode, sha256, version, scan, state,
+    read: extraction ? { engine: extraction.engine, method: extraction.method, ms: extraction.ms, found: extraction.fields.filter((f) => f.found).map((f) => f.key), differs: extraction.checks.filter((c) => c.result === 'differs').map((c) => c.key) } : null,
+  });
   emit(ctx, 'claim.document.received', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.hospital_id, claim.garage_id] },
     { documentId: doc.id, checklist: input.checklistCode, state, sha256: sha256.slice(0, 12) });
   if (extraction) emit(ctx, 'claim.document.extracted', { claimId: claim.id, recordRef: claim.claim_no }, { documentId: doc.id, minConfidence, threshold: thresholds.body.confidenceThreshold });
   return { documentId: doc.id, sha256, version, state, receivedAt: ctx.now.toISOString(), forensic };
 }
 
-async function knownValues(ctx: Ctx, claim: ClaimRow, code: string): Promise<Record<string, string>> {
-  const info = await ctx.db.maybe<{ party_name: string; member_name: string | null; dob: string | null; risk: Record<string, string>; hospital: string | null; garage: string | null }>(
-    `select py.name as party_name, m.name as member_name, m.dob::text, p.risk, h.name as hospital, g.name as garage
+/** What the claim already says, for comparison with what the document shows (§6.3). Never copied into a field. */
+async function knownValues(ctx: Ctx, claim: ClaimRow): Promise<Record<string, string>> {
+  const info = await ctx.db.maybe<{ party_name: string; member_name: string | null; dob: string | null; risk: Record<string, string> }>(
+    `select py.name as party_name, m.name as member_name, m.dob::text, p.risk
        from insure.claims c join insure.policies p on p.id = c.policy_id join insure.parties py on py.id = p.party_id
-       left join insure.insured_members m on m.id = c.member_id left join insure.partners h on h.id = c.hospital_id left join insure.partners g on g.id = c.garage_id
+       left join insure.insured_members m on m.id = c.member_id
       where c.id = $1`, [claim.id]);
   const draft = claim.draft_data as Record<string, string>;
-  const name = info?.member_name ?? info?.party_name ?? '';
-  const total = claim.claimed_paise ? (claim.claimed_paise / 100).toFixed(2) : '';
-  const base: Record<string, string> = {
-    patient_name: name, name, holder: info?.party_name ?? '', owner: info?.party_name ?? '', dob: info?.dob ?? '',
-    admission_date: draft.admissionDate ?? claim.incident_at?.slice(0, 10) ?? '', discharge_date: draft.dischargeDate ?? '',
-    diagnosis: draft.diagnosis ?? '', reg_no: info?.risk?.regNo ?? draft.vehicleRegNo ?? '', garage: info?.garage ?? '',
-    total, amount: total, bill_date: claim.incident_at?.slice(0, 10) ?? '', treating_doctor: 'Dr. (as printed)', panels: (draft.panels as unknown as Array<{ panel: string }> | undefined)?.map((p) => p.panel).join(', ') ?? '',
+  const known: Record<string, string> = {
+    patient_name: info?.member_name ?? info?.party_name ?? '',
+    name: info?.member_name ?? info?.party_name ?? '',
+    holder: info?.party_name ?? '',
+    owner: info?.party_name ?? '',
+    dob: info?.dob ?? '',
+    // pg returns timestamptz as a Date whatever ClaimRow says; take the IST calendar day either way.
+    admission_date: draft.admissionDate ?? (claim.line === 'health' && claim.incident_at ? isoDate(new Date(claim.incident_at)) : ''),
+    discharge_date: draft.dischargeDate ?? '',
+    reg_no: info?.risk?.regNo ?? draft.vehicleRegNo ?? '',
+    total: claim.claimed_paise ? (claim.claimed_paise / 100).toFixed(2) : '',
   };
-  if (code === 'final_invoice') base.irn = 'IRN verified against e-invoice portal (mock)';
-  return base;
+  return Object.fromEntries(Object.entries(known).filter(([, v]) => v));
+}
+
+const FIELD_CONFIRMERS = ['claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager'] as const;
+
+/** A staff member confirms or corrects one read field on a document of this claim. */
+export async function confirmClaimDocumentField(ctx: Ctx, claimId: string, documentId: string, fieldKey: string, value: string) {
+  if (ctx.actor.kind !== 'user' || !hasRole(ctx.actor, ...FIELD_CONFIRMERS)) throw new ForbiddenError('Only claims staff can confirm document fields');
+  const doc = await ctx.db.maybe<{ claim_id: string; state: string }>('select claim_id, state from insure.claim_documents where id = $1', [documentId]);
+  if (!doc || doc.claim_id !== claimId) throw new DomainError('invalid', 'This document is not on this claim');
+  if (['superseded', 'rejected_infected'].includes(doc.state)) throw new DomainError('state', 'Only a current document can be confirmed');
+  await confirmField(ctx, documentId, fieldKey, value);
 }
 
 /** Processor confirms or corrects an extracted field; corrections are stored for retraining (§6.2). */
 export async function confirmField(ctx: Ctx, documentId: string, fieldKey: string, value: string) {
-  const doc = await ctx.db.one<{ claim_id: string; extraction: { fields?: Array<{ key: string; value: string; confidence: number; corrected?: boolean; original?: string }> } }>(
+  const doc = await ctx.db.one<{ claim_id: string; extraction: { fields?: Array<{ key: string; value: string; confidence: number; corrected?: boolean; original?: string }>; checks?: Array<{ key: string }> } }>(
     'select claim_id, extraction from insure.claim_documents where id = $1', [documentId]);
   const fields = doc.extraction.fields ?? [];
   const field = fields.find((f) => f.key === fieldKey);
   if (!field) throw new DomainError('invalid', 'Unknown field');
   const corrected = field.value !== value;
-  const next = { ...doc.extraction, fields: fields.map((f) => (f.key === fieldKey ? { ...f, original: corrected ? f.value : f.original, value, confidence: 1, corrected: corrected || f.corrected, confirmedBy: ctx.actor.id } : f)) };
+  const at = ctx.now.toISOString();
+  const next = {
+    ...doc.extraction,
+    fields: fields.map((f) => (f.key === fieldKey ? { ...f, original: corrected ? f.value : f.original, value, confidence: 1, found: true, corrected: corrected || f.corrected, confirmedBy: ctx.actor.id } : f)),
+    // A person has now looked at this field, so a difference from the claim no longer holds the claim on its own.
+    checks: (doc.extraction.checks ?? []).map((c) => (c.key === fieldKey ? { ...c, reviewedBy: ctx.actor.id, reviewedAt: at } : c)),
+  };
   await ctx.db.query('update insure.claim_documents set extraction = $2 where id = $1', [documentId, JSON.stringify(next)]);
   audit(ctx, corrected ? 'document.field.corrected' : 'document.field.confirmed', 'document', documentId, { field: fieldKey, from: field.value, to: value });
 }

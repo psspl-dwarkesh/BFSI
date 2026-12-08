@@ -1,5 +1,4 @@
 // Renewal payment: the amount due now, the method, an optional auto-debit for next year, then pay and issue.
-import type { Metadata } from 'next';
 import { randomUUID } from 'node:crypto';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
@@ -8,11 +7,13 @@ import { command } from '@/server/command';
 import { openCheckout } from '@/server/domain/renewals/checkout';
 import { requirePortal } from '@/server/portal';
 import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, KeyValue, PageHeader, ProgressSteps, RenewalStatusChip } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { checkoutSteps, methodLabel } from '../../copy';
 import { PayForm } from './PayForm';
 import '../../renew.css';
 
-export const metadata: Metadata = { title: 'Pay for your renewal' };
+export const generateMetadata = async ({ params }: { params: Promise<{ renewalNo: string }> }) =>
+  localTitle('Pay for your renewal', 'रिन्यूअल का भुगतान', (await params).renewalNo);
 export const dynamic = 'force-dynamic';
 
 export default async function RenewalPayPage({ params }: { params: Promise<{ renewalNo: string }> }) {

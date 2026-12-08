@@ -1,7 +1,6 @@
 import { now as clockNow } from '@/server/clock';
 // C12 Payments & mandates: payment history, verified bank accounts (masked, cooling-off), active mandates with
 // the next-debit preview. Auto-debit mandates follow the 24-hour pre-debit notice rule (§9.4).
-import type { Metadata } from 'next';
 import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
@@ -9,9 +8,10 @@ import { customerPayments } from '@/server/read/customer';
 import { renewalReceipts, type RenewalReceipt } from '@/server/domain/renewals/checkout';
 import Link from 'next/link';
 import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Amount, DataTable, VerifiedBadge, CoolingOffBadge, KeyValueList, Icon, type StatusTone } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { methodLabel } from '../renew/copy';
 
-export const metadata: Metadata = { title: 'Payments & mandates' };
+export const generateMetadata = () => localTitle('Payments & mandates', 'भुगतान और मैंडेट');
 export const dynamic = 'force-dynamic';
 
 const PAY_TONE: Record<string, StatusTone> = { confirmed: 'good', instructed: 'info', awaiting_release: 'neutral', failed: 'critical', returned: 'critical', unknown: 'warning' };

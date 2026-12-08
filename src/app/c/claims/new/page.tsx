@@ -3,13 +3,30 @@ import { getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerPolicies } from '@/server/read/customer';
-import { Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatusChip, type IconName } from '@/ui';
-import { ClaimForm } from './ClaimForm';
+import { Alert, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatusChip, type IconName } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
+import { ClaimForm, type NetworkOption } from './ClaimForm';
 
-export default async function NewClaimPage() {
+export const generateMetadata = () => localTitle('Start a claim', 'नया क्लेम दर्ज करें');
+
+export default async function NewClaimPage({ searchParams }: { searchParams: Promise<{ partner?: string }> }) {
   const actor = await requirePortal('customer');
-  const [locale, policies] = await Promise.all([getLocale(), read((db) => customerPolicies(db, actor))]);
+  const [{ partner }, locale, policies, network] = await Promise.all([searchParams, getLocale(), read((db) => customerPolicies(db, actor)),
+    // §6.1: the claim records the network hospital or garage. Garages are offered only while they take cashless repairs.
+    read((db) => db.query<NetworkOption>(
+      `select partner_no as "partnerNo", name, city, type from insure.partners
+        where empanelment_status = 'active' and (type = 'hospital' or (type = 'garage' and cashless_status = 'live'))
+        order by city, name`))]);
   const hi = locale === 'hi';
+  // "Start a claim here" from the network finder. A partner is preselected only when it matches a policy the customer holds.
+  const asked = partner ? network.find((p) => p.partnerNo === partner) ?? null : null;
+  const askedLine = asked?.type === 'garage' ? 'motor' : 'health';
+  const preselect = asked && policies.some((p) => p.line === askedLine) ? asked : null;
+  const partnerNote = !partner || preselect || !policies.length ? null
+    : asked ? (hi ? `आपके पास हमारी कोई ${askedLine === 'motor' ? 'मोटर' : 'हेल्थ'} पॉलिसी नहीं है, इसलिए ${asked.name} पर क्लेम शुरू नहीं किया जा सकता। आप अपनी दूसरी पॉलिसी पर क्लेम कर सकते हैं।`
+      : `You have no ${askedLine} policy with us, so a claim cannot start at ${asked.name}. You can still claim on another policy.`)
+    : (hi ? 'वह अस्पताल या गैराज अभी हमारे ज़रिए नए क्लेम नहीं ले रहा। आप नीचे कोई दूसरा चुन सकते हैं।'
+      : 'That hospital or garage is not taking new claims through us right now. You can choose another below.');
   const next: Array<[IconName, string, string]> = hi ? [
     ['check-circle', 'तुरंत पावती', 'क्लेम नंबर मिलता है और आप उसे ट्रैक कर सकते हैं।'], ['clipboard', 'एक ही सूची', 'हम बताते हैं कि कौन-से दस्तावेज़ चाहिए, एक ही बार में।'], ['clock', 'हर चरण पर समय-सीमा', 'हर चरण की समय-सीमा आपको दिखती है।'],
   ] : [
@@ -20,8 +37,9 @@ export default async function NewClaimPage() {
     <div className="pg">
       <PageHeader title={title} breadcrumbs={[{ label: hi ? 'क्लेम' : 'Claims', href: '/c/claims' }, { label: title }]} />
       <div className="cp-cols cp-cols--wide-side">
-        <Card><CardBody>
-          {policies.length ? <ClaimForm policies={policies.map(({ id, plan, policyNo, line }) => ({ id, plan, policyNo, line }))} requestKey={randomUUID()} locale={locale} />
+        <Card><CardBody className="pg-stack">
+          {partnerNote ? <Alert tone="info" compact>{partnerNote}</Alert> : null}
+          {policies.length ? <ClaimForm policies={policies.map(({ id, plan, policyNo, line }) => ({ id, plan, policyNo, line }))} network={network} preselect={preselect} requestKey={randomUUID()} locale={locale} />
             : <EmptyState title={hi ? 'आपके खाते पर कोई पॉलिसी नहीं मिली' : 'No policies found on your account'} />}
         </CardBody></Card>
         <aside className="cp-side">

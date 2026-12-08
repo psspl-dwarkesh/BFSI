@@ -6,10 +6,14 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { billView } from '@/server/domain/claims/bill-entry';
 import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { BillBreakupForm } from './BillBreakupForm';
 import { SavedBillLines } from './SavedBillLines';
 
 export const dynamic = 'force-dynamic';
+
+export const generateMetadata = async ({ params }: { params: Promise<{ claimNo: string }> }) =>
+  localTitle('Bill break-up', 'बिल का ब्यौरा', (await params).claimNo);
 
 export default async function BillBreakupPage({ params }: { params: Promise<{ claimNo: string }> }) {
   const [{ claimNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);

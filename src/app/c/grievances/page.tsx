@@ -1,15 +1,15 @@
 import { now as clockNow } from '@/server/clock';
 // C14 Grievance centre: raise and track complaints, 14-day clock, GRO → Bima Bharosa → Ombudsman ladder.
-import type { Metadata } from 'next';
 import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerGrievances } from '@/server/read/customer';
 import Link from 'next/link';
 import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Alert, Icon, ProgressSteps, type StatusTone } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { GrievanceForm } from './GrievanceForm';
 
-export const metadata: Metadata = { title: 'Complaints' };
+export const generateMetadata = () => localTitle('Complaints', 'शिकायत केंद्र');
 export const dynamic = 'force-dynamic';
 
 const STATUS_TONE: Record<string, StatusTone> = { open: 'warning', acknowledged: 'info', investigating: 'info', awaiting_customer: 'warning', resolved: 'good', closed: 'neutral', escalated: 'critical' };

@@ -1,10 +1,10 @@
-import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
 import Link from 'next/link';
 import { Card, CardBody, CardHeader, Icon, PageHeader, type IconName } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
-export const metadata: Metadata = { title: 'Terms of use' };
+export const generateMetadata = () => localTitle('Terms of use', 'उपयोग की शर्तें');
 
 export default async function TermsPage() {
   await requirePortal('customer');

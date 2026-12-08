@@ -18,7 +18,7 @@ const STATUS_TONE: Record<string, 'good' | 'warning' | 'critical' | 'info' | 'ne
 };
 
 export default async function OpsMedicalPage() {
-  const actor = await requirePageRole('ops', 'medical_officer');
+  await requirePageRole('ops', 'medical_officer');
   const { rows, offsetMs, mix } = await read(async (db, at) => {
     const [rows, offsetMs, mix] = await Promise.all([opsPreauthQueue(db), clockOffsetMs(), opsPreauthMix(db, at)]);
     return { rows, offsetMs, mix };

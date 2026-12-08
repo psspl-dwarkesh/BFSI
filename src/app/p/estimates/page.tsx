@@ -21,7 +21,7 @@ const STAGE_LABEL: Record<string, string> = {
   in_repair: 'In repair', ready: 'Ready', delivered: 'Delivered',
 };
 
-function Variance({ line, locale }: { line: BillLine; locale: 'en' | 'hi' }) {
+function Variance({ line }: { line: BillLine; locale: 'en' | 'hi' }) {
   if (line.comparePaise == null) return <span className="pg-muted">—</span>;
   const delta = Number(line.claimedPaise) - Number(line.comparePaise);
   if (delta === 0) return <Badge tone="outline">On AI estimate</Badge>;

@@ -1,9 +1,9 @@
-import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
 import { ButtonLink, Card, CardBody, CardHeader, PageHeader, ProgressSteps } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
-export const metadata: Metadata = { title: 'How to complain' };
+export const generateMetadata = () => localTitle('How to complain', 'शिकायत कैसे दर्ज करें');
 
 export default async function GrievanceHelpPage() {
   await requirePortal('customer');

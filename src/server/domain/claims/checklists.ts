@@ -1,6 +1,6 @@
 // Document checklists per claim type (§6.2) and the default authority matrix (§6.13, §22). The seed loads these as
 // live `checklist` / `authority_matrix` config items so they go through the admin lifecycle (A2) like every other
-// rule. Codes match the extraction field sets in adapters/index.ts so uploads read back sensible fields.
+// rule. Codes match the field specs in engines/doc-reading.ts, so an upload is read for the right fields.
 // Plain data with type-only imports: the seed script (plain Node) imports this file directly.
 
 import type { AuthorityMatrix, ChecklistItem } from '../../config.ts';

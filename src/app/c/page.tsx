@@ -1,5 +1,4 @@
 // C2 Home dashboard: summary stats, policy cards with usage, open-claim tracker, renewal, recent activity and help.
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requirePortal } from '@/server/portal';
 import { clockOffsetMs } from '@/server/clock';
@@ -15,9 +14,10 @@ import {
   type StatusTone, type IconName,
 } from '@/ui';
 import type { ClaimStatus } from '@/server/core/types';
+import { localTitle } from '@/app/c/_components/page-title';
 import { slaLabel } from '../_shell/sla-labels';
 
-export const metadata: Metadata = { title: 'Home' };
+export const generateMetadata = () => localTitle('Home', 'होम');
 export const dynamic = 'force-dynamic';
 
 const POLICY_TONE: Record<string, StatusTone> = { active: 'good', grace: 'warning', lapsed: 'critical', renewed: 'info', expired: 'neutral', cancelled: 'neutral', ported_out: 'neutral' };

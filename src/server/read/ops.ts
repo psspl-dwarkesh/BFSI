@@ -7,6 +7,7 @@ import 'server-only';
 import type { ClaimStatus, ClaimType, Lane, Line, RenewalStatus, UserActor } from '../core/types.ts';
 import type { Db } from '../db.ts';
 import { canSeeFraud, claimScope } from '../policy.ts';
+import type { StoredExtraction } from '../../lib/document-reading.ts';
 
 type FraudBand = 'low' | 'medium' | 'high';
 type ReasonItem = { code?: string; note?: string };
@@ -68,7 +69,7 @@ export type Claim360 = {
   members: Array<{ id: string; name: string; relation: string; dob: string; memberNo: string }>;
   timeline: Array<{ id: string; from: string | null; to: string; actor: string; reason: string | null; at: string }>;
   coverage: { version: number; rulesVersion: string; results: unknown; summary: Record<string, unknown>; createdAt: string } | null;
-  documents: Array<{ id: string; checklistCode: string; docType: string; fileName: string; state: string; version: number; source: string; trust: string; scanResult: string; uploadedAt: string }>;
+  documents: Array<{ id: string; checklistCode: string; docType: string; fileName: string; state: string; version: number; source: string; trust: string; scanResult: string; uploadedAt: string; extraction: StoredExtraction | null }>;
   financials: {
     ledger: Array<{ account: string; amountPaise: number; reason: string; postedAt: string }>;
     reservePaise: number; payablePaise: number; paidPaise: number;
@@ -125,7 +126,8 @@ export async function opsClaim360(db: Db, actor: UserActor, at: Date, claimNo: s
       `select version, rules_version as "rulesVersion", results, summary, created_at::text as "createdAt"
          from insure.coverage_sheets where claim_id = $1 order by version desc limit 1`, [id]),
     db.query<Claim360['documents'][number]>(
-      `select id, checklist_code as "checklistCode", doc_type as "docType", file_name as "fileName", state, version, source, trust, scan_result as "scanResult", uploaded_at::text as "uploadedAt"
+      `select id, checklist_code as "checklistCode", doc_type as "docType", file_name as "fileName", state, version, source, trust, scan_result as "scanResult", uploaded_at::text as "uploadedAt",
+              extraction
          from insure.claim_documents where claim_id = $1 and state <> 'superseded' order by uploaded_at desc`, [id]),
     db.query<{ account: string; amountPaise: number; reason: string; postedAt: string }>(
       `select account, amount_paise as "amountPaise", reason, posted_at::text as "postedAt" from insure.ledger_entries where claim_id = $1 order by posted_at`, [id]),

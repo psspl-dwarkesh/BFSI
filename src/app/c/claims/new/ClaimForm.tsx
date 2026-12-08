@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import type { Locale } from '@/i18n/shared';
 import { Alert, Checkbox, Input, Select, SubmitButton, Textarea } from '@/ui';
@@ -8,11 +9,27 @@ import { registerCustomerClaim } from './actions';
 import './claim-new.css';
 
 type PolicyOption = { id: string; plan: string; policyNo: string; line: 'health' | 'motor' };
+export type NetworkOption = { partnerNo: string; name: string; city: string; type: 'hospital' | 'garage' };
 
-export function ClaimForm({ policies, requestKey, locale }: { policies: PolicyOption[]; requestKey: string; locale: Locale }) {
+/** Network partners of one type as <optgroup>s by city. */
+function PartnerOptions({ network, type }: { network: NetworkOption[]; type: NetworkOption['type'] }) {
+  const byCity = new Map<string, NetworkOption[]>();
+  for (const p of network) if (p.type === type) byCity.set(p.city, [...(byCity.get(p.city) ?? []), p]);
+  return [...byCity.entries()].map(([city, list]) => (
+    <optgroup key={city} label={city}>{list.map((p) => <option key={p.partnerNo} value={p.partnerNo}>{p.name}</option>)}</optgroup>
+  ));
+}
+
+export function ClaimForm({ policies, network, preselect, requestKey, locale }: {
+  policies: PolicyOption[]; network: NetworkOption[]; preselect: NetworkOption | null; requestKey: string; locale: Locale;
+}) {
   const [error, submit] = useActionState(registerCustomerClaim, null);
-  const [policyId, setPolicyId] = useState(policies[0].id);
-  const [claimType, setClaimType] = useState(policies[0].line === 'health' ? 'reimbursement' : 'own_damage');
+  // Coming from "Start a claim here" in the network finder: open on a policy of the matching line.
+  const first = policies.find((p) => p.line === (preselect?.type === 'garage' ? 'motor' : 'health')) ?? policies[0];
+  const [policyId, setPolicyId] = useState(preselect ? first.id : policies[0].id);
+  const [claimType, setClaimType] = useState((preselect ? first : policies[0]).line === 'health' ? 'reimbursement' : 'own_damage');
+  const [hospitalNo, setHospitalNo] = useState(preselect?.type === 'hospital' ? preselect.partnerNo : '');
+  const [garageNo, setGarageNo] = useState(preselect?.type === 'garage' ? preselect.partnerNo : '');
   const [incidentDate, setIncidentDate] = useState('');
   const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
@@ -52,6 +69,21 @@ export function ClaimForm({ policies, requestKey, locale }: { policies: PolicyOp
         </Select>
         <Input type="date" name="incidentDate" label={hi ? 'घटना या अस्पताल में भर्ती की तारीख' : 'Incident or admission date'} value={incidentDate} required onChange={(event) => setIncidentDate(event.target.value)} />
         <Input name="place" label={hi ? 'स्थान' : 'Location'} value={place} required minLength={2} maxLength={160} onChange={(event) => setPlace(event.target.value)} />
+        {health ? (
+          <Select name="hospitalNo" label={hi ? 'जिस अस्पताल में इलाज हुआ' : 'Hospital where you were treated'} value={hospitalNo}
+            onChange={(event) => setHospitalNo(event.target.value)}
+            hint={hi ? 'अगर अस्पताल हमारे नेटवर्क में नहीं है, तो पहला विकल्प चुनें।' : 'If the hospital is not in our network, keep the first option.'}>
+            <option value="">{hi ? 'नेटवर्क अस्पताल नहीं' : 'Not a network hospital'}</option>
+            <PartnerOptions network={network} type="hospital" />
+          </Select>
+        ) : claimType === 'own_damage' ? (
+          <Select name="garageNo" label={hi ? 'मरम्मत के लिए नेटवर्क गैराज' : 'Network garage for repairs'} value={garageNo}
+            onChange={(event) => setGarageNo(event.target.value)}
+            hint={<>{hi ? 'नेटवर्क गैराज में कैशलेस मरम्मत: पॉलिसी की कटौतियाँ छोड़कर बिल हम सीधे चुकाते हैं। ' : 'Cashless repair at a network garage: we pay the garage directly, apart from policy deductions. '}<Link href="/c/network?type=garage">{hi ? 'नक्शे पर गैराज देखें' : 'See garages on the map'}</Link></>}>
+            <option value="">{hi ? 'बाद में चुनूँगा' : 'I will choose later'}</option>
+            <PartnerOptions network={network} type="garage" />
+          </Select>
+        ) : null}
         {health ? (
           <Input name="claimedRupees" label={hi ? 'अस्पताल के अंतिम बिल की कुल राशि' : 'Final hospital bill total'} value={claimed} required inputMode="decimal" prefix="₹"
             pattern="[0-9,]+(\.[0-9]{1,2})?" placeholder={hi ? 'जैसे 85000' : 'e.g. 85000'} onChange={(event) => setClaimed(event.target.value)}

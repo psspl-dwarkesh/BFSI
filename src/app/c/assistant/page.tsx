@@ -1,13 +1,13 @@
 // C13 Assistant (chat): grounded Q&A over the customer's own records, with hand-off to a person. Answers come
 // from a deterministic grounded responder; Claude only rephrases answers the records already support (§6.11).
-import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
 import { ButtonLink, Card, CardBody, CardHeader, PageHeader, Alert, Icon, type IconName } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 import { AssistantChat } from './AssistantChat';
 import './assistant.css';
 
-export const metadata: Metadata = { title: 'Assistant' };
+export const generateMetadata = () => localTitle('Assistant', 'सहायक');
 export const dynamic = 'force-dynamic';
 
 export default async function AssistantPage() {

@@ -2,20 +2,30 @@ import Link from 'next/link';
 import { getLocale } from '@/i18n';
 import { readDb } from '@/server/db';
 import { requirePortal } from '@/server/portal';
-import { ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip } from '@/ui';
+import { customerPolicies } from '@/server/read/customer';
+import { ButtonLink, Card, CardBody, CardHeader, Icon, PageHeader, StatTile } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
+import { NetworkFinder } from './NetworkFinder';
+import type { MapPartner } from './NetworkMap';
 
-type NetworkPartner = { number: string; name: string; city: string; type: 'hospital' | 'garage'; cashless: 'live' | 'suspended' | 'not_applicable' };
+export const generateMetadata = () => localTitle('Find a hospital or garage', 'अस्पताल या गैराज खोजें');
 
 export default async function NetworkPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  await requirePortal('customer');
-  const [{ type }, locale] = await Promise.all([searchParams, getLocale()]);
+  const actor = await requirePortal('customer');
+  const [{ type }, locale, policies] = await Promise.all([searchParams, getLocale(), customerPolicies(readDb(), actor)]);
+  const claimLines = [...new Set(policies.map((p) => p.line))];
   const filter = typeof type === 'string' && (type === 'hospital' || type === 'garage') ? type : null;
-  const partners = await readDb().query<NetworkPartner>(
-    `select partner_no as number, name, city, type, cashless_status as cashless
-       from insure.partners
-      where type in ('hospital', 'garage') and empanelment_status = 'active'
-        and ($1::text is null or type = $1)
-      order by city, name`, [filter],
+  const partners = await readDb().query<MapPartner>(
+    // C9: the approved rate card in force (room rent, packages) is shown with each hospital.
+    `select p.partner_no as number, p.name, p.city, p.type, p.cashless_status as cashless, p.address, p.lat::float8 as lat, p.lng::float8 as lng,
+            rc.rates
+       from insure.partners p
+       left join lateral (select rates from insure.partner_rate_cards rc
+          where rc.partner_id = p.id and rc.state = 'live' and rc.effective_from <= current_date
+          order by rc.effective_from desc, rc.version desc limit 1) rc on p.type = 'hospital'
+      where p.type in ('hospital', 'garage') and p.empanelment_status = 'active'
+        and ($1::text is null or p.type = $1)
+      order by p.city, p.name`, [filter],
   );
   const hi = locale === 'hi';
   const filters = [
@@ -23,19 +33,18 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
     { key: 'hospital', label: hi ? 'अस्पताल' : 'Hospitals' },
     { key: 'garage', label: hi ? 'गैराज' : 'Garages' },
   ];
-  const byCity = new Map<string, NetworkPartner[]>();
-  for (const p of partners) byCity.set(p.city, [...(byCity.get(p.city) ?? []), p]);
+  const cities = new Set(partners.map((p) => p.city)).size;
   const hospitals = partners.filter((p) => p.type === 'hospital').length;
   const garages = partners.length - hospitals;
   const cashless = partners.filter((p) => p.cashless === 'live').length;
   return (
     <div className="pg">
-      <PageHeader title={hi ? 'अस्पताल या गैराज खोजें' : 'Find a hospital or garage'} subtitle={hi ? 'हमारे नेटवर्क के सक्रिय अस्पताल और गैराज, शहर के अनुसार।' : 'Active hospitals and garages in our network, by city.'} />
+      <PageHeader title={hi ? 'अस्पताल या गैराज खोजें' : 'Find a hospital or garage'} subtitle={hi ? 'नक्शे पर या सूची में हमारे नेटवर्क के सक्रिय अस्पताल और गैराज देखें।' : 'Active hospitals and garages in our network, on the map and by city.'} />
       <section className="cp-kpis" aria-label={hi ? 'नेटवर्क सारांश' : 'Network summary'}>
         <StatTile icon="network" label={hi ? 'नेटवर्क पार्टनर' : 'Network partners'} value={partners.length} />
         <StatTile icon="hospital" label={hi ? 'अस्पताल' : 'Hospitals'} value={hospitals} />
         <StatTile icon="wrench" label={hi ? 'गैराज' : 'Garages'} value={garages} />
-        <StatTile icon="check-circle" tone="good" label={hi ? 'कैशलेस उपलब्ध' : 'Cashless available'} value={cashless} hint={hi ? `${byCity.size} शहरों में` : `Across ${byCity.size} ${byCity.size === 1 ? 'city' : 'cities'}`} />
+        <StatTile icon="check-circle" tone="good" label={hi ? 'कैशलेस उपलब्ध' : 'Cashless available'} value={cashless} hint={hi ? `${cities} शहरों में` : `Across ${cities} ${cities === 1 ? 'city' : 'cities'}`} />
       </section>
 
       <div className="cp-cols">
@@ -44,29 +53,7 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
             {filters.map(({ key, label }) => <Link key={label} href={key ? `/c/network?type=${key}` : '/c/network'}
               className="ui-btn ui-btn--secondary ui-btn--sm" aria-current={key === filter ? 'page' : undefined}>{label}</Link>)}
           </nav>
-          {partners.length ? [...byCity.entries()].map(([city, list]) => (
-            <section key={city} className="pg-stack" aria-labelledby={`city-${city.replace(/[ ]+/g, "-")}`}>
-              <h2 id={`city-${city.replace(/[ ]+/g, "-")}`} className="pg-section-title"><Icon name="map-pin" size={18} /> {city} <span className="pg-small pg-muted">({list.length})</span></h2>
-              <ul className="cp-grid" role="list">
-                {list.map((partner) => (
-                  <li key={partner.number}>
-                    <Card><CardBody className="cp-partner">
-                      <div className="cp-partner__row">
-                        <span className="cp-partner__icon"><Icon name={partner.type === 'hospital' ? 'hospital' : 'wrench'} size={18} /></span>
-                        <span className="pg-stack pg-stack--tight" style={{ flex: 1 }}>
-                          <h3 className="pg-linkcard__title">{partner.name}</h3>
-                          <span className="pg-small pg-muted">{partner.type === 'hospital' ? filters[1].label : filters[2].label} · {partner.city}</span>
-                        </span>
-                      </div>
-                      {partner.cashless !== 'not_applicable' ? <div><StatusChip tone={partner.cashless === 'live' ? 'good' : 'warning'} size="sm">
-                        {partner.cashless === 'live' ? (hi ? 'कैशलेस उपलब्ध' : 'Cashless available') : (hi ? 'कैशलेस निलंबित' : 'Cashless suspended')}
-                      </StatusChip></div> : null}
-                    </CardBody></Card>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )) : <EmptyState title={hi ? 'कोई नेटवर्क पार्टनर नहीं मिला' : 'No network partners found'} icon="map-pin" />}
+          <NetworkFinder partners={partners} claimLines={claimLines} locale={hi ? 'hi' : 'en'} />
         </div>
 
         <aside className="cp-side">
@@ -75,8 +62,14 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
             <CardBody>
               <ul className="cp-points" role="list">
                 {(hi
-                  ? [['hospital', 'नेटवर्क अस्पताल चुनें', 'बीमा डेस्क पर अपना ई-कार्ड दिखाएँ।'], ['clock', 'हम जल्दी जवाब देते हैं', 'पूर्व-अनुमोदन पर 1 घंटे में जवाब।'], ['rupee', 'आप कम चुकाते हैं', 'पॉलिसी की कटौतियाँ छोड़कर बिल हम सीधे चुकाते हैं।']]
-                  : [['hospital', 'Pick a network hospital', 'Show your e-card at the insurance desk.'], ['clock', 'We reply fast', 'Pre-authorisation gets an answer within 1 hour.'], ['rupee', 'You pay less up front', 'We settle the bill directly, apart from policy deductions.']]
+                  ? [['hospital', 'नेटवर्क अस्पताल या गैराज चुनें', 'अस्पताल की बीमा डेस्क पर अपना ई-कार्ड दिखाएँ, या गैराज को अपना पॉलिसी नंबर बताएँ।'],
+                    ['clock', 'हम जल्दी जवाब देते हैं', 'अस्पताल के पूर्व-अनुमोदन पर 1 घंटे में जवाब। गैराज की मरम्मत सर्वे के बाद मंज़ूर होती है।'],
+                    ['rupee', 'आप कम चुकाते हैं', 'पॉलिसी की कटौतियाँ छोड़कर बिल हम सीधे अस्पताल या गैराज को चुकाते हैं।'],
+                    ['alert-circle', 'कैशलेस स्थिति देखें', 'जहाँ कैशलेस निलंबित है, वहाँ इलाज या मरम्मत हो सकती है, पर भुगतान आप करेंगे और बाद में क्लेम करेंगे।']]
+                  : [['hospital', 'Pick a network hospital or garage', 'Show your e-card at the hospital insurance desk, or give the garage your policy number.'],
+                    ['clock', 'We reply fast', 'Hospital pre-authorisation gets an answer within 1 hour. Garage repairs are approved after the survey.'],
+                    ['rupee', 'You pay less up front', 'We settle the bill directly with the hospital or garage, apart from policy deductions.'],
+                    ['alert-circle', 'Check the cashless status', 'Where cashless is suspended you can still get treatment or repairs, but you pay first and claim it back.']]
                 ).map(([icon, title, body]) => (
                   <li key={title}><Icon name={icon as 'clock'} size={18} className="cp-points__icon" /><span className="cp-points__body"><span className="cp-points__title">{title}</span><span className="pg-small pg-muted">{body}</span></span></li>
                 ))}

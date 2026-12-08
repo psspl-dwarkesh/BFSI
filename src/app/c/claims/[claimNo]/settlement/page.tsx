@@ -5,6 +5,10 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerSettlement } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, KeyValue, LineItemTable, PageHeader, StatTile } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
+
+export const generateMetadata = async ({ params }: { params: Promise<{ claimNo: string }> }) =>
+  localTitle('Settlement statement', 'निपटान विवरण', (await params).claimNo);
 
 export default async function SettlementPage({ params }: { params: Promise<{ claimNo: string }> }) {
   const [{ claimNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);

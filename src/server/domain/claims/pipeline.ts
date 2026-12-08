@@ -9,8 +9,9 @@ import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { ageOn } from '../../clock.ts';
 import {
   evaluateCoverage, scoreFraud, triageClaim, evaluateStp, adjudicateHealthBill, resolveCopayPercent,
-  type CoverageInput, type HealthBillLine, type HealthProductRules, type ProductRules,
+  type CoverageInput, type HealthBillLine, type HealthProductRules, type ProductRules, type RuleOutcome, type RuleResult,
 } from '../../engines/index.ts';
+import { applyCorePolicy, fetchCorePolicy, type CoreDifference } from '../../adapters/core-policy.ts';
 import { notifyParty } from '../notify.ts';
 import { createTask } from '../tasks.ts';
 import { loadClaim, moveClaim, pauseClock, resumeClock, shortRef, type ClaimRow } from './common.ts';
@@ -80,17 +81,59 @@ export async function buildCoverageInput(ctx: Ctx, claim: ClaimRow): Promise<Cov
   };
 }
 
+const CORE_RULES_VERSION = 'CORE@2026.12';
+
+function coreRule(ruleId: string, name: string, explanation: string, plain: { en: string; hi: string }, data: Record<string, unknown>): RuleResult {
+  return { ruleId, version: CORE_RULES_VERSION, name, result: 'refer', clause: 'Policy records (system of record)', explanation, plain, data };
+}
+
+/**
+ * CLM-04: the coverage check runs on the live policy from the core policy system when one is configured
+ * (adapters/core-policy.ts), on the portal's copy otherwise. If the core system is configured but cannot answer, or does
+ * not list the claimant, the sheet carries a refer so a person confirms the policy before anything is paid.
+ */
 export async function runCoverage(ctx: Ctx, claim: ClaimRow) {
-  const input = await buildCoverageInput(ctx, claim);
-  const out = evaluateCoverage(input);
+  const base = await buildCoverageInput(ctx, claim);
+  const lookup = await fetchCorePolicy(base.policy.policyNo);
+  let input = base;
+  let differences: CoreDifference[] = [];
+  const extra: RuleResult[] = [];
+  if (lookup.source === 'core') {
+    const memberNo = claim.member_id ? (await ctx.db.maybe<{ member_no: string }>('select member_no from insure.insured_members where id = $1', [claim.member_id]))?.member_no ?? null : null;
+    ({ input, differences } = applyCorePolicy(base, lookup.policy, memberNo));
+    const missing = differences.find((d) => d.field === 'claimant on the policy');
+    if (missing) {
+      extra.push(coreRule('CORE-02', 'Claimant on the live policy', `The core policy system shows the claimant as ${missing.core} on ${base.policy.policyNo}.`,
+        { en: 'We are confirming that the person treated is covered on this policy. A person will check this.', hi: 'हम पुष्टि कर रहे हैं कि जिनका इलाज हुआ वे इस पॉलिसी में कवर हैं। कोई व्यक्ति इसकी जाँच करेगा।' },
+        { system: lookup.system, claimant: missing.portal }));
+    }
+    if (differences.length) {
+      audit(ctx, 'policy.core.difference', 'policy', base.policy.policyNo, { claimNo: claim.claim_no, system: lookup.system, differences });
+    }
+  } else if (lookup.source === 'core_unavailable') {
+    extra.push(coreRule('CORE-01', 'Live policy check', `The core policy system (${lookup.system}) did not answer: ${lookup.reason}${lookup.status ? ` (HTTP ${lookup.status})` : ''}. This sheet uses the portal copy of the policy; confirm the policy status before deciding.`,
+      { en: 'We are confirming your policy details. A person will check this before any decision.', hi: 'हम आपकी पॉलिसी का विवरण पक्का कर रहे हैं। किसी भी फ़ैसले से पहले कोई व्यक्ति इसे जाँचेगा।' },
+      { system: lookup.system, reason: lookup.reason, status: lookup.status ?? null }));
+  }
+
+  const evaluated = evaluateCoverage(input);
+  const results = [...evaluated.results, ...extra];
+  const overall: RuleOutcome = results.some((r) => r.result === 'fail') ? 'fail' : results.some((r) => r.result === 'refer') ? 'refer' : 'pass';
+  const out = { ...evaluated, results, overall };
+  const policySource = lookup.source === 'core'
+    ? { system: 'core', host: lookup.system, fetchedAt: lookup.fetchedAt, ms: lookup.ms, differences }
+    : lookup.source === 'core_unavailable'
+      ? { system: 'core_unavailable', host: lookup.system, reason: lookup.reason, ms: lookup.ms }
+      : { system: 'portal' };
+
   const prev = await ctx.db.maybe<{ version: number }>('select max(version) as version from insure.coverage_sheets where claim_id = $1', [claim.id]);
   const version = (prev?.version ?? 0) + 1;
   await ctx.db.query(
     `insert into insure.coverage_sheets(claim_id, version, rules_version, results, summary, created_by, created_at) values ($1,$2,$3,$4,$5,$6,$7)`,
-    [claim.id, version, out.rulesVersion, JSON.stringify(out.results), JSON.stringify({ ...out.summary, overall: out.overall, availableSumInsuredPaise: out.availableSumInsuredPaise }), ctx.actor.id, ctx.now.toISOString()],
+    [claim.id, version, out.rulesVersion, JSON.stringify(out.results), JSON.stringify({ ...out.summary, overall: out.overall, availableSumInsuredPaise: out.availableSumInsuredPaise, policySource }), ctx.actor.id, ctx.now.toISOString()],
   );
-  emit(ctx, 'claim.coverage.evaluated', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id }, { version, overall: out.overall, rulesVersion: out.rulesVersion });
-  return { ...out, version };
+  emit(ctx, 'claim.coverage.evaluated', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id }, { version, overall: out.overall, rulesVersion: out.rulesVersion, policySource: policySource.system });
+  return { ...out, version, policySource };
 }
 
 export async function adjudicateBill(ctx: Ctx, claim: ClaimRow, billLines: HealthBillLine[], opts: { roomCategory: string; roomRentPerDayPaise: number; diagnosis: string; kind?: 'bill' | 'settlement' }) {
@@ -219,9 +262,12 @@ export async function runValidation(outer: Ctx, claimId: string): Promise<{ stat
     const coverage = await runCoverage(ctx, claim);
     const fraud = await runFraud(ctx, claim);
     const thresholds = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
-    const docs = await ctx.db.query<{ extraction: { fields?: Array<{ confidence: number }> }; forensic_flags: unknown[] }>(
+    const docs = await ctx.db.query<{ extraction: { fields?: Array<{ confidence: number }>; checks?: Array<{ result: string; note: string; reviewedBy?: string }> }; forensic_flags: unknown[] }>(
       "select extraction, forensic_flags from insure.claim_documents where claim_id = $1 and state <> 'superseded'", [claim.id]);
     const confidences = docs.flatMap((d) => d.extraction?.fields?.map((f) => f.confidence) ?? []);
+    // A document that disagrees with the claim (a different bill total, name or date) goes to a person (§6.3),
+    // until someone has reviewed that field.
+    const docMismatches = [...new Set(docs.flatMap((d) => d.extraction?.checks?.filter((c) => c.result === 'differs' && !c.reviewedBy).map((c) => c.note) ?? []))];
     const minConf = confidences.length ? Math.min(...confidences) : null;
     const draft = claim.draft_data as Record<string, unknown>;
     const prior = await ctx.db.one<{ n: number }>(
@@ -231,7 +277,7 @@ export async function runValidation(outer: Ctx, claimId: string): Promise<{ stat
     // Health reimbursement: line-item adjudication of the itemised bill that people entered. No lines, no guess:
     // the claim goes to a person with a task to enter them, and straight-through stays closed.
     let payable = claim.claimed_paise ?? 0;
-    const billBlockers: string[] = [];
+    const billBlockers: string[] = [...docMismatches];
     let billTask: string | null = null;
     if (claim.line === 'health' && claim.claim_type === 'reimbursement') {
       const facts = await billLineFacts(ctx.db, claim);

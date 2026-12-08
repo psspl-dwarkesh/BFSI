@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
+import { requirePortal } from '@/server/portal';
 import { CLAIM_STATUSES, RENEWAL_STATUSES, type ClaimStatus, type Portal } from '@/server/core/types';
 import { getDictionary, getLocale, getTheme, LOCALE_NAMES } from '@/i18n';
 import {
@@ -81,6 +82,7 @@ import './design-system.css';
 export const metadata: Metadata = {
   title: 'Design system',
   description: 'Abhaya Insurance UI kit: tokens, components and patterns.',
+  robots: { index: false, follow: false },
 };
 
 const PORTALS: readonly Portal[] = ['customer', 'partner', 'ops', 'admin'];
@@ -208,6 +210,8 @@ function Swatch({ token, use }: { token: string; use: string }) {
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function DesignSystemPage({ searchParams }: { searchParams: SearchParams }) {
+  // A developer catalogue of the UI kit, not a product page: signed-in admins only.
+  await requirePortal('admin');
   const sp = await searchParams;
   const portalParam = typeof sp.portal === 'string' ? sp.portal : 'customer';
   const portal: Portal = (PORTALS as readonly string[]).includes(portalParam) ? (portalParam as Portal) : 'customer';

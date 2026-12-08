@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { command } from '@/server/command';
 import { DomainError } from '@/server/db';
 import { uploadDocument } from '@/server/domain/claims/documents';
+import { readDocument } from '@/server/adapters/ocr';
 import { loadClaimByNo } from '@/server/domain/claims/common';
 import { afterDocumentArrived } from '@/server/domain/claims/queries';
 import { requirePortal } from '@/server/portal';
@@ -23,12 +24,14 @@ export async function uploadClaimDocument(_prev: string | null, form: FormData):
   if (!ALLOWED.includes(file.type)) return 'Upload a photo (JPG, PNG, WebP), a PDF or a text file.';
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // Read the document before the transaction opens, so OCR time never holds a database connection.
+  const reading = await readDocument(bytes, file.type);
   const result = await command('customer.upload_document', async (ctx) => {
     const claim = await loadClaimByNo(ctx, claimNo);
     if (claim.party_id !== actor.partyId) throw new DomainError('forbidden', 'This claim is not on your account.', 403);
     const receipt = await uploadDocument(ctx, {
       claimId: claim.id, checklistCode: checklistCode.data, fileName: file.name || 'document',
-      mime: file.type, bytes, source: 'upload',
+      mime: file.type, bytes, source: 'upload', reading,
     });
     // A new document moves the claim on: validation once the checklist is complete, or re-triage while in review.
     if (receipt.state !== 'rejected_infected') await afterDocumentArrived(ctx, claim.id);

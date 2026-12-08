@@ -4,8 +4,11 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerClaims, type ClaimCard } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, Donut, EmptyState, Icon, PageHeader, StatTile } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
 const DONE = new Set(['paid', 'closed', 'rejected', 'withdrawn']);
+
+export const generateMetadata = () => localTitle('Your claims', 'आपके क्लेम');
 
 export default async function ClaimsPage() {
   const actor = await requirePortal('customer');

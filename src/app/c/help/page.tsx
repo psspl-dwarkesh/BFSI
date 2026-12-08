@@ -1,11 +1,11 @@
 // C18 Help & claims guides: per-product "what to do when", document samples, self-inspection tutorial.
-import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
 import Link from 'next/link';
 import { PageHeader, Card, CardBody, CardHeader, ButtonLink, Icon, Alert, type IconName } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
-export const metadata: Metadata = { title: 'Help & guides' };
+export const generateMetadata = () => localTitle('Help & guides', 'मदद और गाइड');
 export const dynamic = 'force-dynamic';
 
 export default async function HelpPage() {

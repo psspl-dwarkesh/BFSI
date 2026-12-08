@@ -1,10 +1,10 @@
-import type { Metadata } from 'next';
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
 import Link from 'next/link';
 import { ButtonLink, Card, CardBody, CardHeader, Icon, PageHeader } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
-export const metadata: Metadata = { title: 'Accessibility' };
+export const generateMetadata = () => localTitle('Accessibility', 'सुलभता');
 
 export default async function AccessibilityPage() {
   await requirePortal('customer');

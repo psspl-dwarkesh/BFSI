@@ -6,15 +6,24 @@ import type { ClaimStatus } from '@/server/core/types';
 import { requirePortal } from '@/server/portal';
 import { customerPolicy } from '@/server/read/customer';
 import { customerPolicyActivity } from '@/server/read/customer-overview';
+import { availableDocuments, loadPolicyDocumentData } from '@/server/documents/policy-documents';
+import { PolicyDocuments } from '../../_components/PolicyDocuments';
 import { Amount, Badge, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, KeyValue, Meter, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
 const TONE: Record<string, StatusTone> = { active: 'good', grace: 'warning', lapsed: 'critical', renewed: 'info', expired: 'neutral', cancelled: 'neutral', ported_out: 'neutral' };
 
+export const generateMetadata = async ({ params }: { params: Promise<{ policyNo: string }> }) =>
+  localTitle('Policy', 'पॉलिसी', (await params).policyNo);
+
 export default async function PolicyPage({ params }: { params: Promise<{ policyNo: string }> }) {
   const [{ policyNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);
-  const { policy, activity } = await read(async (db, at) => {
-    const [policy, activity] = await Promise.all([customerPolicy(db, actor, policyNo), customerPolicyActivity(db, actor, policyNo, at.toISOString())]);
-    return { policy, activity };
+  const { policy, activity, documents } = await read(async (db, at) => {
+    const [policy, activity, docData] = await Promise.all([
+      customerPolicy(db, actor, policyNo), customerPolicyActivity(db, actor, policyNo, at.toISOString()),
+      actor.partyId ? loadPolicyDocumentData(db, actor.partyId, policyNo) : null,
+    ]);
+    return { policy, activity, documents: docData ? availableDocuments(docData) : [] };
   });
   if (!policy) notFound();
   const hi = locale === 'hi';
@@ -108,6 +117,14 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
         </div>
 
         <aside className="cp-side">
+          {documents.length ? (
+            <Card>
+              <CardHeader title={hi ? 'पॉलिसी दस्तावेज़' : 'Policy documents'} icon="file-text" level={3} />
+              <CardBody>
+                <PolicyDocuments policyNo={policyNo} kinds={documents} locale={locale} />
+              </CardBody>
+            </Card>
+          ) : null}
           <Card>
             <CardHeader title={hi ? 'कवर का उपयोग' : 'Cover used'} icon="chart" level={3} />
             <CardBody className="pg-stack">

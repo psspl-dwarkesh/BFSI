@@ -130,3 +130,66 @@ a.cp-policy:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 @container portal-content (min-width: 40rem) and (max-width: 71.99rem) {
   .cp-trio > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* Policy documents (schedule, receipt, 80D certificate) */
+.cp-docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cp-docs__item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; }
+.cp-docs__item + .cp-docs__item { border-top: var(--border-width) solid var(--border-default); }
+.cp-docs__icon { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-sm); background: var(--accent-weak); color: var(--accent); flex: none; }
+.cp-docs__body { display: flex; flex-direction: column; flex: 1 1 10rem; min-width: 0; }
+.cp-docs__title { font-weight: 600; }
+.cp-docs__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+@media print { .cp-docs__actions { display: none; } }
+
+/* C9 network finder: locate bar, map, pins, popup and key. The list stays the complete view; print keeps only the list. */
+.cp-locate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.cp-locate p { margin: 0; flex: 1 1 14rem; min-width: 0; }
+.cp-locate__warn { color: var(--status-warning-ink); }
+
+.cp-map { position: relative; height: clamp(17.5rem, 48dvh, 28rem); border: var(--border-width) solid var(--border-default); border-radius: var(--radius); overflow: hidden; background: var(--surface-sunken); }
+.cp-map .cp-map__canvas { position: absolute; inset: 0; scroll-margin-top: calc(var(--topbar-height) + var(--space-3)); scroll-margin-bottom: var(--space-3); } /* beats MapLibre's own .maplibregl-map { position: relative } */
+.cp-map__loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.cp-map .maplibregl-ctrl-attrib { font-size: var(--text-xs); }
+.cp-map .maplibregl-ctrl-group button { width: 2.25rem; height: 2.25rem; }
+
+.cp-map__pin { width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; cursor: pointer; color: var(--on-brand); background: var(--status-good); border: 0.125rem solid var(--surface-card); box-shadow: 0 0.125rem 0.375rem rgb(16 24 40 / 0.35); }
+.cp-map__pin[data-cashless="suspended"] { background: var(--status-warning); }
+.cp-map__pin[data-cashless="not_applicable"] { background: var(--text-secondary); }
+.cp-map__pin svg { width: 1.125rem; height: 1.125rem; }
+/* A 2.75rem hit area around the 2rem pin for touch. */
+.cp-map__pin::before { content: ""; position: absolute; inset: -0.5rem; border-radius: 50%; }
+.cp-map__pin:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.cp-map__pin[aria-expanded="true"] { border-color: var(--text-primary); z-index: 2; }
+.cp-map__you { width: 1rem; height: 1rem; border-radius: 50%; background: var(--status-info); border: 0.1875rem solid var(--surface-card); box-shadow: 0 0 0 0.375rem color-mix(in srgb, var(--status-info) 25%, transparent); }
+
+.cp-map .maplibregl-popup-content { padding: var(--space-3); border-radius: var(--radius); background: var(--surface-card); color: var(--text-primary); box-shadow: var(--shadow-overlay); font: inherit; }
+.cp-map .maplibregl-popup-tip { display: none; }
+.cp-map__popup { display: flex; flex-direction: column; gap: 0.125rem; font-size: var(--text-sm); line-height: var(--leading-snug); }
+.cp-map__popup-name { font-size: var(--text-md); }
+.cp-map__popup-meta { color: var(--text-secondary); }
+.cp-map__popup-meta:empty { display: none; }
+.cp-map__popup-status { font-weight: var(--weight-semibold); }
+.cp-map__popup-status--live { color: var(--status-good-ink); }
+.cp-map__popup-status--suspended { color: var(--status-warning-ink); }
+.cp-map__popup-link { display: inline-flex; align-items: center; min-height: 2rem; margin-top: var(--space-1); font-weight: var(--weight-semibold); color: var(--accent); }
+.cp-map__popup-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+
+.cp-map__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); }
+.cp-map__legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.cp-map__key { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--text-secondary); color: var(--surface-card); }
+.cp-map__swatch { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--status-good); }
+.cp-map__swatch[data-cashless="suspended"] { background: var(--status-warning); }
+.cp-map__swatch--you { background: var(--status-info); box-shadow: 0 0 0 0.1875rem color-mix(in srgb, var(--status-info) 25%, transparent); }
+
+.cp-partner__text { flex: 1; min-width: 0; }
+.cp-partner__distance { flex: none; font-size: var(--text-sm); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp-partner__actions { margin-top: auto; }
+.cp-partner-card.is-active { border-color: var(--accent); box-shadow: 0 0 0 0.0625rem var(--accent); }
+
+@media (min-width: 120rem) { .cp-map { height: clamp(28rem, 50dvh, 40rem); } }
+@media (forced-colors: active) { .cp-map__pin, .cp-map__swatch, .cp-map__key { forced-color-adjust: none; } }
+@media print { .cp-locate, .cp-map, .cp-map__legend, .cp-partner__actions { display: none; } }
+.cp-rates { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; font-size: var(--text-sm); }
+.cp-rates div { display: flex; flex-direction: column; min-width: 0; }
+.cp-rates dt { color: var(--text-secondary); }
+.cp-rates dd { margin: 0; font-variant-numeric: tabular-nums; }

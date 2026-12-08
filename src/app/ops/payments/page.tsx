@@ -19,7 +19,7 @@ const STATUS_TONE: Record<string, 'good' | 'warning' | 'critical' | 'info' | 'ne
 };
 
 export default async function OpsPaymentsPage() {
-  const actor = await requirePageRole('ops', 'finance_officer', 'claims_manager');
+  await requirePageRole('ops', 'finance_officer', 'claims_manager');
   const { batches, payments, reconBreaks, mix } = await read(async (db) => {
     const [pay, mix] = await Promise.all([opsPayments(db), opsPaymentMix(db)]);
     return { ...pay, mix };

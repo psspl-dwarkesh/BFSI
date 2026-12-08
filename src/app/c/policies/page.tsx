@@ -5,8 +5,11 @@ import { requirePortal } from '@/server/portal';
 import { customerPolicies } from '@/server/read/customer';
 import { customerOverview, customerPolicyExtras } from '@/server/read/customer-overview';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, Meter, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
 const TONE: Record<string, StatusTone> = { active: 'good', grace: 'warning', lapsed: 'critical', renewed: 'info', expired: 'neutral', cancelled: 'neutral', ported_out: 'neutral' };
+
+export const generateMetadata = () => localTitle('Your policies', 'आपकी पॉलिसियाँ');
 
 export default async function PoliciesPage() {
   const actor = await requirePortal('customer');

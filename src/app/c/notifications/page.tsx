@@ -3,6 +3,9 @@ import { readDb } from '@/server/db';
 import { requirePortal } from '@/server/portal';
 import { customerNotifications } from '@/server/read/customer';
 import { BarChart, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
+
+export const generateMetadata = () => localTitle('Notifications', 'सूचनाएँ');
 
 export default async function NotificationsPage() {
   const actor = await requirePortal('customer');

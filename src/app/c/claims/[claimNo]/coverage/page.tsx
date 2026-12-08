@@ -5,11 +5,15 @@ import type { RuleResult } from '@/server/engines/types';
 import { requirePortal } from '@/server/portal';
 import { customerCoverage } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip } from '@/ui';
+import { localTitle } from '@/app/c/_components/page-title';
 
 type CoverageRow = Partial<Pick<RuleResult, 'ruleId' | 'name' | 'result' | 'clause' | 'plain'>> & {
   rule?: string;
   status?: RuleResult['result'];
 };
+
+export const generateMetadata = async ({ params }: { params: Promise<{ claimNo: string }> }) =>
+  localTitle('Coverage checks', 'कवर की जाँच', (await params).claimNo);
 
 export default async function CoveragePage({ params }: { params: Promise<{ claimNo: string }> }) {
   const [{ claimNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);
