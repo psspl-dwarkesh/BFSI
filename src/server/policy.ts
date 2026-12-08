@@ -12,7 +12,7 @@ export const OPS_CLAIM_READERS: Role[] = [
 ];
 
 export function requireUser(actor: Actor): UserActor {
-  if (actor.kind !== 'user') throw new ForbiddenError('A signed-in person is required');
+  if (actor.kind !== 'user') throw new ForbiddenError({ en: 'A signed-in person is required', hi: 'आगे बढ़ने के लिए साइन इन करें।' });
   return actor;
 }
 

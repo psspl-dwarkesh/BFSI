@@ -294,22 +294,38 @@ export function allowedAddOns(line: Line, catalogue: Record<string, { lines?: Li
 }
 
 /** Validates the customer's choices (§7.5: insured value within the allowed range, deductibles, add-ons, tenure, frequency). */
-export function validateQuoteOptions(line: Line, lastSumInsuredPaise: number, o: ResolvedOptions, allowed: string[]): string | null {
-  if (!(o.frequency in FREQUENCY_TERMS)) return 'Choose annual, half-yearly, quarterly or monthly payment';
-  if (![1, 2, 3].includes(o.tenureYears)) return 'Choose a 1, 2 or 3 year policy';
-  if (line === 'motor' && o.tenureYears !== 1) return 'Motor renewals are for one year';
+/** The first problem with the chosen options, in English and Hindi, or null when they can be quoted. */
+export function validateQuoteOptions(line: Line, lastSumInsuredPaise: number, o: ResolvedOptions, allowed: string[]): Bilingual | null {
+  if (!(o.frequency in FREQUENCY_TERMS)) return { en: 'Choose annual, half-yearly, quarterly or monthly payment', hi: 'सालाना, छमाही, तिमाही या मासिक भुगतान चुनें।' };
+  if (![1, 2, 3].includes(o.tenureYears)) return { en: 'Choose a 1, 2 or 3 year policy', hi: '1, 2 या 3 साल की पॉलिसी चुनें।' };
+  if (line === 'motor' && o.tenureYears !== 1) return { en: 'Motor renewals are for one year', hi: 'मोटर रिन्यूअल एक साल के लिए होता है।' };
   const tiers = line === 'health' ? HEALTH_DEDUCTIBLE_DISCOUNTS.map((t) => t.deductiblePaise) : MOTOR_VOLUNTARY_DEDUCTIBLES.map((t) => t.deductiblePaise);
-  if (!(tiers as readonly number[]).includes(o.deductiblePaise)) return `Choose a deductible of ${tiers.map((t) => formatINR(t)).join(', ')}`;
-  if (new Set(o.addOns).size !== o.addOns.length) return 'An add-on is listed twice';
+  if (!(tiers as readonly number[]).includes(o.deductiblePaise)) {
+    return {
+      en: `Choose a deductible of ${tiers.map((t) => formatINR(t)).join(', ')}`,
+      hi: `इनमें से कोई कटौती योग्य राशि चुनें: ${tiers.map((t) => formatINR(t, { locale: 'hi' })).join(', ')}`,
+    };
+  }
+  if (new Set(o.addOns).size !== o.addOns.length) return { en: 'An add-on is listed twice', hi: 'एक ऐड-ऑन दो बार चुना गया है।' };
   const unknown = o.addOns.find((c) => !allowed.includes(c));
-  if (unknown) return `The add-on "${unknown}" is not available on this policy`;
+  if (unknown) {
+    const label = ADD_ON_LABELS[unknown]?.label;
+    return { en: `The add-on "${label?.en ?? unknown}" is not available on this policy`, hi: `ऐड-ऑन "${label?.hi ?? unknown}" इस पॉलिसी पर उपलब्ध नहीं है।` };
+  }
   if (o.sumInsuredPaise !== null) {
-    if (!Number.isInteger(o.sumInsuredPaise) || o.sumInsuredPaise <= 0) return 'Enter the insured value in whole rupees';
+    if (!Number.isInteger(o.sumInsuredPaise) || o.sumInsuredPaise <= 0) return { en: 'Enter the insured value in whole rupees', hi: 'बीमा राशि पूरे रुपयों में भरें।' };
     if (line === 'health') {
       const L = HEALTH_SUM_INSURED_LIMITS;
       const max = Math.max(lastSumInsuredPaise * L.maxMultiple, L.minPaise);
-      if (o.sumInsuredPaise < L.minPaise || o.sumInsuredPaise > max) return `Sum insured must be between ${formatINR(L.minPaise)} and ${formatINR(max)}`;
-      if (o.sumInsuredPaise % L.stepPaise !== 0) return `Sum insured moves in steps of ${formatINR(L.stepPaise)}`;
+      if (o.sumInsuredPaise < L.minPaise || o.sumInsuredPaise > max) {
+        return {
+          en: `Sum insured must be between ${formatINR(L.minPaise)} and ${formatINR(max)}`,
+          hi: `बीमा राशि ${formatINR(L.minPaise, { locale: 'hi' })} और ${formatINR(max, { locale: 'hi' })} के बीच होनी चाहिए।`,
+        };
+      }
+      if (o.sumInsuredPaise % L.stepPaise !== 0) {
+        return { en: `Sum insured moves in steps of ${formatINR(L.stepPaise)}`, hi: `बीमा राशि ${formatINR(L.stepPaise, { locale: 'hi' })} के गुणकों में चुनी जाती है।` };
+      }
     }
   }
   return null;

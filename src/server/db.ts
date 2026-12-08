@@ -93,7 +93,7 @@ function wrap(client: pg.Pool | pg.PoolClient): Db {
     },
     async one<T>(sql: string, params: unknown[] = []) {
       const result = await client.query(sql, params as unknown[]);
-      if (result.rowCount === 0) throw new NotFoundError('Record not found');
+      if (result.rowCount === 0) throw new NotFoundError({ en: 'Record not found', hi: 'रिकॉर्ड नहीं मिला।' });
       return result.rows[0] as T;
     },
     async maybe<T>(sql: string, params: unknown[] = []) {
@@ -109,32 +109,42 @@ export function readDb(): Db {
 }
 
 // ---------------------------------------------------------------- errors
+/** An error message in English, or in English and Hindi. Errors a customer can meet carry both. */
+export type ErrorText = string | { en: string; hi: string };
+
 export class DomainError extends Error {
   code: string;
   status: number;
-  constructor(code: string, message: string, status = 422) {
-    super(message);
+  /** The Hindi message, shown to visitors who chose Hindi (see command()). Null for staff-only errors. */
+  hi: string | null;
+  constructor(code: string, message: ErrorText, status = 422) {
+    super(typeof message === 'string' ? message : message.en);
     this.code = code;
     this.status = status;
+    this.hi = typeof message === 'string' ? null : message.hi;
   }
 }
 export class NotFoundError extends DomainError {
-  constructor(message = 'Not found') { super('not_found', message, 404); }
+  constructor(message: ErrorText = { en: 'Not found', hi: 'यह नहीं मिला।' }) { super('not_found', message, 404); }
 }
 export class ForbiddenError extends DomainError {
-  constructor(message = 'You do not have access to this action') { super('forbidden', message, 403); }
+  constructor(message: ErrorText = { en: 'You do not have access to this action', hi: 'आपको यह करने की अनुमति नहीं है।' }) { super('forbidden', message, 403); }
 }
 export class ConflictError extends DomainError {
-  constructor(message = 'Someone else changed this record. Reload to see the latest version.') { super('conflict', message, 409); }
+  constructor(message: ErrorText = { en: 'Someone else changed this record. Reload to see the latest version.', hi: 'किसी और ने यह रिकॉर्ड बदल दिया है। नया रूप देखने के लिए पेज फिर से लोड करें।' }) {
+    super('conflict', message, 409);
+  }
 }
 
 /** Maps database guard failures (raised by triggers and checks) to domain errors with a readable message. */
 export function translateDbError(error: unknown): unknown {
   if (error instanceof DomainError) return error;
   const e = error as { code?: string; message?: string; constraint?: string };
-  if (e?.code === 'P0001') return new DomainError('rule', e.message ?? 'Blocked by a system rule', 422);
-  if (e?.code === '23514') return new DomainError('rule', `Blocked by a data rule (${e.constraint ?? 'check'})`, 422);
-  if (e?.code === '23505') return new ConflictError('This was already recorded.');
+  if (e?.code === 'P0001') return new DomainError('rule', { en: e.message ?? 'Blocked by a system rule', hi: 'सिस्टम के एक नियम ने यह बदलाव रोक दिया।' }, 422);
+  if (e?.code === '23514') {
+    return new DomainError('rule', { en: `Blocked by a data rule (${e.constraint ?? 'check'})`, hi: 'दी गई जानकारी एक नियम पर खरी नहीं उतरी। विवरण जाँचकर फिर कोशिश करें।' }, 422);
+  }
+  if (e?.code === '23505') return new ConflictError({ en: 'This was already recorded.', hi: 'यह पहले ही दर्ज हो चुका है।' });
   return error;
 }
 
@@ -231,7 +241,7 @@ export async function idempotent<T>(ctx: Ctx, command: string, key: string | nul
     [ctx.actor.id, command, key],
   );
   if (existing) {
-    if (existing.request_hash !== hash) throw new DomainError('idempotency', 'This request key was already used for a different request.', 409);
+    if (existing.request_hash !== hash) throw new DomainError('idempotency', { en: 'This request key was already used for a different request.', hi: 'यह अनुरोध पहले किसी दूसरे काम के लिए भेजा जा चुका है। पेज फिर से लोड करके कोशिश करें।' }, 409);
     return existing.response;
   }
   const response = await fn();

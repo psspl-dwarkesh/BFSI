@@ -31,7 +31,7 @@ export async function checklistFor(ctx: Pick<Ctx, 'db'>, claim: Pick<ClaimRow, '
 async function assertCanFileOn(ctx: Ctx, policyId: string): Promise<{ party_id: string; line: Line; status: string; period_start: string; period_end: string; agent_user_id: string | null }> {
   const policy = await ctx.db.maybe<{ party_id: string; line: Line; status: string; period_start: string; period_end: string; agent_user_id: string | null }>(
     'select party_id, line, status, period_start::text, period_end::text, agent_user_id from insure.policies where id = $1', [policyId]);
-  if (!policy) throw new DomainError('not_found', 'Policy not found', 404);
+  if (!policy) throw new DomainError('not_found', { en: 'Policy not found', hi: 'पॉलिसी नहीं मिली।' }, 404);
   const a = ctx.actor;
   if (a.kind !== 'user') return policy;
   if (hasRole(a, 'policyholder') && a.partyId === policy.party_id) return policy;
@@ -47,7 +47,7 @@ async function assertCanFileOn(ctx: Ctx, policyId: string): Promise<{ party_id: 
   if (hasRole(a, 'contact_centre', 'claims_processor')) return policy;
   if (hasRole(a, 'agent') && policy.agent_user_id === a.id) return policy;
   if (hasRole(a, 'hospital_desk', 'tpa', 'garage')) return policy;
-  throw new ForbiddenError('You cannot file a claim on this policy');
+  throw new ForbiddenError({ en: 'You cannot file a claim on this policy', hi: 'आप इस पॉलिसी पर क्लेम दर्ज नहीं कर सकते।' });
 }
 
 export async function createDraft(ctx: Ctx, input: {
@@ -89,7 +89,7 @@ export type DraftFields = {
 export async function saveDraft(ctx: Ctx, claimId: string, fields: DraftFields, expectedVersion?: number) {
   const claim = await loadClaim(ctx, claimId, { lock: true });
   assertVersion(claim, expectedVersion);
-  if (claim.status !== 'draft') throw new DomainError('state', 'Only a draft can be edited this way. Use an amendment instead.');
+  if (claim.status !== 'draft') throw new DomainError('state', { en: 'Only a draft can be edited this way. Use an amendment instead.', hi: 'इस तरह केवल ड्राफ़्ट बदला जा सकता है। इसके बजाय संशोधन का अनुरोध करें।' });
   assertOwnsDraft(ctx, claim);
   const merged = { ...claim.draft_data, ...fields };
   await ctx.db.query(
@@ -107,7 +107,7 @@ export async function saveDraft(ctx: Ctx, claimId: string, fields: DraftFields, 
 
 function assertOwnsDraft(ctx: Ctx, claim: ClaimRow) {
   if (ctx.actor.kind === 'user' && claim.filed_by && claim.filed_by !== ctx.actor.id && !hasRole(ctx.actor, 'contact_centre', 'claims_processor')) {
-    throw new ForbiddenError('Only the person who started this draft can change it');
+    throw new ForbiddenError({ en: 'Only the person who started this draft can change it', hi: 'यह ड्राफ़्ट केवल वही व्यक्ति बदल सकता है जिसने इसे शुरू किया।' });
   }
 }
 
@@ -132,16 +132,16 @@ async function findDuplicate(ctx: Ctx, claim: ClaimRow): Promise<{ id: string; c
 export async function submitClaim(ctx: Ctx, claimId: string, expectedVersion?: number): Promise<{ claimNo: string; duplicateOf: string | null; checklist: ChecklistItem[] }> {
   let claim = await loadClaim(ctx, claimId, { lock: true });
   assertVersion(claim, expectedVersion);
-  if (claim.status !== 'draft') throw new DomainError('state', 'This claim was already submitted');
-  if (!claim.incident_at) throw new DomainError('invalid', 'Tell us the date of the loss or admission.');
+  if (claim.status !== 'draft') throw new DomainError('state', { en: 'This claim was already submitted', hi: 'यह क्लेम पहले ही जमा हो चुका है।' });
+  if (!claim.incident_at) throw new DomainError('invalid', { en: 'Tell us the date of the loss or admission.', hi: 'नुकसान या अस्पताल में भर्ती की तारीख बताएँ।' });
   if (Date.parse(claim.incident_at) > ctx.now.getTime() + 3 * 86400_000 && claim.claim_type !== 'cashless') {
-    throw new DomainError('invalid', 'The loss date cannot be in the future.');
+    throw new DomainError('invalid', { en: 'The loss date cannot be in the future.', hi: 'नुकसान की तारीख भविष्य की नहीं हो सकती।' });
   }
   // Late intimation is accepted with a reason and flagged, never blocked (§6.1, research: not a reason to reject).
   const lateDays = Math.floor((ctx.now.getTime() - Date.parse(claim.incident_at)) / 86400_000);
   const lateLimit = claim.line === 'motor' ? 7 : 30;
   if (lateDays > lateLimit && !claim.late_intimation_reason) {
-    throw new DomainError('late_reason', `This loss happened ${lateDays} days ago. Tell us briefly why it is being reported now. It will not be held against the claim.`);
+    throw new DomainError('late_reason', { en: `This loss happened ${lateDays} days ago. Tell us briefly why it is being reported now. It will not be held against the claim.`, hi: `यह नुकसान ${lateDays} दिन पहले हुआ था। संक्षेप में बताएँ कि इसकी सूचना अब क्यों दी जा रही है। इससे आपके क्लेम पर कोई असर नहीं पड़ेगा।` });
   }
   const dup = await findDuplicate(ctx, claim);
   const claimNo = await nextNumber(ctx, 'claim_no_seq', 'CLM-');
@@ -180,8 +180,8 @@ export async function submitClaim(ctx: Ctx, claimId: string, expectedVersion?: n
 /** Customer amendment: free edit until processing starts, afterwards a versioned amendment with a reason (§6.1). */
 export async function amendClaim(ctx: Ctx, claimId: string, input: { description?: string; place?: string; reason: string }) {
   const claim = await loadClaim(ctx, claimId, { lock: true });
-  if (['closed', 'withdrawn', 'paid', 'rejected'].includes(claim.status)) throw new DomainError('state', 'This claim can no longer be amended');
-  if (!input.reason || input.reason.trim().length < 5) throw new DomainError('invalid', 'Give a short reason for the amendment');
+  if (['closed', 'withdrawn', 'paid', 'rejected'].includes(claim.status)) throw new DomainError('state', { en: 'This claim can no longer be amended', hi: 'इस क्लेम में अब संशोधन नहीं हो सकता।' });
+  if (!input.reason || input.reason.trim().length < 5) throw new DomainError('invalid', { en: 'Give a short reason for the amendment', hi: 'संशोधन का छोटा सा कारण बताएँ।' });
   await ctx.db.query('update insure.claims set description = coalesce($2, description), place = coalesce($3, place), version = version + 1, updated_at = $4 where id = $1',
     [claimId, input.description ?? null, input.place ?? null, ctx.now.toISOString()]);
   audit(ctx, 'claim.amended', 'claim', claim.claim_no, { before: { description: claim.description, place: claim.place }, after: input }, input.reason);
@@ -198,7 +198,7 @@ export async function withdrawClaim(ctx: Ctx, claimId: string, reason: string) {
 
 /** Third-party notification without login (§6.1): someone hit by an insured vehicle reports the event. */
 export async function reportThirdParty(ctx: Ctx, input: { name: string; mobile: string; vehicleNo: string; incidentAt: string; place: string; description: string; injury: boolean }) {
-  if (input.name.trim().length < 2 || !/^\d{10}$/.test(input.mobile) || input.description.trim().length < 10) throw new DomainError('invalid', 'Fill in your name, a 10-digit mobile and what happened');
+  if (input.name.trim().length < 2 || !/^\d{10}$/.test(input.mobile) || input.description.trim().length < 10) throw new DomainError('invalid', { en: 'Fill in your name, a 10-digit mobile and what happened', hi: 'अपना नाम, 10 अंकों का मोबाइल नंबर और घटना का विवरण भरें।' });
   const reportNo = `TP-${Math.floor(10000 + Math.random() * 89999)}`;
   await ctx.db.query(
     `insert into insure.third_party_reports(report_no, reporter_name, reporter_mobile_masked, vehicle_no, incident_at, place, description, injury, received_at)

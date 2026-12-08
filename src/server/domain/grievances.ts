@@ -24,8 +24,8 @@ export async function raiseGrievance(ctx: Ctx, input: { partyId?: string | null;
   const partyId = input.partyId ?? a.partyId;
   if (!partyId) throw new DomainError('invalid', 'Choose the customer');
   if (partyId !== a.partyId && !hasRole(a, 'contact_centre', 'grievance_officer', 'agent', 'member_delegate')) throw new ForbiddenError();
-  if (!GRIEVANCE_CATEGORIES.includes(input.category)) throw new DomainError('invalid', 'Choose what the complaint is about');
-  if (input.description.trim().length < 15) throw new DomainError('invalid', 'Tell us what went wrong in a sentence or two');
+  if (!GRIEVANCE_CATEGORIES.includes(input.category)) throw new DomainError('invalid', { en: 'Choose what the complaint is about', hi: 'चुनें कि शिकायत किस बारे में है।' });
+  if (input.description.trim().length < 15) throw new DomainError('invalid', { en: 'Tell us what went wrong in a sentence or two', hi: 'एक-दो वाक्यों में बताएँ कि क्या गलत हुआ।' });
   const complaintNo = await nextNumber(ctx, 'grievance_no_seq', 'GRV-');
   const due = new Date(ctx.now.getTime() + 14 * 86400_000);
   const owner = await ctx.db.maybe<{ id: string }>(

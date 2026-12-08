@@ -109,7 +109,7 @@ async function offerStateFor(ctx: Pick<Ctx, 'db' | 'now'>, claim: ClaimRow): Pro
 
 function assertOwnClaim(ctx: Ctx, claim: ClaimRow) {
   const a = ctx.actor;
-  if (a.kind !== 'user' || a.partyId !== claim.party_id || !a.roles.some((r) => r === 'policyholder' || r === 'member_delegate')) throw new ForbiddenError('This claim is not on your account');
+  if (a.kind !== 'user' || a.partyId !== claim.party_id || !a.roles.some((r) => r === 'policyholder' || r === 'member_delegate')) throw new ForbiddenError({ en: 'This claim is not on your account', hi: 'यह क्लेम आपके खाते में नहीं है।' });
 }
 
 /**
@@ -120,18 +120,18 @@ export async function acceptCashOffer(ctx: Ctx, claimId: string) {
   let claim = await loadClaim(ctx, claimId, { lock: true });
   assertOwnClaim(ctx, claim);
   let state = await offerStateFor(ctx, claim);
-  if (state.kind === 'none' || !state.offer) throw new DomainError('state', 'There is no cash offer on this claim');
-  if (state.kind === 'expired') throw new DomainError('expired', state.reason!.en);
-  if (!state.canAccept) throw new DomainError('state', state.reason?.en ?? 'This offer can no longer be accepted');
+  if (state.kind === 'none' || !state.offer) throw new DomainError('state', { en: 'There is no cash offer on this claim', hi: 'इस क्लेम पर नकद निपटान का कोई प्रस्ताव नहीं है।' });
+  if (state.kind === 'expired') throw new DomainError('expired', state.reason!);
+  if (!state.canAccept) throw new DomainError('state', state.reason ?? { en: 'This offer can no longer be accepted', hi: 'यह प्रस्ताव अब स्वीकार नहीं किया जा सकता।' });
   // Never pay before the cover and risk checks: a claim not yet validated is validated first, then re-checked.
   if (claim.status === 'registered' || claim.status === 'documents_pending') {
     await runValidation(ctx, claimId);
     claim = await loadClaim(ctx, claimId, { lock: true });
     state = await offerStateFor(ctx, claim);
-    if (!state.canAccept || !state.offer) throw new DomainError('state', state.reason?.en ?? 'This offer can no longer be accepted');
+    if (!state.canAccept || !state.offer) throw new DomainError('state', state.reason ?? { en: 'This offer can no longer be accepted', hi: 'यह प्रस्ताव अब स्वीकार नहीं किया जा सकता।' });
   }
   const cover = await ctx.db.maybe<{ summary: { overall?: string } }>('select summary from insure.coverage_sheets where claim_id = $1 order by version desc limit 1', [claimId]);
-  if (cover?.summary?.overall !== 'pass') throw new DomainError('state', 'Our team needs to check your cover before a cash settlement. Your claim continues on the normal route.');
+  if (cover?.summary?.overall !== 'pass') throw new DomainError('state', { en: 'Our team needs to check your cover before a cash settlement. Your claim continues on the normal route.', hi: 'नकद निपटान से पहले हमारी टीम को आपका कवर जाँचना होगा। आपका क्लेम सामान्य प्रक्रिया से आगे बढ़ेगा।' });
   const offer = state.offer;
   await ctx.db.query("update insure.claims set draft_data = draft_data || jsonb_build_object('repairMode', 'reimbursement', 'cashAccepted', true, 'cashAcceptedAt', $2::text), garage_id = null where id = $1", [claimId, ctx.now.toISOString()]);
   audit(ctx, 'claim.cash_offer.accepted', 'claim', claim.claim_no, { amount: offer.amountPaise, validUntil: offer.validUntil });
@@ -148,7 +148,7 @@ export async function declineCashOffer(ctx: Ctx, claimId: string, reason?: strin
   const claim = await loadClaim(ctx, claimId, { lock: true });
   assertOwnClaim(ctx, claim);
   const state = await offerStateFor(ctx, claim);
-  if (!state.offer || !state.canDecline) throw new DomainError('state', state.reason?.en ?? 'There is no open cash offer on this claim');
+  if (!state.offer || !state.canDecline) throw new DomainError('state', state.reason ?? { en: 'There is no open cash offer on this claim', hi: 'इस क्लेम पर नकद निपटान का कोई खुला प्रस्ताव नहीं है।' });
   await ctx.db.query("update insure.claims set draft_data = draft_data || jsonb_build_object('cashDeclined', $2::jsonb) where id = $1",
     [claimId, JSON.stringify({ at: ctx.now.toISOString(), reason: reason?.trim() || null })]);
   audit(ctx, 'claim.cash_offer.declined', 'claim', claim.claim_no, { amount: state.offer.amountPaise }, reason?.trim() || null);

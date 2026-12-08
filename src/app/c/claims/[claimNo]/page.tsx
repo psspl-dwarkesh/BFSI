@@ -46,7 +46,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
       {claim.openQuery ? (
         <Alert tone="warning" title={hi ? 'आपके दस्तावेज़ चाहिए' : 'Documents are needed to continue'} actions={<ButtonLink href={`${path}/documents`} size="sm" variant="secondary">{hi ? 'अपलोड करें' : 'Upload now'}</ButtonLink>}>
           {claim.openQuery.deadlineAt ? <p>{hi ? 'इस समय तक भेजें' : 'Send by'} {formatDateTime(claim.openQuery.deadlineAt, locale)}</p> : null}
-          <ul>{claim.openQuery.items.map((item, i) => <li key={i}>{item.label}</li>)}</ul>
+          <ul>{claim.openQuery.items.map((item, i) => <li key={i}>{hi && item.labelHi ? item.labelHi : item.label}</li>)}</ul>
         </Alert>
       ) : null}
 

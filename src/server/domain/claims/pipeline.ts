@@ -340,7 +340,7 @@ export async function runValidation(outer: Ctx, claimId: string): Promise<{ stat
     if (lane === 'suspicious') {
       await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.verification', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no } });
     } else {
-      await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.status', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, status: 'being assessed by our team' } });
+      await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.status', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, status: { en: 'being assessed by our team', hi: 'हमारी टीम द्वारा आकलन' } } });
     }
     return { status: 'under_assessment', lane };
   });

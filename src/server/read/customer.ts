@@ -118,7 +118,7 @@ export type ClaimTracker = {
   claimedPaise: number | null; policyNo: string; holder: string | null; slaDueAt: string | null; slaStartedAt: string | null;
   slaPausedAt: string | null; slaLabel: string | null; priorityReason: string | null; emergency: boolean;
   timeline: Array<{ id: string; status: string; reason: string | null; at: string }>;
-  openQuery: { round: number; items: Array<{ label: string; why?: string; sample?: string }>; deadlineAt: string | null; sentAt: string | null } | null;
+  openQuery: { round: number; items: Array<{ label: string; why?: string; labelHi?: string; whyHi?: string; sample?: string }>; deadlineAt: string | null; sentAt: string | null } | null;
   hasSettlement: boolean; hasCoverage: boolean;
 };
 
@@ -137,7 +137,7 @@ export async function customerClaim(db: Db, actor: UserActor, claimNo: string, n
   const [timeline, query, settlement, coverage] = await Promise.all([
     db.query<{ id: string; status: string; reason: string | null; at: string }>(
       "select id::text, to_status as status, reason, at::text from insure.claim_status_history where claim_id = $1 order by id", [claim.id]),
-    db.maybe<{ round: number; items: Array<{ label: string; why?: string; sample?: string }>; deadline_at: string | null; sent_at: string | null }>(
+    db.maybe<{ round: number; items: Array<{ label: string; why?: string; labelHi?: string; whyHi?: string; sample?: string }>; deadline_at: string | null; sent_at: string | null }>(
       "select round, items, deadline_at::text, sent_at::text from insure.claim_queries where claim_id = $1 and status = 'open' and addressed_to = 'customer' order by round desc limit 1", [claim.id]),
     db.maybe<{ x: number }>("select 1 as x from insure.decisions where claim_id = $1 and outcome in ('approved','partly_approved','overturned') limit 1", [claim.id]),
     db.maybe<{ x: number }>('select 1 as x from insure.coverage_sheets where claim_id = $1 limit 1', [claim.id]),
@@ -188,7 +188,7 @@ export async function customerDocuments(db: Db, actor: UserActor, claimNo: strin
          from insure.claim_documents
         where claim_id = $1 and state <> 'superseded' and investigation_id is null and source <> 'investigator'
         order by uploaded_at`, [claim.id]),
-    db.query<{ id: string; round: number; status: string; items: Array<{ code: string; label: string; why?: string; sample?: string; kind?: string }>; sentAt: string | null; deadlineAt: string | null; addressedTo: string }>(
+    db.query<{ id: string; round: number; status: string; items: Array<{ code: string; label: string; why?: string; labelHi?: string; whyHi?: string; sample?: string; kind?: string }>; sentAt: string | null; deadlineAt: string | null; addressedTo: string }>(
       `select id, round, status, items, sent_at::text as "sentAt", deadline_at::text as "deadlineAt", addressed_to as "addressedTo"
          from insure.claim_queries where claim_id = $1 and status in ('open','answered') order by round`, [claim.id]),
   ]);

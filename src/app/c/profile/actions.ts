@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { command } from '@/server/command';
+import { command, wording } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { setConsent, updatePreferences, revokeDelegation, signOutDevice, CONSENT_PURPOSES } from '@/server/domain/customer';
 
@@ -18,15 +18,16 @@ export async function toggleConsent(form: FormData): Promise<void> {
 
 export async function savePreferences(_previous: string | null, form: FormData): Promise<string | null> {
   const actor = await requirePortal('customer');
+  const say = await wording();
   const partyId = actor.partyId;
-  if (!partyId) return 'Sign in again to continue.';
+  if (!partyId) return say('Sign in again to continue.', 'आगे बढ़ने के लिए फिर से साइन इन करें।');
   const parsed = z.object({
     language: z.enum(['en', 'hi']).optional(),
     preferredChannel: z.enum(['whatsapp', 'sms', 'email', 'app', 'voice']).optional(),
     quietFrom: z.string().regex(/^\d{2}:\d{2}$/).optional(),
     quietTo: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   }).safeParse(Object.fromEntries(form));
-  if (!parsed.success) return 'Check your preferences and try again.';
+  if (!parsed.success) return say('Check your preferences and try again.', 'अपनी पसंद जाँचें और फिर कोशिश करें।');
   const result = await command('customer.update_preferences', (ctx) => updatePreferences(ctx, partyId, parsed.data));
   if (!result.ok) return result.error;
   revalidatePath('/c/profile');

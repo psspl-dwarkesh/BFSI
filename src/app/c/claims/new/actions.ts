@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { command } from '@/server/command';
+import { command, wording } from '@/server/command';
 import type { Line } from '@/server/core/types';
 import { DomainError, idempotent } from '@/server/db';
 import { createDraft, saveDraft, submitClaim } from '@/server/domain/claims/intake';
@@ -34,29 +34,30 @@ const panelList = z.array(z.object({
 
 export async function registerCustomerClaim(_previous: string | null, form: FormData): Promise<string | null> {
   const actor = await requirePortal('customer');
+  const say = await wording();
   const parsed = fields.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return 'Check the policy, claim type, date and incident details.';
+  if (!parsed.success) return say('Check the policy, claim type, date and incident details.', 'पॉलिसी, क्लेम का प्रकार, तारीख और घटना का विवरण जाँचें।');
   const { key, policyId, claimType, incidentDate, place, description, lateReason, claimedRupees, panelsJson, hospitalNo, garageNo } = parsed.data;
   const claimedPaise = claimType === 'reimbursement' ? rupeesToPaise(claimedRupees ?? '') : null;
-  if (claimType === 'reimbursement' && !claimedPaise) return 'Enter the final hospital bill total in rupees.';
+  if (claimType === 'reimbursement' && !claimedPaise) return say('Enter the final hospital bill total in rupees.', 'अस्पताल के अंतिम बिल की कुल राशि रुपयों में भरें।');
   let panels: z.infer<typeof panelList> = [];
   if (claimType === 'own_damage' && panelsJson) {
     let raw: unknown = null;
     try { raw = JSON.parse(panelsJson); } catch { /* reported below */ }
     const checked = panelList.safeParse(raw);
-    if (!checked.success) return 'Check the damaged parts you marked.';
+    if (!checked.success) return say('Check the damaged parts you marked.', 'आपने जिन हिस्सों पर नुकसान बताया है, उन्हें जाँचें।');
     panels = checked.data;
   }
   const signature = createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
 
   const result = await command('customer.register_claim', (ctx) => idempotent(ctx, 'customer.register_claim', key, signature, async () => {
     const policy = await ctx.db.maybe<{ line: Line }>('select line from insure.policies where id = $1 and party_id = $2', [policyId, actor.partyId]);
-    if (!policy) throw new DomainError('policy', 'Choose a policy listed on your account.');
+    if (!policy) throw new DomainError('policy', { en: 'Choose a policy listed on your account.', hi: 'अपने खाते में दिख रही कोई पॉलिसी चुनें।' });
     if ((policy.line === 'health') !== (claimType === 'reimbursement')) {
-      throw new DomainError('claim_type', 'Choose a claim type that matches the policy.');
+      throw new DomainError('claim_type', { en: 'Choose a claim type that matches the policy.', hi: 'पॉलिसी से मेल खाता क्लेम का प्रकार चुनें।' });
     }
     const incidentAt = new Date(`${incidentDate}T00:00:00+05:30`).toISOString();
-    if (Date.parse(incidentAt) > ctx.now.getTime()) throw new DomainError('incident_date', 'The incident date cannot be in the future.');
+    if (Date.parse(incidentAt) > ctx.now.getTime()) throw new DomainError('incident_date', { en: 'The incident date cannot be in the future.', hi: 'घटना की तारीख भविष्य की नहीं हो सकती।' });
     // The network hospital (health) or garage (own damage) the customer chose. Optional; checked here, never trusted.
     const partnerNo = claimType === 'reimbursement' ? hospitalNo : claimType === 'own_damage' ? garageNo : '';
     let partnerId: string | null = null;
@@ -64,8 +65,14 @@ export async function registerCustomerClaim(_previous: string | null, form: Form
       const want = claimType === 'reimbursement' ? 'hospital' : 'garage';
       const partner = await ctx.db.maybe<{ id: string; type: string; cashless_status: string }>(
         "select id, type, cashless_status from insure.partners where partner_no = $1 and empanelment_status = 'active'", [partnerNo]);
-      if (!partner || partner.type !== want) throw new DomainError('partner', want === 'hospital' ? 'Choose a hospital from the list.' : 'Choose a garage from the list.');
-      if (want === 'garage' && partner.cashless_status !== 'live') throw new DomainError('partner', 'This garage is not taking cashless repairs right now. Choose another, or choose later.');
+      if (!partner || partner.type !== want) {
+        throw new DomainError('partner', want === 'hospital'
+          ? { en: 'Choose a hospital from the list.', hi: 'सूची में से कोई अस्पताल चुनें।' }
+          : { en: 'Choose a garage from the list.', hi: 'सूची में से कोई गैराज चुनें।' });
+      }
+      if (want === 'garage' && partner.cashless_status !== 'live') {
+        throw new DomainError('partner', { en: 'This garage is not taking cashless repairs right now. Choose another, or choose later.', hi: 'यह गैराज अभी कैशलेस मरम्मत नहीं ले रहा है। कोई दूसरा गैराज चुनें, या बाद में चुनें।' });
+      }
       partnerId = partner.id;
     }
     const { claimId } = await createDraft(ctx, {

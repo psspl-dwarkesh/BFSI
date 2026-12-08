@@ -107,13 +107,13 @@ export const RENEWAL_SELECT = `
 
 export async function loadRenewal(ctx: Ctx, renewalId: string, opts: { lock?: boolean } = {}): Promise<RenewalRow> {
   const row = await ctx.db.maybe<RenewalRow>(`${RENEWAL_SELECT} where r.id = $1 ${opts.lock ? 'for update of r' : ''}`, [renewalId]);
-  if (!row) throw new NotFoundError('Renewal not found');
+  if (!row) throw new NotFoundError({ en: 'Renewal not found', hi: 'रिन्यूअल नहीं मिला।' });
   return row;
 }
 
 export async function loadRenewalByNo(ctx: Ctx, renewalNo: string, opts: { lock?: boolean } = {}): Promise<RenewalRow> {
   const row = await ctx.db.maybe<RenewalRow>(`${RENEWAL_SELECT} where r.renewal_no = $1 ${opts.lock ? 'for update of r' : ''}`, [renewalNo]);
-  if (!row) throw new NotFoundError('Renewal not found');
+  if (!row) throw new NotFoundError({ en: 'Renewal not found', hi: 'रिन्यूअल नहीं मिला।' });
   return row;
 }
 
@@ -238,7 +238,7 @@ export async function assertRenewalAccess(ctx: Ctx, r: RenewalRow, need: AccessN
     }
     return 'staff';
   }
-  throw new ForbiddenError('You do not have access to this renewal');
+  throw new ForbiddenError({ en: 'You do not have access to this renewal', hi: 'आपको इस रिन्यूअल तक पहुँच नहीं है।' });
 }
 
 /** Scheduler entry points run as a system actor; a person may run them only with one of the given roles. */

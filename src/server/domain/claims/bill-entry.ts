@@ -19,13 +19,13 @@ export const BILL_EDITABLE_STATUSES = ['registered', 'documents_pending', 'under
 export const BILL_PROCESSOR_ROLES = ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'] as const;
 
 function assertEditable(claim: ClaimRow) {
-  if (claim.line !== 'health') throw new DomainError('invalid', 'Bill lines apply to health claims');
-  if (!(BILL_EDITABLE_STATUSES as readonly string[]).includes(claim.status)) throw new DomainError('state', 'This claim already has a decision. Bill lines can no longer change.');
+  if (claim.line !== 'health') throw new DomainError('invalid', { en: 'Bill lines apply to health claims', hi: 'बिल का ब्यौरा केवल हेल्थ क्लेम पर लागू होता है।' });
+  if (!(BILL_EDITABLE_STATUSES as readonly string[]).includes(claim.status)) throw new DomainError('state', { en: 'This claim already has a decision. Bill lines can no longer change.', hi: 'इस क्लेम पर निर्णय हो चुका है। अब बिल की पंक्तियाँ नहीं बदल सकतीं।' });
 }
 
 function assertRevision(existing: BillBreakup | null, expected: number | null | undefined) {
   if (expected === undefined || expected === null) return;
-  if ((existing?.revision ?? 0) !== expected) throw new ConflictError('Someone else saved these bill lines a moment ago. Reload to see the latest lines.');
+  if ((existing?.revision ?? 0) !== expected) throw new ConflictError({ en: 'Someone else saved these bill lines a moment ago. Reload to see the latest lines.', hi: 'अभी-अभी किसी और ने बिल की पंक्तियाँ सहेजी हैं। नई पंक्तियाँ देखने के लिए पेज फिर से लोड करें।' });
 }
 
 async function storeBreakup(ctx: Ctx, claimId: string, breakup: BillBreakup) {
@@ -95,7 +95,7 @@ async function refreshAs(ctx: Ctx, claimId: string) {
 /** The hospital desk's itemised final bill, saved with the discharge request. Checked to the bill total exactly. */
 export async function saveHospitalBillLines(ctx: Ctx, claim: ClaimRow, lines: BillLineInput[], billTotalPaise: number) {
   const check = checkBillLines(lines, billTotalPaise);
-  if (!check.ok) throw new DomainError('invalid', check.errors[0]);
+  if (!check.ok) throw new DomainError('invalid', { en: check.errors[0], hi: check.errorsHi[0] });
   const previous = readBreakup(claim.draft_data);
   const breakup = newBreakup(ctx, 'hospital', toEnteredLines(lines, 'hospital'), billTotalPaise, previous, false);
   await storeBreakup(ctx, claim.id, breakup);
@@ -108,14 +108,14 @@ export async function saveHospitalBillLines(ctx: Ctx, claim: ClaimRow, lines: Bi
 export async function saveCustomerBillLines(ctx: Ctx, claimId: string, input: { lines: BillLineInput[]; billTotalPaise: number; expectedRevision?: number | null }) {
   const claim = await loadClaim(ctx, claimId, { lock: true });
   const a = ctx.actor;
-  if (a.kind !== 'user' || !hasRole(a, 'policyholder', 'member_delegate') || a.partyId !== claim.party_id) throw new ForbiddenError('This claim is not on your account');
-  if (claim.claim_type !== 'reimbursement') throw new DomainError('invalid', 'The bill break-up is for hospital reimbursement claims');
+  if (a.kind !== 'user' || !hasRole(a, 'policyholder', 'member_delegate') || a.partyId !== claim.party_id) throw new ForbiddenError({ en: 'This claim is not on your account', hi: 'यह क्लेम आपके खाते में नहीं है।' });
+  if (claim.claim_type !== 'reimbursement') throw new DomainError('invalid', { en: 'The bill break-up is for hospital reimbursement claims', hi: 'बिल का ब्यौरा अस्पताल खर्च की प्रतिपूर्ति वाले क्लेम के लिए है।' });
   assertEditable(claim);
   const previous = readBreakup(claim.draft_data);
   assertRevision(previous, input.expectedRevision);
-  if (previous?.confirmedBy) throw new DomainError('state', 'Our team has already checked your bill lines. If something is wrong, raise a complaint or message us.');
+  if (previous?.confirmedBy) throw new DomainError('state', { en: 'Our team has already checked your bill lines. If something is wrong, raise a complaint or message us.', hi: 'हमारी टीम आपकी बिल की पंक्तियाँ पहले ही जाँच चुकी है। कुछ गलत हो तो शिकायत दर्ज करें या हमें संदेश भेजें।' });
   const check = checkBillLines(input.lines, input.billTotalPaise);
-  if (!check.ok) throw new DomainError('invalid', check.errors[0]);
+  if (!check.ok) throw new DomainError('invalid', { en: check.errors[0], hi: check.errorsHi[0] });
   const breakup = newBreakup(ctx, 'customer', toEnteredLines(input.lines, 'customer'), input.billTotalPaise, previous, false);
   await storeBreakup(ctx, claim.id, breakup);
   if (claim.claimed_paise == null) {
@@ -148,7 +148,7 @@ export async function saveProcessorBillLines(ctx: Ctx, claimId: string, input: {
   const previous = readBreakup(claim.draft_data);
   assertRevision(previous, input.expectedRevision);
   const check = checkBillLines(input.lines, input.billTotalPaise);
-  if (!check.ok) throw new DomainError('invalid', check.errors[0]);
+  if (!check.ok) throw new DomainError('invalid', { en: check.errors[0], hi: check.errorsHi[0] });
   const { lines, changes } = mergeProcessorLines(previous?.lines ?? [], input.lines);
   const note = input.note?.trim() ?? '';
   const corrected = Boolean(previous?.lines.length) && (changes.length > 0 || previous!.billTotalPaise !== input.billTotalPaise);

@@ -20,14 +20,16 @@ import {
   type DeliveryChannel, type DeliveryStatus, type MessagingConfig, type SendOutcome,
 } from '../adapters/messaging.ts';
 
-type Vars = Record<string, string | number | null | undefined>;
+/** A template variable: one value for both languages, or `{ en, hi }` when the wording differs by language. */
+type Vars = Record<string, string | number | null | undefined | { en: string; hi: string }>;
 
 export const MESSAGING_ACTOR = systemActor('system:messaging', 'Message delivery');
 
-function render(text: string, vars: Vars): string {
+function render(text: string, vars: Vars, lang: 'en' | 'hi' = 'en'): string {
   return text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     const v = vars[key];
-    return v === null || v === undefined ? '' : String(v);
+    if (v === null || v === undefined) return '';
+    return typeof v === 'object' ? v[lang] : String(v);
   });
 }
 
@@ -96,7 +98,7 @@ export async function notifyParty(ctx: Ctx, input: {
     `insert into insure.communications(party_id, template_key, template_version, channel, language, subject, body, record_ref, claim_id, renewal_id, category, status, suppressed_reason, sent_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)${external ? `,
             ($1,$2,$3,'app',$5,$6,$7,$8,$9,$10,$11,'delivered',null,$14)` : ''}`,
-    [input.partyId, input.template, tpl.version, channel, lang, render(text.subject, input.vars ?? {}), render(text.body, input.vars ?? {}),
+    [input.partyId, input.template, tpl.version, channel, lang, render(text.subject, input.vars ?? {}, lang), render(text.body, input.vars ?? {}, lang),
       input.recordRef ?? null, input.claimId ?? null, input.renewalId ?? null, category, rowStatus, suppressedReason, ctx.now.toISOString()],
   );
   emit(ctx, status === 'sent' ? 'communication.sent' : 'communication.suppressed', { partyId: input.partyId, claimId: input.claimId, renewalId: input.renewalId, recordRef: input.recordRef }, { template: input.template, channel, reason: suppressedReason });

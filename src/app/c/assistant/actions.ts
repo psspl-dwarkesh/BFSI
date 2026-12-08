@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { command } from '@/server/command';
+import { command, wording } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { askAssistant, requestHuman } from '@/server/domain/assistant';
 
@@ -12,7 +12,7 @@ export type AssistantTurn =
 export async function askCustomerAssistant(_prev: AssistantTurn | null, form: FormData): Promise<AssistantTurn> {
   await requirePortal('customer');
   const parsed = z.object({ message: z.string().trim().min(1).max(1000), conversationId: z.string().optional(), claimNo: z.string().optional() }).safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { ok: false, error: 'Type a question first.' };
+  if (!parsed.success) return { ok: false, error: (await wording())('Type a question first.', 'पहले अपना सवाल लिखें।') };
   const result = await command('customer.assistant_ask', (ctx) => askAssistant(ctx, { message: parsed.data.message, conversationId: parsed.data.conversationId || null, claimNo: parsed.data.claimNo || null }));
   if (!result.ok) return { ok: false, error: result.error };
   const r = result.data;

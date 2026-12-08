@@ -1,20 +1,28 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Alert } from '@/ui/Alert';
-import { Input, Select, Textarea } from '@/ui/Form';
+import { Checkbox, Input, Select, Textarea } from '@/ui/Form';
 import { SubmitButton } from '@/ui/SubmitButton';
 import { flagPriorityAction, raiseQueryAction, reassignClaimAction } from './actions';
 
 type StaffOption = { id: string; name: string };
+type DraftItem = { code: string; label: string; why: string };
 
-/** Case actions on Claim 360: flag priority, raise a query, reassign. Each is shown only to a role that may use it. */
-export function CaseActions({ claimNo, canFlag, canQuery, canReassign, staff }: {
+/**
+ * Case actions on Claim 360: flag priority, raise a query, reassign. Each is shown only to a role that may use it.
+ * The query form offers the drafted checklist items (they carry Hindi) and asks for Hindi wording on anything typed
+ * when the customer reads Hindi.
+ */
+export function CaseActions({ claimNo, canFlag, canQuery, canReassign, staff, queryItems = [], customerReadsHindi = false }: {
   claimNo: string; canFlag: boolean; canQuery: boolean; canReassign: boolean; staff: StaffOption[];
+  queryItems?: DraftItem[]; customerReadsHindi?: boolean;
 }) {
   const [flagError, flag] = useActionState(flagPriorityAction, null);
   const [queryError, query] = useActionState(raiseQueryAction, null);
   const [reassignError, reassign] = useActionState(reassignClaimAction, null);
+  const [addressedTo, setAddressedTo] = useState('customer');
+  const askHindi = customerReadsHindi && addressedTo === 'customer';
 
   return (
     <div className="ops-caseacts">
@@ -23,9 +31,25 @@ export function CaseActions({ claimNo, canFlag, canQuery, canReassign, staff }: 
           <p className="pg-section-title">Raise a query</p>
           <input type="hidden" name="claimNo" value={claimNo} />
           {queryError ? <Alert tone="critical" role="alert" compact>{queryError}</Alert> : null}
-          <Input name="label" label="What you need" required minLength={3} maxLength={160} />
-          <Textarea name="why" label="Why, in plain words" required rows={2} minLength={5} />
-          <Select name="addressedTo" label="Addressed to" defaultValue="customer">
+          {queryItems.length ? (
+            <fieldset className="pg-stack pg-stack--tight">
+              <legend className="pg-small">Missing or unclear documents</legend>
+              {queryItems.map((item) => (
+                <Checkbox key={item.code} id={`query-item-${item.code}`} name="item" value={item.code} label={item.label} hint={item.why} defaultChecked />
+              ))}
+            </fieldset>
+          ) : null}
+          <Input name="label" label={queryItems.length ? 'Anything else you need' : 'What you need'} required={!queryItems.length} optional={queryItems.length > 0}
+            minLength={3} maxLength={160} />
+          <Textarea name="why" label="Why, in plain words" rows={2} minLength={5} optional={queryItems.length > 0} />
+          {askHindi ? (
+            <>
+              <Alert tone="info" compact>This customer reads Hindi. Write anything you typed above in Hindi too. Listed documents already have Hindi wording.</Alert>
+              <Input name="labelHi" label="What you need, in Hindi" lang="hi" maxLength={160} optional />
+              <Textarea name="whyHi" label="Why, in Hindi" lang="hi" rows={2} optional />
+            </>
+          ) : null}
+          <Select name="addressedTo" label="Addressed to" value={addressedTo} onChange={(event) => setAddressedTo(event.target.value)}>
             <option value="customer">Customer</option>
             <option value="hospital">Hospital</option>
             <option value="garage">Garage</option>

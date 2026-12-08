@@ -32,7 +32,13 @@ export default async function DocumentsPage({ params }: { params: Promise<{ clai
       {openQueries.map((query) => (
         <Alert key={query.id} tone="warning" title={hi ? 'आपसे माँगे गए दस्तावेज़' : 'Requested from you'}>
           {query.deadlineAt ? <p>{hi ? 'इस समय तक भेजें' : 'Send by'} {formatDateTime(query.deadlineAt, locale)}</p> : null}
-          <ul>{query.items.map((item, i) => <li key={i}>{item.label}{item.why ? ` · ${item.why}` : ''}</li>)}</ul>
+          <ul>{query.items.map((item, i) => {
+            // Hindi when the item carries it; items from before Hindi was stored stay in English.
+            const inHindi = hi && Boolean(item.labelHi);
+            const label = inHindi ? item.labelHi : item.label;
+            const why = inHindi ? (item.whyHi || item.why) : item.why;
+            return <li key={i}>{label}{why ? ` · ${why}` : ''}</li>;
+          })}</ul>
         </Alert>
       ))}
       <div className={canUpload ? 'cp-cols cp-cols--wide-side' : 'pg'}>

@@ -30,7 +30,9 @@ export function PayForm({ renewalNo, quoteId, amountPaise, defaultMethod, reques
       {error ? (
         <Alert tone="critical" role="alert" title={failed ? (hi ? 'भुगतान पूरा नहीं हुआ' : 'The payment did not go through') : undefined}>
           {error}
-          {failed && state?.message ? <span className="pg-small pg-muted"> ({state.message})</span> : null}
+          {failed && state?.message ? (
+            <span className="pg-small pg-muted"> ({hi ? 'बैंक का संदेश: ' : ''}<span lang="en">{state.message}</span>)</span>
+          ) : null}
         </Alert>
       ) : null}
       <RadioGroup name="method" legend={hi ? 'भुगतान का तरीका' : 'How do you want to pay?'} required cards className="rn-methods" defaultValue={defaultMethod}

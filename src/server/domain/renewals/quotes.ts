@@ -212,7 +212,7 @@ async function adjustmentsFor(ctx: Ctx, r: RenewalRow, raw: QuoteOutput, tenure:
 
 /** Builds, adjusts, stores and (when needed) refers a new quote version. The caller holds the renewal lock. */
 export async function requote(ctx: Ctx, r: RenewalRow, options: QuoteOptionsInput, reason: string): Promise<{ renewal: RenewalRow; quote: StoredQuote }> {
-  if (!QUOTABLE.includes(r.status)) throw new DomainError('state', `A quote cannot be prepared while the renewal is "${RENEWAL_STATUS_LABELS[r.status]}"`);
+  if (!QUOTABLE.includes(r.status)) throw new DomainError('state', { en: `A quote cannot be prepared while the renewal is "${RENEWAL_STATUS_LABELS[r.status]}"`, hi: 'रिन्यूअल की मौजूदा स्थिति में नया कोटेशन नहीं बन सकता।' });
   const e = await engineInput(ctx, r, options);
   const raw = buildQuote(e.input);
   const tenure = e.resolved.tenureYears;
@@ -295,7 +295,7 @@ export async function generateQuote(ctx: Ctx, renewalId: string, options: QuoteO
   const r = await loadRenewal(ctx, renewalId, { lock: true });
   const kind = await assertRenewalAccess(ctx, r, 'renew');
   if (r.status === 'referred' && kind !== 'system') {
-    throw new DomainError('referred', 'An underwriter is reviewing this renewal. Your choices can change after their decision.');
+    throw new DomainError('referred', { en: 'An underwriter is reviewing this renewal. Your choices can change after their decision.', hi: 'एक अंडरराइटर इस रिन्यूअल की समीक्षा कर रहे हैं। उनके निर्णय के बाद आप अपने विकल्प बदल सकेंगे।' });
   }
   const res = await requote(ctx, r, options, `Quote requested by ${ctx.actor.name}`);
   return toQuoteView(res.quote, ctx.now);

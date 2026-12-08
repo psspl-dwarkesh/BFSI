@@ -137,7 +137,7 @@ async function claimFacts(ctx: Ctx, claims: ClaimFactRow[], lang: Lang, surface:
   }
 
   const [queries, decisions, lines, payments] = await Promise.all([
-    ctx.db.query<{ claim_no: string; round: number; items: Array<{ label: string; why?: string }>; deadline_at: string | null; sent_at: string | null; addressed_to: string }>(
+    ctx.db.query<{ claim_no: string; round: number; items: Array<{ label: string; why?: string; labelHi?: string }>; deadline_at: string | null; sent_at: string | null; addressed_to: string }>(
       `select c.claim_no, q.round, q.items, q.deadline_at::text, q.sent_at::text, q.addressed_to from insure.claim_queries q join insure.claims c on c.id = q.claim_id
         where q.claim_id = any($1::uuid[]) and q.status = 'open'`, [ids]),
     ctx.db.query<{ claim_no: string; decision_no: string; outcome: string; amount_paise: string; claimed_paise: string; decided_at: string; subject: string }>(
@@ -157,7 +157,7 @@ async function claimFacts(ctx: Ctx, claims: ClaimFactRow[], lang: Lang, surface:
   ]);
 
   for (const q of queries) {
-    const items = (q.items ?? []).map((i) => i.label).join('; ');
+    const items = (q.items ?? []).map((i) => (lang === 'hi' && i.labelHi ? i.labelHi : i.label)).join('; ');
     const who = q.addressed_to === 'customer' ? '' : (lang === 'hi' ? ` (यह ${q.addressed_to === 'hospital' ? 'अस्पताल' : 'गैराज'} से माँगा गया है)` : ` (requested from the ${q.addressed_to})`);
     facts.push({
       id: `query:${q.claim_no}:${q.round}`, type: 'query', ref: q.claim_no, label: lang === 'hi' ? `${q.claim_no} · लंबित दस्तावेज़` : `${q.claim_no} · pending items`, asOf: q.sent_at,
@@ -370,7 +370,7 @@ async function callClaude(system: string, facts: Fact[], prompt: string, lang: L
 async function assertConversation(ctx: Ctx, actor: UserActor, conversationId: string | null | undefined): Promise<string> {
   if (!conversationId) return randomUUID();
   const owner = await ctx.db.maybe<{ user_id: string }>('select user_id from insure.assistant_messages where conversation_id = $1 order by id limit 1', [conversationId]);
-  if (owner && owner.user_id !== actor.id) throw new ForbiddenError('This conversation belongs to someone else');
+  if (owner && owner.user_id !== actor.id) throw new ForbiddenError({ en: 'This conversation belongs to someone else', hi: 'यह बातचीत किसी और की है।' });
   return conversationId;
 }
 
@@ -388,10 +388,10 @@ export async function askAssistant(ctx: Ctx, input: { message: string; conversat
   const actor = requireUser(ctx.actor);
   if (actor.userKind !== 'customer') throw new ForbiddenError('The customer assistant is for customers. Staff use the claim copilot');
   const message = input.message.trim();
-  if (message.length < 1 || message.length > 1000) throw new DomainError('invalid', 'Write a question of up to 1,000 characters');
+  if (message.length < 1 || message.length > 1000) throw new DomainError('invalid', { en: 'Write a question of up to 1,000 characters', hi: 'अधिकतम 1,000 अक्षरों में अपना सवाल लिखें।' });
   const recent = await ctx.db.one<{ n: number }>(
     "select count(*)::int as n from insure.assistant_messages where user_id = $1 and role = 'user' and at > $2::timestamptz - interval '1 hour'", [actor.id, ctx.now.toISOString()]);
-  if (recent.n >= MAX_MESSAGES_PER_HOUR) throw new DomainError('rate_limited', 'You have sent a lot of questions in the last hour. Please try again shortly, or ask to talk to a person.', 429);
+  if (recent.n >= MAX_MESSAGES_PER_HOUR) throw new DomainError('rate_limited', { en: 'You have sent a lot of questions in the last hour. Please try again shortly, or ask to talk to a person.', hi: 'आपने पिछले एक घंटे में बहुत सारे सवाल भेजे हैं। थोड़ी देर बाद फिर कोशिश करें, या किसी व्यक्ति से बात करने को कहें।' }, 429);
 
   const lang: Lang = actor.language === 'hi' ? 'hi' : 'en';
   const conversationId = await assertConversation(ctx, actor, input.conversationId);
@@ -487,7 +487,7 @@ export async function conversationMessages(ctx: Ctx, conversationId: string) {
   const actor = requireUser(ctx.actor);
   const rows = await ctx.db.query<{ id: string; user_id: string; role: string; content: string; sources: Source[]; handed_off: boolean; engine: string | null; at: string }>(
     'select id::text, user_id, role, content, sources, handed_off, engine, at::text from insure.assistant_messages where conversation_id = $1 order by id', [conversationId]);
-  if (rows.length && rows[0].user_id !== actor.id && !hasRole(actor, 'contact_centre', 'claims_manager', 'grievance_officer', 'compliance_auditor')) throw new ForbiddenError('This conversation belongs to someone else');
+  if (rows.length && rows[0].user_id !== actor.id && !hasRole(actor, 'contact_centre', 'claims_manager', 'grievance_officer', 'compliance_auditor')) throw new ForbiddenError({ en: 'This conversation belongs to someone else', hi: 'यह बातचीत किसी और की है।' });
   return rows;
 }
 

@@ -34,7 +34,7 @@ async function assertCanUpload(ctx: Ctx, claim: ClaimRow) {
   if (hasRole(a, 'hospital_desk', 'tpa') && a.partnerId === claim.hospital_id) return;
   if (hasRole(a, 'garage') && a.partnerId === claim.garage_id) return;
   if (hasRole(a, 'surveyor', 'investigator')) return;
-  throw new ForbiddenError('You cannot add documents to this claim');
+  throw new ForbiddenError({ en: 'You cannot add documents to this claim', hi: 'आप इस क्लेम में दस्तावेज़ नहीं जोड़ सकते।' });
 }
 
 /**
@@ -49,13 +49,13 @@ export async function uploadDocument(ctx: Ctx, input: {
   await assertCanUpload(ctx, claim);
   if (['closed', 'withdrawn', 'rejected'].includes(claim.status) && !['closed_awaiting_documents'].includes(claim.status)) {
     // Closed-awaiting-documents claims accept uploads and reopen automatically (§6.3).
-    throw new DomainError('state', 'This claim is closed. Ask us to reopen it if you have new information.');
+    throw new DomainError('state', { en: 'This claim is closed. Ask us to reopen it if you have new information.', hi: 'यह क्लेम बंद हो चुका है। आपके पास नई जानकारी हो तो हमसे इसे फिर से खोलने को कहें।' });
   }
-  if (!input.bytes.length || input.bytes.length > MAX_UPLOAD_BYTES) throw new DomainError('invalid', 'Files must be under 5 MB');
-  if (!ALLOWED_MIME.includes(input.mime)) throw new DomainError('invalid', 'Upload a photo (JPG, PNG, WebP), a PDF or a text file');
+  if (!input.bytes.length || input.bytes.length > MAX_UPLOAD_BYTES) throw new DomainError('invalid', { en: 'Files must be under 5 MB', hi: 'फ़ाइल 5 MB से छोटी होनी चाहिए।' });
+  if (!ALLOWED_MIME.includes(input.mime)) throw new DomainError('invalid', { en: 'Upload a photo (JPG, PNG, WebP), a PDF or a text file', hi: 'फ़ोटो (JPG, PNG, WebP), PDF या टेक्स्ट फ़ाइल अपलोड करें।' });
   const checklist = await checklistFor(ctx, claim);
   const item = checklist.find((c) => c.code === input.checklistCode) ?? (input.checklistCode === 'other' || input.checklistCode.startsWith('evidence') ? null : undefined);
-  if (item === undefined) throw new DomainError('invalid', 'Unknown document type for this claim');
+  if (item === undefined) throw new DomainError('invalid', { en: 'Unknown document type for this claim', hi: 'इस क्लेम के लिए यह दस्तावेज़ का प्रकार मान्य नहीं है।' });
 
   const sha256 = createHash('sha256').update(input.bytes).digest('hex');
   const scan = virusScan(input.bytes);

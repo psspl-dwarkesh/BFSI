@@ -58,27 +58,37 @@ export type BillBreakup = {
   confirmedAt: string | null;
 };
 
-export type BillCheck = { ok: boolean; totalPaise: number; differencePaise: number; errors: string[] };
+/** `errors` in English and `errorsHi` in Hindi, in the same order. */
+export type BillCheck = { ok: boolean; totalPaise: number; differencePaise: number; errors: string[]; errorsHi: string[] };
 
 /** Checks typed lines: each line well formed, and the lines add up to the bill total exactly. */
 export function checkBillLines(lines: BillLineInput[], billTotalPaise: number): BillCheck {
   const errors: string[] = [];
-  if (!Number.isInteger(billTotalPaise) || billTotalPaise <= 0) errors.push('Enter the final bill total.');
-  if (!lines.length) errors.push('Add at least one bill line.');
-  if (lines.length > MAX_BILL_LINES) errors.push(`A bill can have up to ${MAX_BILL_LINES} lines. Group small items together.`);
+  const errorsHi: string[] = [];
+  const fail = (en: string, hi: string) => {
+    errors.push(en);
+    errorsHi.push(hi);
+  };
+  if (!Number.isInteger(billTotalPaise) || billTotalPaise <= 0) fail('Enter the final bill total.', 'अंतिम बिल की कुल राशि भरें।');
+  if (!lines.length) fail('Add at least one bill line.', 'बिल की कम से कम एक पंक्ति जोड़ें।');
+  if (lines.length > MAX_BILL_LINES) {
+    fail(`A bill can have up to ${MAX_BILL_LINES} lines. Group small items together.`, `एक बिल में अधिकतम ${MAX_BILL_LINES} पंक्तियाँ हो सकती हैं। छोटे खर्चों को एक साथ लिखें।`);
+  }
   lines.forEach((l, i) => {
     const n = i + 1;
-    if (!isBillCategory(l.category)) errors.push(`Line ${n}: choose a category.`);
+    if (!isBillCategory(l.category)) fail(`Line ${n}: choose a category.`, `पंक्ति ${n}: श्रेणी चुनें।`);
     const d = l.description.trim();
-    if (d.length < 2 || d.length > 160) errors.push(`Line ${n}: describe the charge in 2 to 160 characters.`);
-    if (!Number.isInteger(l.amountPaise) || l.amountPaise <= 0) errors.push(`Line ${n}: enter an amount above zero.`);
-    if (l.days != null && (!Number.isInteger(l.days) || l.days < 1 || l.days > 365)) errors.push(`Line ${n}: days must be between 1 and 365.`);
-    if (l.quantity != null && (!Number.isFinite(l.quantity) || l.quantity <= 0 || l.quantity > 10_000)) errors.push(`Line ${n}: quantity must be above zero.`);
+    if (d.length < 2 || d.length > 160) fail(`Line ${n}: describe the charge in 2 to 160 characters.`, `पंक्ति ${n}: खर्च का विवरण 2 से 160 अक्षरों में लिखें।`);
+    if (!Number.isInteger(l.amountPaise) || l.amountPaise <= 0) fail(`Line ${n}: enter an amount above zero.`, `पंक्ति ${n}: शून्य से अधिक राशि भरें।`);
+    if (l.days != null && (!Number.isInteger(l.days) || l.days < 1 || l.days > 365)) fail(`Line ${n}: days must be between 1 and 365.`, `पंक्ति ${n}: दिन 1 से 365 के बीच होने चाहिए।`);
+    if (l.quantity != null && (!Number.isFinite(l.quantity) || l.quantity <= 0 || l.quantity > 10_000)) {
+      fail(`Line ${n}: quantity must be above zero.`, `पंक्ति ${n}: मात्रा शून्य से अधिक होनी चाहिए।`);
+    }
   });
   const totalPaise = lines.reduce((s, l) => s + (Number.isFinite(l.amountPaise) ? l.amountPaise : 0), 0);
   const differencePaise = totalPaise - billTotalPaise;
-  if (!errors.length && differencePaise !== 0) errors.push('The lines must add up to the final bill total.');
-  return { ok: errors.length === 0, totalPaise, differencePaise, errors };
+  if (!errors.length && differencePaise !== 0) fail('The lines must add up to the final bill total.', 'सभी पंक्तियों का जोड़ अंतिम बिल की कुल राशि के बराबर होना चाहिए।');
+  return { ok: errors.length === 0, totalPaise, differencePaise, errors, errorsHi };
 }
 
 /** Normalises typed lines into stored lines with numbering and a source. */

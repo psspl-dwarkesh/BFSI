@@ -23,6 +23,7 @@ import { liveConfig, type ClaimThresholds } from '@/server/config';
 import { BillLinesPanel, MotorOfferPanel } from './ClaimExtras';
 import { billView } from '@/server/domain/claims/bill-entry';
 import { motorOfferView } from '@/server/domain/claims/motor';
+import { queryDraft } from '@/server/domain/claims/queries';
 
 export const metadata: Metadata = { title: 'Claim 360' };
 export const dynamic = 'force-dynamic';
@@ -34,11 +35,12 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
   const canQuery = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager'].includes(r));
   const canReassign = actor.roles.includes('claims_manager');
   const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
-  const { data, offsetMs, staff, bill, motor, threshold } = await read(async (db, at) => ({
+  const { data, offsetMs, staff, bill, motor, threshold, draft } = await read(async (db, at) => ({
     data: await opsClaim360(db, actor, at, claimNo),
     bill: await billView(db, claimNo),
     motor: await motorOfferView(db, at, claimNo),
     threshold: (await liveConfig<ClaimThresholds>('threshold', 'claims', db)).body.confidenceThreshold,
+    draft: canQuery ? await queryDraft(db, claimNo) : null,
     offsetMs: await clockOffsetMs(),
     staff: canReassign
       ? await db.query<{ id: string; name: string }>("select id, display_name as name from insure.users where kind = 'staff' and active order by display_name limit 200")
@@ -72,7 +74,8 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
         <Card>
           <CardHeader title="Case actions" icon="zap" subtitle="Available to your role" />
           <CardBody>
-            <CaseActions claimNo={h.claimNo} canFlag={canFlag} canQuery={canQuery} canReassign={canReassign} staff={staff} />
+            <CaseActions claimNo={h.claimNo} canFlag={canFlag} canQuery={canQuery} canReassign={canReassign} staff={staff}
+              queryItems={(draft?.items ?? []).map(({ code, label, why }) => ({ code, label, why }))} customerReadsHindi={draft?.customerLanguage === 'hi'} />
           </CardBody>
         </Card>
       ) : null}

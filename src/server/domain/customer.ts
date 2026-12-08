@@ -20,12 +20,12 @@ function ownParty(ctx: Ctx, partyId: string) {
   if (a.kind !== 'user') return;
   if (a.partyId === partyId) return;
   if (hasRole(a, 'contact_centre')) return;
-  throw new ForbiddenError('You can only change your own details');
+  throw new ForbiddenError({ en: 'You can only change your own details', hi: 'आप केवल अपनी जानकारी बदल सकते हैं।' });
 }
 
 export async function setConsent(ctx: Ctx, partyId: string, purpose: ConsentPurpose, grant: boolean, source = 'profile') {
   ownParty(ctx, partyId);
-  if (!CONSENT_PURPOSES.includes(purpose)) throw new DomainError('invalid', 'Unknown purpose');
+  if (!CONSENT_PURPOSES.includes(purpose)) throw new DomainError('invalid', { en: 'Unknown purpose', hi: 'यह सहमति का प्रकार मान्य नहीं है।' });
   await ctx.db.query('insert into insure.consents(party_id, purpose, action, source, actor, at, artefact) values ($1,$2,$3,$4,$5,$6,$7)',
     [partyId, purpose, grant ? 'grant' : 'withdraw', source, ctx.actor.id, ctx.now.toISOString(), JSON.stringify({ notice: 'v2026.11', channel: source })]);
   if (purpose === 'marketing') await ctx.db.query('update insure.parties set marketing_opt_out = $2 where id = $1', [partyId, !grant]);
@@ -125,7 +125,7 @@ export async function completeServiceRequest(ctx: Ctx, id: string, outcome: 'com
 export async function declareCondition(ctx: Ctx, memberId: string, input: { condition: string; diagnosedOn?: string | null }) {
   const m = await ctx.db.one<{ party_id: string; name: string }>('select p.party_id, m.name from insure.insured_members m join insure.policies p on p.id = m.policy_id where m.id = $1', [memberId]);
   ownParty(ctx, m.party_id);
-  if (input.condition.trim().length < 3) throw new DomainError('invalid', 'Name the condition');
+  if (input.condition.trim().length < 3) throw new DomainError('invalid', { en: 'Name the condition', hi: 'स्वास्थ्य स्थिति का नाम लिखें।' });
   const row = await ctx.db.one<{ id: string }>('insert into insure.disclosures(member_id, condition, diagnosed_on, declared_at, declared_by) values ($1,$2,$3,$4,$5) returning id',
     [memberId, input.condition.trim(), input.diagnosedOn ?? null, ctx.now.toISOString(), ctx.actor.id]);
   await createTask(ctx, { type: 'disclosure_review', title: `Review disclosure for ${m.name}`, recordType: 'disclosure', recordId: row.id, queueRole: 'underwriter', dueAt: new Date(ctx.now.getTime() + 5 * 86400_000), priority: 3 });

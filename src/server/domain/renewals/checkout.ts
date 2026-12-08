@@ -35,14 +35,14 @@ const OPEN_FOR_DEBIT: RenewalStatus[] = ['upcoming', 'notified', 'quote_viewed',
 
 // ------------------------------------------------------------------ errors with stable codes (the UI translates them)
 
-const GATE_MESSAGES: Record<string, string> = {
-  referred: 'An underwriter is reviewing this renewal. You can pay once they have decided.',
-  lapsed: 'This policy has lapsed, so it cannot be renewed by payment. You can ask us to reinstate it.',
-  reinstatement: 'Your reinstatement request is with our team. They will tell you the next step.',
-  paid: 'This renewal is already paid.',
-  issued: 'This renewal is already complete.',
-  declined: 'This renewal cannot go ahead. Your message from us explains why and what you can do.',
-  closed: 'This renewal is closed.',
+const GATE_MESSAGES: Record<string, { en: string; hi: string }> = {
+  referred: { en: 'An underwriter is reviewing this renewal. You can pay once they have decided.', hi: 'एक अंडरराइटर इस रिन्यूअल की समीक्षा कर रहे हैं। उनके निर्णय के बाद आप भुगतान कर सकेंगे।' },
+  lapsed: { en: 'This policy has lapsed, so it cannot be renewed by payment. You can ask us to reinstate it.', hi: 'यह पॉलिसी लैप्स हो गई है, इसलिए भुगतान से रिन्यू नहीं हो सकती। आप इसे फिर से चालू करने का अनुरोध कर सकते हैं।' },
+  reinstatement: { en: 'Your reinstatement request is with our team. They will tell you the next step.', hi: 'आपका पुनः चालू करने का अनुरोध हमारी टीम के पास है। वे आपको अगला कदम बताएँगे।' },
+  paid: { en: 'This renewal is already paid.', hi: 'इस रिन्यूअल का भुगतान हो चुका है।' },
+  issued: { en: 'This renewal is already complete.', hi: 'यह रिन्यूअल पूरा हो चुका है।' },
+  declined: { en: 'This renewal cannot go ahead. Your message from us explains why and what you can do.', hi: 'यह रिन्यूअल आगे नहीं बढ़ सकता। हमारे संदेश में कारण और आपके विकल्प दिए गए हैं।' },
+  closed: { en: 'This renewal is closed.', hi: 'यह रिन्यूअल बंद है।' },
 };
 
 function gateError(reason: string): DomainError {
@@ -223,10 +223,10 @@ async function defaultMethod(db: Db, partyId: string): Promise<PayMethod> {
 export async function requoteRenewal(ctx: Ctx, renewalNo: string, options: QuoteOptionsInput): Promise<{ referral: boolean; totalPaise: number }> {
   let r = await loadRenewalByNo(ctx, renewalNo, { lock: true });
   const kind = await assertRenewalAccess(ctx, r, 'renew');
-  if (!isCustomerSide(kind)) throw new ForbiddenError('Only the customer can change their renewal choices here.');
+  if (!isCustomerSide(kind)) throw new ForbiddenError({ en: 'Only the customer can change their renewal choices here.', hi: 'यहाँ केवल ग्राहक ही अपने रिन्यूअल के विकल्प बदल सकते हैं।' });
   const gate = paymentGate(r.status, (await openReferral(ctx, r.id)) !== null);
   if (!gate.allowed) throw gateError(gate.reason);
-  if (r.status === 'payment_pending') throw new ConflictError('A payment is in progress. Wait for it to finish before you change your choices.');
+  if (r.status === 'payment_pending') throw new ConflictError({ en: 'A payment is in progress. Wait for it to finish before you change your choices.', hi: 'एक भुगतान चल रहा है। विकल्प बदलने से पहले उसके पूरा होने का इंतज़ार करें।' });
   if (PRE_JOURNEY.includes(r.status)) r = await beginJourney(ctx, r, kind);
   if (r.status === 'referred') throw gateError('referred');
   const res = await requote(ctx, r, options, `Choices changed by ${ctx.actor.name}`);
@@ -238,7 +238,7 @@ export async function requoteRenewal(ctx: Ctx, renewalNo: string, options: Quote
 export async function confirmReview(ctx: Ctx, renewalNo: string): Promise<void> {
   let r = await loadRenewalByNo(ctx, renewalNo, { lock: true });
   const kind = await assertRenewalAccess(ctx, r, 'renew');
-  if (!isCustomerSide(kind)) throw new ForbiddenError('Only the customer can confirm these details.');
+  if (!isCustomerSide(kind)) throw new ForbiddenError({ en: 'Only the customer can confirm these details.', hi: 'इन जानकारियों की पुष्टि केवल ग्राहक कर सकते हैं।' });
   const gate = paymentGate(r.status, (await openReferral(ctx, r.id)) !== null);
   if (!gate.allowed) throw gateError(gate.reason);
   if (gate.startJourney) r = await beginJourney(ctx, r, kind);
@@ -260,10 +260,10 @@ export type PayOutcome =
 export async function payRenewal(ctx: Ctx, renewalNo: string, input: PayInput): Promise<PayOutcome> {
   const r = await loadRenewalByNo(ctx, renewalNo, { lock: true });
   const kind = await assertRenewalAccess(ctx, r, 'pay');
-  if (input.method === 'mandate') throw new DomainError('invalid', 'Choose UPI, card or net banking.');
+  if (input.method === 'mandate') throw new DomainError('invalid', { en: 'Choose UPI, card or net banking.', hi: 'UPI, कार्ड या नेट बैंकिंग चुनें।' });
   const done = await existingAttempt(ctx, r, input.key);
   if (done) return done;
-  if (r.journey_state.steps?.review?.confirmed !== true) throw new DomainError('review', 'Check and confirm your details before you pay.');
+  if (r.journey_state.steps?.review?.confirmed !== true) throw new DomainError('review', { en: 'Check and confirm your details before you pay.', hi: 'भुगतान से पहले अपनी जानकारी जाँचें और पुष्टि करें।' });
   return payAndIssue(ctx, r, kind, input);
 }
 
@@ -271,7 +271,7 @@ export async function payRenewal(ctx: Ctx, renewalNo: string, input: PayInput): 
 export async function oneStepRenew(ctx: Ctx, renewalNo: string, input: Omit<PayInput, 'autoDebit'>): Promise<PayOutcome> {
   const r = await loadRenewalByNo(ctx, renewalNo, { lock: true });
   const kind = await assertRenewalAccess(ctx, r, 'pay');
-  if (input.method === 'mandate') throw new DomainError('invalid', 'Choose UPI, card or net banking.');
+  if (input.method === 'mandate') throw new DomainError('invalid', { en: 'Choose UPI, card or net banking.', hi: 'UPI, कार्ड या नेट बैंकिंग चुनें।' });
   const done = await existingAttempt(ctx, r, input.key);
   if (done) return done;
   const referral = await openReferral(ctx, r.id);
@@ -280,7 +280,7 @@ export async function oneStepRenew(ctx: Ctx, renewalNo: string, input: Omit<PayI
     status: r.status, riskClass: r.risk_class, band: r.band, openReferral: referral !== null,
     quote: q ? { current: quoteIsCurrent(q, ctx.now), referralRequired: q.referral_required } : null,
   });
-  if (!eligible) throw new DomainError('not_eligible', 'This renewal needs a full review. Open it to see the details.', 409);
+  if (!eligible) throw new DomainError('not_eligible', { en: 'This renewal needs a full review. Open it to see the details.', hi: 'इस रिन्यूअल की पूरी समीक्षा ज़रूरी है। विवरण देखने के लिए इसे खोलें।' }, 409);
   const now = ctx.now.toISOString();
   await patchJourney(ctx, r, { steps: { ...(r.journey_state.steps ?? {}), review: { confirmed: true, at: now, by: ctx.actor.id }, one_step: { confirmed: true, at: now, by: ctx.actor.id } } });
   return payAndIssue(ctx, r, kind, { ...input, autoDebit: false });
@@ -291,14 +291,14 @@ async function existingAttempt(ctx: Ctx, r: RenewalRow, key: string): Promise<Pa
   const p = await ctx.db.maybe<{ renewal_id: string | null; receipt_no: string; amount_paise: number; status: string; failure_reason: string | null }>(
     'select renewal_id, receipt_no, amount_paise, status, failure_reason from insure.premium_payments where idempotency_key = $1', [key]);
   if (!p) return null;
-  if (p.renewal_id !== r.id) throw new DomainError('idempotency', 'This payment request was already used for a different renewal.', 409);
+  if (p.renewal_id !== r.id) throw new DomainError('idempotency', { en: 'This payment request was already used for a different renewal.', hi: 'यह भुगतान अनुरोध पहले किसी दूसरे रिन्यूअल के लिए इस्तेमाल हो चुका है।' }, 409);
   if (p.status === 'success') {
     const np = r.new_policy_id ? await ctx.db.maybe<{ policy_no: string }>('select policy_no from insure.policies where id = $1', [r.new_policy_id]) : null;
     const m = await ctx.db.maybe<{ mandate_ref: string }>("select mandate_ref from insure.mandates where consent_ref = $1", [`CONSENT-${p.receipt_no}`]);
     return { ok: true, renewalNo: r.renewal_no, receiptNo: p.receipt_no, amountPaise: p.amount_paise, issued: r.status === 'issued', newPolicyNo: np?.policy_no ?? null, mandateRef: m?.mandate_ref ?? null };
   }
   if (p.status === 'failed') return { ok: false, renewalNo: r.renewal_no, receiptNo: p.receipt_no, amountPaise: p.amount_paise, reason: p.failure_reason ?? 'Payment did not go through' };
-  throw new ConflictError('This payment is still being processed. Refresh in a moment.');
+  throw new ConflictError({ en: 'This payment is still being processed. Refresh in a moment.', hi: 'यह भुगतान अभी प्रोसेस हो रहा है। थोड़ी देर में पेज रीफ़्रेश करें।' });
 }
 
 /** The one payment path. The caller holds the renewal lock and has checked access. */
@@ -311,8 +311,8 @@ export async function payAndIssue(ctx: Ctx, r0: RenewalRow, kind: AccessKind, in
     if (r.status === 'referred') throw gateError('referred');
   }
   const q = await latestQuote(ctx, r.id);
-  if (!q || q.id !== input.quoteId) throw new ConflictError('The price was updated. Check the new quote before you pay.');
-  if (!quoteIsCurrent(q, ctx.now)) throw new ConflictError('This quote has expired. Reload the page for the current price.');
+  if (!q || q.id !== input.quoteId) throw new ConflictError({ en: 'The price was updated. Check the new quote before you pay.', hi: 'कीमत बदल गई है। भुगतान से पहले नया कोटेशन देखें।' });
+  if (!quoteIsCurrent(q, ctx.now)) throw new ConflictError({ en: 'This quote has expired. Reload the page for the current price.', hi: 'इस कोटेशन की अवधि खत्म हो गई है। मौजूदा कीमत के लिए पेज फिर से लोड करें।' });
   if (q.referral_required) throw gateError('referred');
   const amount = amountDueNow(q);
   const method = input.method;
@@ -393,7 +393,7 @@ async function issueRenewal(ctx: Ctx, r: RenewalRow, q: StoredQuote, pay: { rece
     quote: { sumInsuredPaise: o.sumInsuredPaise, idvPaise: o.idvPaise, ncbPercent: o.ncbPercent, tenureYears: o.tenureYears, claimsInTerm: o.claimsInTerm ?? 0 },
   });
   const clash = await ctx.db.maybe<{ id: string }>('select id from insure.policies where policy_no = $1', [terms.policyNo]);
-  if (clash) throw new ConflictError(`Policy ${terms.policyNo} already exists. Renewal operations will check it.`);
+  if (clash) throw new ConflictError({ en: `Policy ${terms.policyNo} already exists. Renewal operations will check it.`, hi: `पॉलिसी ${terms.policyNo} पहले से मौजूद है। रिन्यूअल टीम इसे जाँचेगी।` });
   const breakdown = breakdownFromQuote({ lines: q.lines, ncbPercent: o.ncbPercent, idvPaise: o.idvPaise }, r.line,
     { loadingPercent: o.uwLoadingPercent ?? 0, taxRatePercent: o.taxRatePercent, reliefPerYearPaise: Math.round((o.reliefPaise ?? 0) / Math.max(1, o.tenureYears)) });
   const risk = { ...(r.risk ?? {}), premium: breakdown, ...(r.line === 'motor' && o.idvPaise ? { idvPaise: o.idvPaise } : {}) };

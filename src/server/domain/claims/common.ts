@@ -24,13 +24,13 @@ export const CLAIM_SELECT = `
 
 export async function loadClaim(ctx: Ctx, claimId: string, opts: { lock?: boolean } = {}): Promise<ClaimRow> {
   const row = await ctx.db.maybe<ClaimRow>(`${CLAIM_SELECT} where c.id = $1 ${opts.lock ? 'for update of c' : ''}`, [claimId]);
-  if (!row) throw new NotFoundError('Claim not found');
+  if (!row) throw new NotFoundError({ en: 'Claim not found', hi: 'क्लेम नहीं मिला।' });
   return row;
 }
 
 export async function loadClaimByNo(ctx: Ctx, claimNo: string): Promise<ClaimRow> {
   const row = await ctx.db.maybe<ClaimRow>(`${CLAIM_SELECT} where c.claim_no = $1`, [claimNo]);
-  if (!row) throw new NotFoundError('Claim not found');
+  if (!row) throw new NotFoundError({ en: 'Claim not found', hi: 'क्लेम नहीं मिला।' });
   return row;
 }
 

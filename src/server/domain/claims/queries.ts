@@ -4,7 +4,7 @@
 // "awaiting documents" with notice, and it reopens automatically when documents arrive. Missing documents are
 // never a reason for rejection.
 
-import type { Ctx } from '../../db.ts';
+import type { Ctx, Db } from '../../db.ts';
 import { DomainError, ForbiddenError, asActor, audit, emit } from '../../db.ts';
 import { hasRole, systemActor } from '../../core/types.ts';
 import { liveConfig, type ChecklistItem, type ClaimThresholds } from '../../config.ts';
@@ -12,29 +12,74 @@ import { requireRole, assertMakerChecker } from '../../policy.ts';
 import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
 import { addSignal } from '../c2r.ts';
-import { balances, loadClaim, moveClaim, pauseClock, post, resumeClock, type ClaimRow } from './common.ts';
+import { CLAIM_SELECT, balances, loadClaim, moveClaim, pauseClock, post, resumeClock, type ClaimRow } from './common.ts';
 import { checklistStatus } from './documents.ts';
 import { checklistFor } from './intake.ts';
 import { retriage, runValidation } from './pipeline.ts';
 
 export const QUERY_ACTOR = systemActor('rule:QUERY@2026.11', 'Query rules');
 
-export type QueryItem = { code: string; label: string; why: string; sample?: string; kind: 'document' | 'clarification' | 'field'; documentId?: string };
+/** One thing a query asks for. `labelHi` and `whyHi` carry the Hindi wording for customers who read Hindi. */
+export type QueryItem = {
+  code: string; label: string; why: string; labelHi?: string; whyHi?: string; sample?: string;
+  kind: 'document' | 'clarification' | 'field'; documentId?: string;
+};
 
-/** O4 auto-draft: everything missing or unreadable, plus low-confidence fields, as one list. */
-export async function draftQueryItems(ctx: Ctx, claim: ClaimRow): Promise<QueryItem[]> {
+/** An item's label and reason in the reader's language. Items saved before Hindi was stored fall back to English. */
+export function queryItemText(item: Pick<QueryItem, 'label' | 'why' | 'labelHi' | 'whyHi'>, lang: 'en' | 'hi'): { label: string; why: string } {
+  return lang === 'hi' && item.labelHi ? { label: item.labelHi, why: item.whyHi || item.why } : { label: item.label, why: item.why };
+}
+
+/** The numbered list that goes into the query message. The template ends the sentence, so reasons drop their full stop. */
+export function itemList(items: QueryItem[], lang: 'en' | 'hi'): string {
+  return items.map((item, n) => {
+    const t = queryItemText(item, lang);
+    return `${n + 1}. ${t.label}: ${t.why.trim().replace(/[.।]+$/u, '')}`;
+  }).join('\n');
+}
+
+function deadlineText(at: Date): { en: string; hi: string } {
+  const f = (locale: string) => at.toLocaleDateString(locale, { timeZone: 'Asia/Kolkata', dateStyle: 'medium' });
+  return { en: f('en-IN'), hi: f('hi-IN') };
+}
+
+/** O4 auto-draft: everything missing or unreadable, plus low-confidence fields, as one list, in English and Hindi. */
+export async function draftQueryItems(ctx: Pick<Ctx, 'db'>, claim: ClaimRow): Promise<QueryItem[]> {
   const status = await checklistStatus(ctx, claim);
   const thresholds = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
   const items: QueryItem[] = [];
   for (const s of status) {
     if (s.heldOnFile) continue; // never ask for what we already hold (§6.2)
-    if (s.mandatory && s.state === 'missing') items.push({ code: s.code, label: s.label.en, why: s.why?.en ?? 'Needed to assess the claim', sample: s.sample, kind: 'document' });
-    else if (s.state === 'unreadable') items.push({ code: s.code, label: `${s.label.en} (clearer copy)`, why: 'We could not read it clearly. Please photograph it flat, in good light, with all four corners visible.', sample: s.sample, kind: 'document' });
-    else if (s.minConfidence !== null && s.minConfidence < thresholds.body.amountConfidenceThreshold - 0.15) {
-      items.push({ code: s.code, label: `${s.label.en} (a clearer copy)`, why: 'Some amounts are hard to read. A sharper copy avoids us guessing.', sample: s.sample, kind: 'document' });
+    const base = { code: s.code, sample: s.sample, kind: 'document' as const };
+    if (s.mandatory && s.state === 'missing') {
+      items.push({ ...base, label: s.label.en, labelHi: s.label.hi, why: s.why?.en ?? 'Needed to assess the claim', whyHi: s.why?.hi ?? 'क्लेम के आकलन के लिए ज़रूरी है।' });
+    } else if (s.state === 'unreadable') {
+      items.push({
+        ...base, label: `${s.label.en} (clearer copy)`, labelHi: `${s.label.hi} (साफ़ कॉपी)`,
+        why: 'We could not read it clearly. Please photograph it flat, in good light, with all four corners visible.',
+        whyHi: 'हम इसे साफ़ नहीं पढ़ पाए। कृपया इसे समतल रखकर, अच्छी रोशनी में, चारों कोने दिखाते हुए फ़ोटो लें।',
+      });
+    } else if (s.minConfidence !== null && s.minConfidence < thresholds.body.amountConfidenceThreshold - 0.15) {
+      items.push({
+        ...base, label: `${s.label.en} (a clearer copy)`, labelHi: `${s.label.hi} (ज़्यादा साफ़ कॉपी)`,
+        why: 'Some amounts are hard to read. A sharper copy avoids us guessing.',
+        whyHi: 'कुछ राशियाँ पढ़ने में मुश्किल हैं। ज़्यादा साफ़ कॉपी से हमें अनुमान नहीं लगाना पड़ेगा।',
+      });
     }
   }
   return items;
+}
+
+/** What the raise-query form offers (O4): the drafted items and the language the customer reads. */
+export async function queryDraft(db: Db, claimNo: string): Promise<{ customerLanguage: 'en' | 'hi'; items: QueryItem[] } | null> {
+  const claim = await db.maybe<ClaimRow>(`${CLAIM_SELECT} where c.claim_no = $1`, [claimNo]);
+  if (!claim) return null;
+  return { customerLanguage: await partyLanguage({ db }, claim.party_id), items: await draftQueryItems({ db }, claim) };
+}
+
+async function partyLanguage(ctx: Pick<Ctx, 'db'>, partyId: string): Promise<'en' | 'hi'> {
+  const party = await ctx.db.maybe<{ language: string | null }>('select language from insure.parties where id = $1', [partyId]);
+  return party?.language === 'hi' ? 'hi' : 'en';
 }
 
 /** Processor raises a query (O4). Round 1 goes out at once; any later round waits for a supervisor. */
@@ -49,6 +94,11 @@ export async function raiseQuery(ctx: Ctx, claimId: string, input: { items: Quer
   if (!['registered', 'documents_pending', 'under_validation', 'under_assessment', 'reopened'].includes(claim.status)) throw new DomainError('state', 'A query can only be raised while the claim is being processed');
   // Cashless documents come from the hospital, not the patient (§12.1).
   const addressedTo = claim.claim_type === 'cashless' ? 'hospital' : input.addressedTo ?? 'customer';
+  // A customer who reads Hindi gets every item in Hindi (§21.4): checklist items carry it; typed items need it.
+  if (addressedTo === 'customer' && (await partyLanguage(ctx, claim.party_id)) === 'hi') {
+    const missing = input.items.filter((i) => !i.labelHi?.trim() || !i.whyHi?.trim());
+    if (missing.length) throw new DomainError('hindi_needed', `This customer reads Hindi. Add the Hindi wording for ${missing.map((m) => `"${m.label}"`).join(', ')}.`);
+  }
   const open = await ctx.db.maybe("select 1 from insure.claim_queries where claim_id = $1 and status in ('open','pending_approval')", [claimId]);
   if (open) throw new DomainError('state', 'There is already an open query on this claim. Add to it by replying in the thread.');
   const round = (await ctx.db.one<{ n: number }>('select count(*)::int as n from insure.claim_queries where claim_id = $1 and status <> $2', [claimId, 'cancelled'])).n + 1;
@@ -75,14 +125,22 @@ async function sendQuery(ctx: Ctx, claim: ClaimRow, queryId: string, items: Quer
     current = await moveClaim(ctx, current, 'documents_pending', `Query sent: ${items.map((i) => i.label).join(', ')}`);
   }
   await pauseClock(ctx, claim.id, addressedTo === 'customer' ? 'Waiting for your documents' : `Waiting for the ${addressedTo}`);
-  const list = items.map((i, n) => `${n + 1}. ${i.label}: ${i.why}`).join('\n');
   if (addressedTo === 'customer') {
-    await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.query', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, items: list, count: items.length, deadline: deadline.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' }) } });
+    await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.query', claimId: claim.id, recordRef: claim.claim_no, vars: {
+      claim_no: claim.claim_no, items: { en: itemList(items, 'en'), hi: itemList(items, 'hi') }, count: items.length, deadline: deadlineText(deadline),
+    } });
   } else {
     const partnerId = addressedTo === 'hospital' ? claim.hospital_id : claim.garage_id;
     const users = partnerId ? await ctx.db.query<{ id: string }>('select id from insure.users where partner_id = $1 and active', [partnerId]) : [];
-    for (const u of users) await notifyUser(ctx, { userId: u.id, template: 'partner.query', vars: { claim_no: claim.claim_no, items: list }, claimId: claim.id, recordRef: claim.claim_no });
-    await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.status', claimId: claim.id, recordRef: claim.claim_no, vars: { claim_no: claim.claim_no, status: `waiting for the ${addressedTo} to send ${items.length} document(s). Nothing is needed from you` } });
+    for (const u of users) await notifyUser(ctx, { userId: u.id, template: 'partner.query', vars: { claim_no: claim.claim_no, items: itemList(items, 'en') }, claimId: claim.id, recordRef: claim.claim_no });
+    const who = addressedTo === 'hospital' ? 'अस्पताल' : 'गैराज';
+    await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.status', claimId: claim.id, recordRef: claim.claim_no, vars: {
+      claim_no: claim.claim_no,
+      status: {
+        en: `waiting for the ${addressedTo} to send ${items.length} document(s). Nothing is needed from you`,
+        hi: `${who} से ${items.length} दस्तावेज़ आने का इंतज़ार। आपको कुछ नहीं करना है`,
+      },
+    } });
   }
   emit(ctx, 'claim.query.sent', { claimId: claim.id, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.hospital_id, claim.garage_id] }, { items: items.length, deadline: deadline.toISOString(), addressedTo });
 }
@@ -176,7 +234,7 @@ export async function sendQueryReminders(outer: Ctx) {
       const claim = await loadClaim(ctx, q.claim_id);
       if (q.addressed_to === 'customer') {
         await notifyParty(ctx, { partyId: claim.party_id, template: 'claim.query_reminder', claimId: claim.id, recordRef: claim.claim_no,
-          vars: { claim_no: claim.claim_no, count: q.items.length, deadline: new Date(q.deadline_at).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' }) } });
+          vars: { claim_no: claim.claim_no, count: q.items.length, deadline: deadlineText(new Date(q.deadline_at)) } });
       }
       await ctx.db.query('update insure.claim_queries set reminders_sent = $2 where id = $1', [q.id, [...q.reminders_sent, ...due]]);
       sent += 1;

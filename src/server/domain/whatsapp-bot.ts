@@ -454,7 +454,7 @@ async function claimStatusText(actor: UserActor, lang: Lang, base: string): Prom
   const blocks: string[] = [t.claimsHeader];
   for (const c of open) {
     const detail = await customerClaim(db, actor, c.claimNo, at.toISOString());
-    const items = detail?.openQuery?.items?.map((i) => i.label).filter(Boolean) ?? [];
+    const items = detail?.openQuery?.items?.map((i) => (lang === 'hi' && i.labelHi ? i.labelHi : i.label)).filter(Boolean) ?? [];
     const next = items.length
       ? t.weNeed(items.join(', '), detail?.openQuery?.deadlineAt ? dayLabel(detail.openQuery.deadlineAt, lang) : null)
       : NEXT_STEP[c.status]?.[lang] ?? (lang === 'hi' ? 'स्थिति बदलने पर हम आपको संदेश भेजेंगे।' : 'We will message you when it moves.');
