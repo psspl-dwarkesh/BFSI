@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abhaya Insurance</title>
+  <link rel="stylesheet" href="slide.css">
+</head>
+<body>
+  <!--
+    One animated slide for the walkthrough videos.
+    Data: window.__SLIDE__ = { kind, eyebrow, heading, sub, items[], portal, duration }
+          or ?data=<url-encoded JSON>, or ?kind=&heading=&sub=&eyebrow=&items=a|b|c&portal=&duration=
+    ?hold=1  waits for window.__start() (slides.mjs uses this with a sync pre-roll); otherwise it plays on load.
+    window.__seek(seconds) pauses every animation at that time (for stills).
+  -->
+  <main id="stage" class="stage" aria-hidden="false"></main>
+  <div id="sync" class="sync" aria-hidden="true"></div>
+  <script src="slide.js"></script>
+</body>
+</html>

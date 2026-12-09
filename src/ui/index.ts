@@ -83,4 +83,5 @@ export { ComplianceFooter, type ComplianceFooterProps } from './shell/Compliance
 export { DemoBar, type DemoBarProps } from './shell/DemoBar';
 export { BrandMark } from './shell/BrandMark';
 export { HeaderPopover, PopoverSubmit, type HeaderPopoverProps } from './shell/HeaderPopover';
+export { WalkthroughPlayer, type WalkthroughPlayerProps } from './walkthrough/WalkthroughPlayer';
 export { cx } from './cx';

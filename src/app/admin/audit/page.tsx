@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminAuditEvents } from '@/server/read/admin';
+import { auditChainIntact } from '@/server/read/audit-chain';
 import { adminAuditInsights } from '@/server/read/admin-overview';
 import { Alert, BarChart, Card, CardBody, CardHeader, EmptyState, PageHeader, StatTile } from '@/ui';
 import { DayBars, RankList } from '../AdminWidgets';
@@ -21,11 +22,9 @@ export default async function AdminAuditPage() {
     read((db, at) => adminAuditInsights(db, at.toISOString())),
   ]);
 
-  // Local chain check across the page we fetched: every row's prev_hash must equal the next-older row's hash.
-  let chainOk = true;
-  for (let i = 0; i < rows.length - 1; i++) {
-    if (rows[i].prevHash !== rows[i + 1].hash) { chainOk = false; break; }
-  }
+  // Chain check across the page we fetched: hashes recompute, every event links to one on record, and
+  // positioned events link to their immediate predecessor.
+  const chainOk = auditChainIntact(rows);
   const actions = new Set(rows.map((r) => r.action)).size;
   const actors = new Set(rows.map((r) => r.actor)).size;
   const last7 = insights.perDay.slice(-7).reduce((n, d) => n + d.count, 0);

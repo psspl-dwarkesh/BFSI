@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { getLocale } from '@/i18n';
 import { Alert, BrandMark, LanguageSwitch, Icon } from '@/ui';
 import { getSessionState } from '@/server/session';
-import { demoState, PORTAL_PATH, portalOf } from '@/server/portal';
+import { quickSignInState, PORTAL_PATH, portalOf } from '@/server/portal';
 import { ENTRY_PORTALS } from '../_shell/entry-portals';
 import { ROLE_PASSWORD } from '@/server/auth/sign-in-password';
 import { SignInPanel } from './SignInPanel';
@@ -53,7 +53,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     if (!wantsOther) redirect(/^\/[\w\-/]*$/.test(next) && next.startsWith(`${home}/`) ? next : home);
   }
   const t = COPY[locale];
-  const quick = await demoState().catch(() => ({ enabled: false, clockOffsetMs: 0, personas: [] }));
+  const quick = await quickSignInState().catch(() => ({ enabled: false, personas: [] }));
   // A link can ask for a profile (?as=ops-medical): it takes the first card so the screen it opens is one that profile can use.
   const wanted = as && !(QUICK_ROLES as readonly string[]).includes(as) ? [as, ...QUICK_ROLES.slice(0, 4)] : [...QUICK_ROLES];
   const portalLabel = (portal: string) => ENTRY_PORTALS.find((e) => e.portal === portal)?.name[locale] ?? portal;

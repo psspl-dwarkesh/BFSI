@@ -1,0 +1,17 @@
+{
+  "video": "_sample",
+  "portal": "customer",
+  "title": "Sample (pipeline test only)",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "scenes": [
+    { "id": "S00", "type": "slide", "narration": "Insurance is something you buy hoping you'll never use. When you do need it, you want answers quickly.",
+      "slide": { "kind": "title", "eyebrow": "Customer portal", "heading": "Your cover, your claims, in one place", "sub": "Abhaya Insurance" } },
+    { "id": "S01", "type": "slide", "narration": "Let's start with her cover.", "chapter": "Policies",
+      "tab": { "label": "Policies", "href": "/c/policies", "summary": "Every policy, who is covered and how much cover is left." },
+      "slide": { "kind": "section", "eyebrow": "Section 1", "heading": "Your cover" } },
+    { "id": "S02", "type": "slide", "narration": "So that's the customer portal, from top to bottom.", "chapter": "Summary",
+      "slide": { "kind": "summary", "heading": "Everything in one place", "items": ["Dashboard", "Policies", "Claims", "Start a claim", "Renew", "Help"] } },
+    { "id": "S03", "type": "slide", "narration": "Abhaya. Clear cover, honest claims.",
+      "slide": { "kind": "closing", "heading": "Abhaya Insurance", "sub": "Clear cover, honest claims." } }
+  ]
+}

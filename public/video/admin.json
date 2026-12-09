@@ -1,0 +1,127 @@
+{
+  "video": "admin",
+  "portal": "admin",
+  "title": "Admin console overview",
+  "src": "/video/admin.mp4",
+  "poster": "/video/admin.jpg",
+  "captions": "/video/admin.vtt",
+  "duration": 271.3,
+  "chapters": [
+    {
+      "title": "Dashboard",
+      "start": 12.27
+    },
+    {
+      "title": "AI Analyst",
+      "start": 39.1
+    },
+    {
+      "title": "Users & roles",
+      "start": 65.63
+    },
+    {
+      "title": "Access reviews",
+      "start": 91.03
+    },
+    {
+      "title": "Rules studio",
+      "start": 108.33
+    },
+    {
+      "title": "Thresholds",
+      "start": 136.8
+    },
+    {
+      "title": "Templates",
+      "start": 158.2
+    },
+    {
+      "title": "Model registry",
+      "start": 171.13
+    },
+    {
+      "title": "Partner network",
+      "start": 189.53
+    },
+    {
+      "title": "Audit explorer",
+      "start": 205.83
+    },
+    {
+      "title": "System health",
+      "start": 225.83
+    },
+    {
+      "title": "Summary",
+      "start": 251.03
+    }
+  ],
+  "tabs": [
+    {
+      "label": "Dashboard",
+      "href": "/admin",
+      "summary": "The console at a glance: access, changes awaiting approval, live configuration and activity.",
+      "start": 12.27
+    },
+    {
+      "label": "AI Analyst",
+      "href": "/admin/assistant",
+      "summary": "Plain-English questions answered from live records, limited to what your role can see.",
+      "start": 39.1
+    },
+    {
+      "label": "Users & roles",
+      "href": "/admin/users",
+      "summary": "Everyone with access, their roles and scope; new roles are requested and need a second approver.",
+      "start": 65.63
+    },
+    {
+      "label": "Access reviews",
+      "href": "/admin/access",
+      "summary": "Second-person approval of role grants and periodic recertification of every role.",
+      "start": 91.03
+    },
+    {
+      "label": "Rules studio",
+      "href": "/admin/rules",
+      "summary": "Every rule set as versions; only one is live, and each was approved by someone other than its author.",
+      "start": 108.33
+    },
+    {
+      "label": "Thresholds",
+      "href": "/admin/thresholds",
+      "summary": "The caps, limits and sampling rates decisions run on, changed only through approved versions.",
+      "start": 136.8
+    },
+    {
+      "label": "Templates",
+      "href": "/admin/templates",
+      "summary": "Every customer message by category and channel, with its compliance approval.",
+      "start": 158.2
+    },
+    {
+      "label": "Model registry",
+      "href": "/admin/models",
+      "summary": "Each scoring model with its stage, owner, metrics, drift and risk tier.",
+      "start": 171.13
+    },
+    {
+      "label": "Partner network",
+      "href": "/admin/network",
+      "summary": "Empanelled hospitals, garages and other partners with cashless status and risk scores.",
+      "start": 189.53
+    },
+    {
+      "label": "Audit explorer",
+      "href": "/admin/audit",
+      "summary": "Every recorded action, newest first, filterable and exportable.",
+      "start": 205.83
+    },
+    {
+      "label": "System health",
+      "href": "/admin/health",
+      "summary": "Kill switches, work queues, catastrophe events and event volume.",
+      "start": 225.83
+    }
+  ]
+}
