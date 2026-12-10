@@ -78,13 +78,14 @@ Tell it as **one customer's story**, then show who works behind the scenes.
 
 ### Part A. The customer (Priya), 8 minutes
 1. **Dashboard** (`/c`): her policies, open claims and what she needs to do next, in one place.
-2. **Claims → CLM-104209**: a cashless hospital claim with payment in progress. Show the timeline and the settlement sheet: "We paid ₹X of ₹Y. Here is why."
+2. **Claims → CLM-104209**: a cashless hospital claim with payment in progress. Show the timeline and the settlement sheet: "We paid ₹X of ₹Y. Here is why." If a deduction looks wrong, **Question this line** sends it to an independent reviewer who did not decide the claim.
 3. **Claims → CLM-104218**: a small day-care claim that was **approved and paid automatically** (STP).
 4. **Start a claim** (`/c/claims/new`): upload a photo of a hospital bill. The portal **reads the photo** and fills the form: dates, hospital, amount and diagnosis. Keep one clear bill photo ready on your desktop.
 5. **AI insights** (`/c/assistant`): click "What is the status of my claim?". It answers only from her own records and names the record it used. **Talk to a person** hands the chat to a human.
 6. Switch the language to **हिन्दी** for a few seconds to show the whole portal works in Hindi.
 7. **Renew**: her renewal offer, with a clear reason if the premium changed.
 8. **Plans**: compare plans and buy one online.
+9. **Policy changes** (`/c/requests`): ask to correct a detail, add a member or vehicle, or cancel. The request goes to the service team and the customer can track it.
 
 ### Part B. The partner (Anita, hospital), 4 minutes
 1. **Worklist**: only the cases assigned to her hospital.
@@ -95,16 +96,21 @@ Tell it as **one customer's story**, then show who works behind the scenes.
 2. Open a claim: documents, coverage check, fraud score, and the decision.
 3. **Key point:** the system may approve or pay, but it **never rejects or cuts a claim on its own**. CLM-104206 shows a rejection that is only *recommended* and waits for a named person with authority.
 4. **Approvals**: payments above a limit need a second person (maker-checker).
-5. **Fraud**: alerts with reasons, sent to an investigator.
-6. **Underwriting → PRP-4001**: a new policy application referred for human review.
-7. **Dashboards / Scorecard**: how the team and the automation are doing.
+5. **Fraud**: alerts with reasons, sent to an investigator. The **Network view** draws rings where two or more claims share a policyholder, hospital, garage or bank account and at least one is flagged.
+6. **Customer 360** (`/ops/customers`): search a customer by name, number, email or mobile, then see their policies, claims, renewals, complaints and requests on one screen, with sensitive details masked.
+7. **Deduction disputes**: on a claim where a customer questioned a deducted line, a reviewer who did not decide the claim answers it. Show the card on CLM-104208.
+8. **Service requests** (`/ops/requests`): the queue of customer policy-change requests, completed or rejected with a note to the customer.
+9. **Regulatory report** (`/ops/reports`): settlement ratio, settlement time and grievance figures for the last 12 months, counted live, with CSV and print export.
+10. **Underwriting → PRP-4001**: a new policy application referred for human review.
+11. **Dashboards / Scorecard**: how the team and the automation are doing.
 
 ### Part D. Control console (Admin), 5 minutes
 1. **Rules and thresholds**: change a limit. The change needs a second admin to approve it before it goes live.
-2. **Templates**: the messages customers get, in English and Hindi.
-3. **Models**: which AI model version is live (champion) and which is being tested quietly (shadow).
-4. **AI insights**: ask "How many users are there?" and get an answer from live records.
-5. **Audit**: every action, who did it and when.
+2. **Plans and pricing** (`/admin/plans`): the plan catalogue customers can buy and the reference prices they are quoted from.
+3. **Templates**: the messages customers get, in English and Hindi.
+4. **Models**: which AI model version is live (champion) and which is being tested quietly (shadow).
+5. **AI insights**: ask "How many users are there?" and get an answer from live records.
+6. **Audit**: every action, who did it and when.
 
 ### Close, 2 minutes
 Open `/transparency`: how decisions are made and what rules protect the customer.
@@ -118,6 +124,7 @@ Be honest if asked. This is the current state of the live site.
 | Area | State today |
 | --- | --- |
 | Portals, workflows, records, statuses, audit | Real. Everything runs on a real database. |
+| Customer 360, deduction disputes, policy-change requests, plans, regulatory report, fraud network | Real. Built on the same records and the same safety rules. |
 | Reading documents and photos (OCR) | Real. The text is read from the uploaded file, not made up. |
 | Sign-in | Real accounts. Role cards are a one-click shortcut for showing the portal. |
 | English and Hindi | Real across the customer and partner portals. Staff screens are in English. |
@@ -189,7 +196,7 @@ Ordered by what matters most for a real insurer.
 10. **Vehicle and licence checks (VAHAN, Sarathi)** and a real virus scan for uploads.
 11. **AI service for wording.** Connect an AI service so AI insights replies sound more natural. Facts and amounts still come from the records.
 12. **Hindi for staff screens.** The customer and partner portals are bilingual; the operations workbench and control console are English only.
-13. **Regulator reports.** Ready-made IRDAI returns and complaint reports from the same data.
+13. **More regulator reports.** The settlement and grievance report is built (`/ops/reports`); add the remaining IRDAI returns from the same data.
 14. **Load testing.** Check speed with thousands of claims a day.
 
 ### Nice to have
