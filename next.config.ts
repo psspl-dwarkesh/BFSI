@@ -39,6 +39,10 @@ const OCR_FILES = [
   './node_modules/tesseract.js-core/package.json',
   './node_modules/tesseract.js-core/index.js',
   './node_modules/tesseract.js-core/tesseract-core-*lstm*',
+  // tesseract.js 7 passes a boolean where its Node core loader expects an OEM value, so on Node it always loads the
+  // full (non-LSTM) core that suits the CPU. Ship those too, or reading fails on the deployment with "Cannot find module".
+  ...['tesseract-core', 'tesseract-core-simd', 'tesseract-core-relaxedsimd']
+    .flatMap((core) => [`./node_modules/tesseract.js-core/${core}.js`, `./node_modules/tesseract.js-core/${core}.wasm`]),
   './node_modules/@tesseract.js-data/eng/package.json',
   './node_modules/@tesseract.js-data/eng/index.js',
   './node_modules/@tesseract.js-data/eng/4.0.0_best_int/**/*',
