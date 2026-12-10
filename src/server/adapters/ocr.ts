@@ -145,7 +145,9 @@ export async function readDocument(bytes: Uint8Array, mime: string): Promise<Ocr
     return result('none', 'none', [], 0, started, 'unsupported_type');
   } catch (error) {
     const code = error instanceof Error && error.message === 'ocr_timeout' ? 'timeout' : 'read_failed';
-    console.error('[ocr] could not read document', { mime, code, message: error instanceof Error ? error.message.slice(0, 200) : 'unknown' });
+    // tesseract.js rejects with plain strings, so keep whatever came back rather than dropping it.
+    const message = error instanceof Error ? `${error.message} ${error.stack?.split('\n')[1]?.trim() ?? ''}` : String(error);
+    console.error('[ocr] could not read document', { mime, code, message: message.slice(0, 400) });
     return result('none', ENGINE, [], 0, started, code);
   }
 }
