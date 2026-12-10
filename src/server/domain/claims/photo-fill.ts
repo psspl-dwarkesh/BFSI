@@ -109,8 +109,14 @@ export function readHealthPhoto(reading: OcrReading, opts: { confidencePenalty?:
   const cls = classifyText(reading.text);
   const billScore = cls.scores.final_bill ?? 0;
   const summaryScore = cls.scores.discharge_summary ?? 0;
+  // On a tie the printed heading decides: a final bill often also carries the discharge date, so the keyword counts
+  // alone can draw.
+  const heading = reading.lines.slice(0, 4).map((l) => l.text.toLowerCase()).join(' ');
+  const titledBill = /\b(final|ip|inpatient|hospital) bill\b/.test(heading);
+  const titledSummary = /\bdischarge summary\b/.test(heading);
   const docTypeGuess: HealthDocType | null = billScore > summaryScore ? 'final_bill' : summaryScore > billScore ? 'discharge_summary'
-    : values.billTotal && !values.dischargeDate ? 'final_bill' : values.dischargeDate && !values.billTotal ? 'discharge_summary' : null;
+    : titledBill && !titledSummary ? 'final_bill' : titledSummary && !titledBill ? 'discharge_summary'
+      : values.billTotal && !values.dischargeDate ? 'final_bill' : values.dischargeDate && !values.billTotal ? 'discharge_summary' : null;
   return { ...base, docTypeGuess, values };
 }
 

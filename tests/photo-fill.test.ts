@@ -211,6 +211,11 @@ describe('reading hospital papers for the claim form', () => {
     assert.equal(summary.docTypeGuess, 'discharge_summary');
     assert.equal(bill.values.billTotal?.value, '45230.00');
     assert.equal(bill.values.hospitalName?.value, 'Sunrise Multispecialty Hospital');
+    // One bill keyword and one summary keyword draw: the printed heading decides.
+    const tied = ['CITY CARE HOSPITAL, PUNE', 'FINAL BILL', 'Date of Discharge: 05/12/2026', 'Grand Total Rs 45,600'].join('\n');
+    assert.equal(readHealthPhoto(reading(tied)).docTypeGuess, 'final_bill');
+    const tiedSummary = ['CITY CARE HOSPITAL, PUNE', 'DISCHARGE SUMMARY', 'Room charges 12,000', 'Diagnosis: Dengue fever'].join('\n');
+    assert.equal(readHealthPhoto(reading(tiedSummary)).docTypeGuess, 'discharge_summary');
     const slots = mergeHealthFill([{ id: 'b', read: bill }, { id: 's', read: summary }], THRESHOLDS, TODAY);
     assert.deepEqual(Object.fromEntries(Object.entries(slots).map(([k, s]) => [k, [s.state, s.value]])), {
       hospitalName: ['filled', 'Sunrise Multispecialty Hospital'],

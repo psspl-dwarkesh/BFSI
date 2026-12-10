@@ -703,9 +703,9 @@ async function seedCommunicationsAndConsents() {
 // ------------------------------------------------------------------ models + kill switches
 
 async function seedModels() {
-  await ins('models', { model_key: 'fraud-model', version: 'v3', purpose: 'Claims fraud scoring', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'champion', training_data: 'Claims 2024–2026', validation_report: 'AUC 0.86 on holdout', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
-  await ins('models', { model_key: 'renewal-propensity', version: 'v2', purpose: 'Renewal propensity', owner_id: U.modelOwner, business_owner_id: U.renewal, stage: 'champion', training_data: 'Renewals 2023–2026', validation_report: 'AUC 0.81', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
-  await ins('models', { model_key: 'fraud-model', version: 'v4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'shadow', training_data: 'Claims 2026', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
+  await ins('models', { model_key: 'fraud-score', version: '2.3', purpose: 'Claims fraud scoring', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'champion', training_data: 'Claims 2024–2026', validation_report: 'AUC 0.86 on holdout', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
+  await ins('models', { model_key: 'renewal-propensity', version: '3.1', purpose: 'Renewal propensity', owner_id: U.modelOwner, business_owner_id: U.renewal, stage: 'champion', training_data: 'Renewals 2023–2026', validation_report: 'AUC 0.81', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
+  await ins('models', { model_key: 'fraud-score', version: '2.4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'shadow', training_data: 'Claims 2026', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
   for (const dp of ['claim_stp', 'preauth_auto', 'motor_auth', 'renewal_auto_debit']) await ins('kill_switches', { decision_point: dp, scope: 'all', active: false });
 }
 
