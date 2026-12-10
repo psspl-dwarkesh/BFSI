@@ -2,6 +2,7 @@
 // audit and event volume. Read-only aggregates, called through read() by the admin server components.
 import 'server-only';
 import type { Db } from '../db.ts';
+import { withKnownPoints, type KillSwitchRow } from '../domain/kill-switches.ts';
 
 export type DayCount = { day: string; count: number };
 export type LabelCount = { label: string; count: number };
@@ -53,8 +54,9 @@ export async function adminHomeOverview(db: Db, nowIso: string): Promise<AdminHo
       `select kind, count(distinct key) filter (where state = 'live')::int as live,
               count(*) filter (where state in ('draft','tested','approved','scheduled'))::int as "inFlight"
          from insure.config_items group by kind order by kind`),
-    db.maybe<{ total: number; paused: number }>(
-      `select count(*)::int as total, count(*) filter (where active)::int as paused from insure.kill_switches`),
+    db.query<KillSwitchRow>(
+      `select decision_point as "decisionPoint", scope, active, reason, changed_at::text as "changedAt" from insure.kill_switches`)
+      .then((rows) => { const all = withKnownPoints(rows); return { total: all.length, paused: all.filter((k) => k.active).length }; }),
     perDay(db, 'audit_events', 'at', nowIso, 14),
   ]);
   return {
@@ -63,7 +65,7 @@ export async function adminHomeOverview(db: Db, nowIso: string): Promise<AdminHo
     pendingGrants: pendingGrants?.n ?? 0,
     reviews: reviews ?? { total: 0, pending: 0, overdue: 0 },
     inFlight, configByKind,
-    killSwitches: killSwitches ?? { total: 0, paused: 0 },
+    killSwitches,
     auditPerDay,
     audit7d: auditPerDay.slice(-7).reduce((n, d) => n + d.count, 0),
   };

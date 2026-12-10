@@ -57,7 +57,8 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
       <div className="cp-cols">
         <div className="pg-stack pg-stack--loose">
           <Card>
-            <CardHeader title={hi ? 'कवर का सारांश' : 'Coverage summary'} icon="shield-check" />
+            <CardHeader title={hi ? 'कवर का सारांश' : 'Coverage summary'} icon="shield-check"
+              actions={<ButtonLink href={`/c/plans/benefits/${policyNo}`} size="sm" variant="secondary" iconEnd="arrow-right">{hi ? 'लाभ आसान शब्दों में' : 'Benefits in plain words'}</ButtonLink>} />
             <CardBody>
               <KeyValue columns={2} items={[
                 { label: hi ? 'कवर की अवधि' : 'Coverage period', value: `${formatDate(policy.periodStart, locale)} – ${formatDate(policy.periodEnd, locale)}` },

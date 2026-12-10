@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { command } from '@/server/command';
-import { requirePageRole } from '@/server/portal';
+import { requirePageRole, requirePortal } from '@/server/portal';
 import { flagPriority, reassignClaim } from '@/server/domain/claims/decisions';
 import { afterDocumentArrived, draftQueryItems, raiseQuery, type QueryItem } from '@/server/domain/claims/queries';
 import { DomainError } from '@/server/db';
@@ -11,6 +11,8 @@ import { confirmClaimDocumentField } from '@/server/domain/claims/documents';
 import { loadClaimByNo } from '@/server/domain/claims/common';
 import { BILL_PROCESSOR_ROLES, saveProcessorBillLines } from '@/server/domain/claims/bill-entry';
 import { checkBillLines, parseLinesPayload, rupeesToPaise } from '@/server/domain/claims/bill-lines';
+import { revealClaimContact, type ContactField } from '@/server/domain/claims/contact';
+import type { RevealResult } from '@/ui';
 
 /** O2: flag a claim for priority handling (retention/manager/grievance can expedite, never decide). */
 export async function flagPriorityAction(_previous: string | null, form: FormData): Promise<string | null> {
@@ -124,4 +126,17 @@ export async function confirmDocumentFieldAction(_previous: string | null, form:
   if (!result.ok) return result.error;
   revalidatePath(`/ops/claims/${claimNo}`);
   return null;
+}
+
+/** O2: reveal the policyholder's mobile or email. The domain checks role and scope and logs the reason first. */
+export async function revealContactAction(claimNo: string, field: ContactField, reason: string): Promise<RevealResult> {
+  await requirePortal('ops');
+  const parsed = z.object({
+    claimNo: z.string().trim().min(1).max(40),
+    field: z.enum(['mobile', 'email']),
+    reason: z.string().trim().min(5, 'Say why you need to see it (at least 5 characters).').max(500),
+  }).safeParse({ claimNo, field, reason });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Say why you need to see it.' };
+  const result = await command('ops.claim.reveal_contact', (ctx) => revealClaimContact(ctx, parsed.data.claimNo, parsed.data.field, parsed.data.reason));
+  return result.ok ? { value: result.data } : { error: result.error };
 }

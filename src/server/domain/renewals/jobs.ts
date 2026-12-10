@@ -2,6 +2,7 @@
 // each in its own transaction as the system actor; a per-row savepoint isolates one bad renewal from the rest, so a
 // single failure never blocks the batch. Every move goes through the renewal rules, which the DB trigger validates.
 import type { Ctx } from '../../db.ts';
+import { isPaused } from '../kill-switches.ts';
 import { notifyParty } from '../notify.ts';
 import {
   loadRenewal, moveAsRules, patchJourney, customerName, iso,
@@ -180,6 +181,8 @@ async function mandateNotice(ctx: Ctx) {
  * A premium above the mandate's ceiling is not debited; the customer is asked to approve it instead.
  */
 async function mandateDebits(ctx: Ctx) {
+  // A paused auto-debit charges nobody; due debits wait and run on the first tick after it is resumed.
+  if (await isPaused(ctx.db, ['renewal_auto_debit'])) return { charged: 0, failed: 0, needsApproval: 0, skipped: 0, paused: true };
   const rows = await ctx.db.query<{ id: string; mandate_ref: string; party_id: string; max_amount_paise: number; status: string; next_debit_at: string; notified_at: string | null; renewal_id: string }>(
     `select m.id, m.mandate_ref, m.party_id, m.max_amount_paise, m.status, ${iso('m.next_debit_at')} as next_debit_at,
             ${iso('m.pre_debit_notified_at')} as notified_at, r.id as renewal_id

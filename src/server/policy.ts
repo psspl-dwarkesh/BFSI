@@ -120,6 +120,16 @@ export function maskEmail(value: string | null | undefined): string {
   return `${name.slice(0, 1)}•••@${domain ?? ''}`;
 }
 
+/** Staff who work a claim with the customer and may reveal their mobile or email, with a logged reason (§5.3). */
+export const CONTACT_REVEAL_ROLES: Role[] = [
+  'contact_centre', 'claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'fraud_investigator',
+  'claims_manager', 'grievance_officer', 'retention_specialist',
+];
+
+export function canRevealContact(actor: Actor): boolean {
+  return actor.kind === 'user' && actor.roles.some((r) => CONTACT_REVEAL_ROLES.includes(r));
+}
+
 export function maskMobile(value: string | null | undefined): string {
   if (!value) return '—';
   const digits = value.replace(/\D/g, '');

@@ -54,7 +54,7 @@ export type ClaimThresholds = {
   samplingRatePercent: number;                  // STP audit sampling
   dailyStpCapPaise: number;
   providerDailyStpCapPaise: number;
-  estimateTolerancePercent: number;             // motor garage vs AI estimate
+  estimateTolerancePercent: number;             // motor garage vs guided estimate
   partnerAccessDaysAfterClosure: number;
   coolingOffDays: number;
   queryDeadlineDays: number;

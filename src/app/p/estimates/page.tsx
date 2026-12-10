@@ -1,5 +1,5 @@
 // P5 Garage estimate desk (garage): motor claims at this garage with the garage estimate adjudicated against
-// the AI estimate — per-line variance and supplementary lines. Read-only.
+// the guided estimate: per-line variance and supplementary lines. Read-only.
 import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
@@ -24,7 +24,7 @@ const STAGE_LABEL: Record<string, string> = {
 function Variance({ line }: { line: BillLine; locale: 'en' | 'hi' }) {
   if (line.comparePaise == null) return <span className="pg-muted">—</span>;
   const delta = Number(line.claimedPaise) - Number(line.comparePaise);
-  if (delta === 0) return <Badge tone="outline">On AI estimate</Badge>;
+  if (delta === 0) return <Badge tone="outline">Matches guided estimate</Badge>;
   const pct = Math.round((delta / Number(line.comparePaise)) * 100);
   return <Badge tone={delta > 0 ? 'sample' : 'accent'} icon={delta > 0 ? 'trend-up' : 'trend-down'}>{delta > 0 ? '+' : ''}{pct}% vs AI</Badge>;
 }
@@ -56,7 +56,7 @@ export default async function EstimatesPage() {
         <div className="pp-main">
       {estimateOptions.length ? (
         <Card>
-          <CardHeader title="Submit an estimate" subtitle="Capture parts and labour for adjudication against the AI estimate" icon="wrench" />
+          <CardHeader title="Submit an estimate" subtitle="Capture parts and labour. Each line is compared with the guided estimate" icon="wrench" />
           <CardBody><EstimateForm claims={estimateOptions} /></CardBody>
         </Card>
       ) : null}
@@ -65,7 +65,7 @@ export default async function EstimatesPage() {
         const columns: DataTableColumn<BillLine>[] = [
           { key: 'description', header: 'Part / labour', rowHeader: true, render: (l) => <span className="pg-stack pg-stack--tight"><span>{l.description}</span><span className="pg-small pg-muted">{l.category}</span></span> },
           { key: 'claimed', header: 'Garage estimate', align: 'end', render: (l) => <Amount paise={Number(l.claimedPaise)} locale={locale} /> },
-          { key: 'compare', header: 'AI estimate', align: 'end', render: (l) => (l.comparePaise != null ? <Amount paise={Number(l.comparePaise)} locale={locale} variant="muted" /> : <span className="pg-muted">—</span>) },
+          { key: 'compare', header: 'Guided estimate', align: 'end', render: (l) => (l.comparePaise != null ? <Amount paise={Number(l.comparePaise)} locale={locale} variant="muted" /> : <span className="pg-muted">—</span>) },
           { key: 'variance', header: 'Variance', render: (l) => <Variance line={l} locale={locale} /> },
           { key: 'payable', header: 'Approved', align: 'end', render: (l) => <Amount paise={Number(l.payablePaise)} locale={locale} variant="payable" /> },
         ];
@@ -84,7 +84,7 @@ export default async function EstimatesPage() {
               </div>
               {c.lines.length
                 ? <DataTable caption={`Estimate lines for ${c.claimNo ?? 'claim'}`} captionHidden rowKey={(l) => l.id} rows={c.lines} columns={columns} />
-                : <EmptyState title="Estimate not submitted yet" body="Submit parts and labour against the AI estimate. The lines appear here." icon="wrench" headingLevel={4} compact />}
+                : <EmptyState title="Estimate not submitted yet" body="Submit parts and labour. Each line is compared with the guided estimate and appears here." icon="wrench" headingLevel={4} compact />}
             </CardBody>
           </Card>
         );

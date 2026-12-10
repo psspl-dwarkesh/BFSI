@@ -6,6 +6,8 @@ import type { Client } from 'pg';
 import { CLAIM_CHECKLISTS, DEFAULT_AUTHORITY_MATRIX } from '../src/server/domain/claims/checklists.ts';
 import { CORE_TEMPLATES } from '../src/server/domain/templates.ts';
 import { RENEWAL_TEMPLATES } from '../src/server/domain/renewals/templates.ts';
+import { SALES_TEMPLATES } from '../src/server/domain/sales/templates.ts';
+import { DEFAULT_PLAN_CATALOGUE, PLAN_CATALOGUE_KEY } from '../src/server/domain/sales/catalogue.ts';
 
 export type CatalogueEntry = { kind: string; key: string; body: unknown; authorPersona: string; approverPersona: string; reason: string };
 
@@ -15,9 +17,10 @@ export function configCatalogue(): CatalogueEntry[] {
     out.push({ kind: 'checklist', key, body, authorPersona: 'admin-rules', approverPersona: 'ops-manager', reason: `Document checklist for ${key.replace(/_/g, ' ')} claims` });
   }
   out.push({ kind: 'authority_matrix', key: 'default', body: DEFAULT_AUTHORITY_MATRIX, authorPersona: 'admin-security', approverPersona: 'ops-manager', reason: 'Approval authority by level' });
-  for (const [key, body] of Object.entries({ ...CORE_TEMPLATES, ...RENEWAL_TEMPLATES })) {
+  for (const [key, body] of Object.entries({ ...CORE_TEMPLATES, ...RENEWAL_TEMPLATES, ...SALES_TEMPLATES })) {
     out.push({ kind: 'template', key, body, authorPersona: 'admin-template', approverPersona: 'admin-rules', reason: 'Approved message template' });
   }
+  out.push({ kind: 'rule_set', key: PLAN_CATALOGUE_KEY, body: DEFAULT_PLAN_CATALOGUE, authorPersona: 'admin-rules', approverPersona: 'ops-manager', reason: 'Plans offered to new customers' });
   return out;
 }
 
@@ -37,14 +40,24 @@ export async function ensureLiveConfig(client: Client, at = new Date()): Promise
     const version = (v.rows[0]?.v ?? 0) + 1;
     const author = idOf.get(e.authorPersona) ?? 'system:seed';
     const approver = idOf.get(e.approverPersona) ?? 'system:seed-approver';
+    // every live item has a named business owner, by area: renewals, grievances, otherwise claims
+    const owner = idOf.get(ownerPersonaFor(e.kind, e.key)) ?? null;
     await client.query(
-      `insert into insure.config_items(kind, key, version, state, body, reason, author, approver, effective_from, created_at, approved_at, live_at)
-       values ($1,$2,$3,'live',$4,$5,$6,$7,$8,$9,$8,$8)`,
+      `insert into insure.config_items(kind, key, version, state, body, reason, author, approver, business_owner_id, effective_from, created_at, approved_at, live_at)
+       values ($1,$2,$3,'live',$4,$5,$6,$7,$10,$8,$9,$8,$8)`,
       [e.kind, e.key, version, JSON.stringify(e.body), e.reason, author, approver,
-        new Date(at.getTime() - 30 * day).toISOString(), new Date(at.getTime() - 31 * day).toISOString()]);
+        new Date(at.getTime() - 30 * day).toISOString(), new Date(at.getTime() - 31 * day).toISOString(), owner]);
     added.push(`${e.kind}/${e.key}@v${version}`);
   }
   return { added };
+}
+
+/** The persona who answers for a configuration item, by area. */
+export function ownerPersonaFor(kind: string, key: string): string {
+  if (key === 'plan_catalogue' || key.startsWith('sales.')) return 'ops-underwriter';
+  if (kind === 'offer' || kind === 'cadence' || key.startsWith('renewal')) return 'ops-renewal';
+  if (kind === 'template' && key.startsWith('grievance.')) return 'ops-grievance';
+  return 'ops-manager';
 }
 
 /**

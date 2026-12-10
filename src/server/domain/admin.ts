@@ -10,7 +10,10 @@ import { invalidateConfig, type ClaimThresholds, type MessageTemplate } from '..
 import { invalidateClock } from '../clock.ts';
 import { requireRole } from '../policy.ts';
 import { createTask, completeTasks } from './tasks.ts';
+import { KILL_SWITCH_ROLES, isDecisionPoint } from './kill-switches.ts';
 import { notifyUser } from './notify.ts';
+import { assertCanPropose, assertRoleFitsAccount } from './role-ladder.ts';
+import { resolveBusinessOwner } from './ownership.ts';
 
 // ---------------------------------------------------------------- users, roles, segregation of duties (A1)
 /** Toxic combinations (§12.2): nobody both maintains payee data / processes claims and releases payments, etc. */
@@ -42,10 +45,13 @@ export async function updateUserAttributes(ctx: Ctx, userId: string, input: { li
 }
 
 export async function requestRole(ctx: Ctx, userId: string, role: Role, input: { expiresAt?: string | null; reason: string }) {
-  requireRole(ctx.actor, 'user_admin');
   if (!(role in ROLE_LABELS)) throw new DomainError('invalid', 'Unknown role');
+  // The role ladder (role-ladder.ts): a person proposes only roles below their own level, in their own area.
+  assertCanPropose(ctx.actor, role);
   if (userId === ctx.actor.id) throw new ForbiddenError('You cannot grant yourself a role');
   if (input.reason.trim().length < 5) throw new DomainError('invalid', 'Record why this access is needed');
+  const target = await ctx.db.one<{ kind: string }>('select kind from insure.users where id = $1', [userId]);
+  assertRoleFitsAccount(target.kind, role);
   const current = await ctx.db.query<{ role: Role }>("select role from insure.role_assignments where user_id = $1 and status in ('active','pending_approval')", [userId]);
   const clash = sodConflict(current.map((r) => r.role), role);
   if (clash) throw new DomainError('sod', `Segregation of duties: ${clash}`);
@@ -164,16 +170,18 @@ export function checkOuterBounds(kind: ConfigKind, body: unknown): string[] {
   return problems;
 }
 
-export async function draftConfig(ctx: Ctx, input: { kind: ConfigKind; key: string; body: unknown; reason: string; emergency?: boolean }) {
+/** `businessOwnerId` names who answers for the rule. Left out, the new version keeps the current version's owner. */
+export async function draftConfig(ctx: Ctx, input: { kind: ConfigKind; key: string; body: unknown; reason: string; emergency?: boolean; businessOwnerId?: string | null }) {
   requireRole(ctx.actor, ...AUTHOR_ROLES[input.kind]);
   if (input.reason.trim().length < 10) throw new DomainError('invalid', 'Explain the change and why');
   const problems = checkOuterBounds(input.kind, input.body);
   if (problems.length) throw new DomainError('bounds', problems.join('; '));
+  const businessOwner = await resolveBusinessOwner(ctx, input.kind, input.key, input.businessOwnerId);
   const v = await ctx.db.maybe<{ v: number }>('select max(version) as v from insure.config_items where kind = $1 and key = $2', [input.kind, input.key]);
   const row = await ctx.db.one<{ id: string; version: number }>(
-    `insert into insure.config_items(kind, key, version, state, body, reason, author, emergency, created_at) values ($1,$2,$3,'draft',$4,$5,$6,$7,$8) returning id, version`,
-    [input.kind, input.key, (v?.v ?? 0) + 1, JSON.stringify(input.body), input.reason, ctx.actor.id, Boolean(input.emergency), ctx.now.toISOString()]);
-  audit(ctx, 'config.drafted', 'config', `${input.kind}/${input.key}@${row.version}`, { emergency: Boolean(input.emergency) }, input.reason);
+    `insert into insure.config_items(kind, key, version, state, body, reason, author, business_owner_id, emergency, created_at) values ($1,$2,$3,'draft',$4,$5,$6,$7,$8,$9) returning id, version`,
+    [input.kind, input.key, (v?.v ?? 0) + 1, JSON.stringify(input.body), input.reason, ctx.actor.id, businessOwner, Boolean(input.emergency), ctx.now.toISOString()]);
+  audit(ctx, 'config.drafted', 'config', `${input.kind}/${input.key}@${row.version}`, { emergency: Boolean(input.emergency), businessOwner }, input.reason);
   return row;
 }
 
@@ -277,8 +285,9 @@ export async function rollbackConfig(ctx: Ctx, kind: ConfigKind, key: string, re
 
 // ---------------------------------------------------------------- kill switches and models (A5)
 export async function setKillSwitch(ctx: Ctx, input: { decisionPoint: string; scope?: string; active: boolean; reason: string }) {
-  requireRole(ctx.actor, 'model_owner', 'threshold_owner', 'claims_manager', 'security_admin');
+  requireRole(ctx.actor, ...KILL_SWITCH_ROLES);
   if (input.reason.trim().length < 10) throw new DomainError('invalid', 'Record why');
+  if (!isDecisionPoint(input.decisionPoint)) throw new DomainError('invalid', 'That is not a decision point the system checks');
   await ctx.db.query(`insert into insure.kill_switches(decision_point, scope, active, reason, changed_by, changed_at) values ($1,$2,$3,$4,$5,$6)
     on conflict (decision_point, scope) do update set active = excluded.active, reason = excluded.reason, changed_by = excluded.changed_by, changed_at = excluded.changed_at`,
     [input.decisionPoint, input.scope ?? 'all', input.active, input.reason, ctx.actor.id, ctx.now.toISOString()]);

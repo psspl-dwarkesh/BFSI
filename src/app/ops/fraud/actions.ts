@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
-import { DomainError } from '@/server/db';
-import { dispositionAlert } from '@/server/domain/claims/fraud-cases';
+import { DomainError, type Ctx } from '@/server/db';
+import { approveOutcome, dispositionAlert, recordOutcome } from '@/server/domain/claims/fraud-cases';
 
 /** O6: an investigator accepts, dismisses, or opens a case on an open fraud alert. */
 export async function dispositionAlertAction(_previous: string | null, form: FormData): Promise<string | null> {
@@ -25,6 +25,46 @@ export async function dispositionAlertAction(_previous: string | null, form: For
     if (!alert) throw new DomainError('not_found', 'Fraud alert not found.');
     return dispositionAlert(ctx, alert.id, { action, reason, brief });
   });
+  if (!result.ok) return result.error;
+  revalidatePath('/ops/fraud');
+  return null;
+}
+
+async function caseIdFor(ctx: Ctx, caseNo: string): Promise<string> {
+  const row = await ctx.db.maybe<{ id: string }>('select id from insure.investigations where case_no = $1', [caseNo]);
+  if (!row) throw new DomainError('not_found', 'Case not found.');
+  return row.id;
+}
+
+/** O6: the SIU investigator records the case outcome from the field findings. A claims manager approves it next. */
+export async function recordCaseOutcomeAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'fraud_investigator');
+  const parsed = z.object({
+    caseNo: z.string().trim().min(1),
+    outcome: z.enum(['genuine', 'suspected', 'proven']),
+    category: z.enum(['policyholder', 'external', 'distribution', 'internal', 'affinity', 'cyber', '']).optional(),
+    note: z.string().trim().min(20, 'Summarise the evidence behind the outcome (at least 20 characters).').max(4000),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the outcome.';
+  const { caseNo, outcome, category, note } = parsed.data;
+  if (outcome !== 'genuine' && !category) return 'Choose the fraud category. It is needed unless the outcome is genuine.';
+  const result = await command('ops.fraud.case_outcome', async (ctx) =>
+    recordOutcome(ctx, await caseIdFor(ctx, caseNo), { outcome, category: outcome === 'genuine' ? undefined : category || undefined, note }));
+  if (!result.ok) return result.error;
+  revalidatePath('/ops/fraud');
+  return null;
+}
+
+/** O6: a claims manager approves the recorded outcome (a different person). The case closes and the claim returns to assessment. */
+export async function approveCaseOutcomeAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_manager');
+  const parsed = z.object({
+    caseNo: z.string().trim().min(1),
+    note: z.string().trim().min(10, 'Record why you approve it (at least 10 characters).').max(2000),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the approval note.';
+  const { caseNo, note } = parsed.data;
+  const result = await command('ops.fraud.case_outcome_approve', async (ctx) => approveOutcome(ctx, await caseIdFor(ctx, caseNo), note));
   if (!result.ok) return result.error;
   revalidatePath('/ops/fraud');
   return null;

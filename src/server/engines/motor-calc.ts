@@ -1,17 +1,18 @@
-// Motor own-damage calculation, garage-vs-AI estimate comparison and the mock damage model (requirements §6.8, §10.1).
-// Depreciation follows the India Motor Tariff (GR 8) schedule. The AI estimate is advisory: the assessor's or surveyor's
-// figure is the decision of record. All money is integer paise.
+// Motor own-damage calculation, the guided damage estimate and its comparison with the garage estimate (§6.8, §10.1).
+// Depreciation follows the India Motor Tariff (GR 8) schedule. The guided estimate prices the parts and severities the
+// customer marked from a parts table. It reads no photos and is advisory: the assessor's or surveyor's figure is the
+// decision of record. All money is integer paise.
 
 import { formatINR, formatNumber } from '../core/money.ts';
 import type {
-  AdjudicatedLine, AiEstimate, Bilingual, CalcOutput, DamageCaptureInput, EstimateComparison, MotorCalcInput,
+  AdjudicatedLine, DamageEstimate, Bilingual, CalcOutput, DamageCaptureInput, EstimateComparison, MotorCalcInput,
   MotorCalcOutput, MotorEstimateLine,
 } from './types.ts';
-import { compulsoryDeductibleFor, firstKeyword, normaliseText, stableHash } from './product-rules.ts';
+import { compulsoryDeductibleFor, firstKeyword, normaliseText } from './product-rules.ts';
 import { getReason } from './reason-codes.ts';
 
 export const MOTOR_CALC_VERSION = 'calc:motor-od@2026.11';
-export const DAMAGE_MODEL_REF = 'model:damage-cv@1.4';
+export const DAMAGE_ESTIMATE_REF = 'calc:guided-damage@2026.12';
 
 /** Paint material is taken as 25% of a paint line and depreciated at 50%: 12.5% of the line. */
 export const PAINT_DEPRECIATION_PERCENT = 12.5;
@@ -202,7 +203,7 @@ export function calculateMotor(input: MotorCalcInput): MotorCalcOutput {
   };
 }
 
-// ------------------------------------------------------------------ garage vs AI estimate comparison
+// ------------------------------------------------------------------ garage vs guided estimate comparison
 
 const DESCRIPTION_NOISE = new Set([
   'labour', 'labor', 'paint', 'painting', 'painted', 'replace', 'replacement', 'replaced', 'repair', 'repairs', 'refit',
@@ -223,7 +224,7 @@ export function estimateLineKey(line: Pick<MotorEstimateLine, 'category' | 'desc
 
 export function compareEstimates(
   garage: MotorEstimateLine[],
-  ai: AiEstimate | MotorEstimateLine[],
+  ai: DamageEstimate | MotorEstimateLine[],
   tolerancePercent: number,
 ): EstimateComparison {
   const aiLines: MotorEstimateLine[] = Array.isArray(ai) ? ai : ai.lines;
@@ -249,7 +250,7 @@ export function compareEstimates(
     const outside = variancePercent === null ? variancePaise !== 0 : Math.abs(variancePercent) > tolerancePercent;
     if (variancePercent === null ? variancePaise > 0 : Math.abs(variancePercent) > 2 * tolerancePercent) {
       lineBreach = true;
-      notes.push(`Line ${g.lineNo} "${g.description}" differs by ${variancePercent === null ? en(variancePaise) : `${variancePercent}%`} from the AI estimate, more than twice the ${tolerancePercent}% tolerance.`);
+      notes.push(`Line ${g.lineNo} "${g.description}" differs by ${variancePercent === null ? en(variancePaise) : `${variancePercent}%`} from the guided estimate, more than twice the ${tolerancePercent}% tolerance.`);
     }
     lines.push({ lineNo: g.lineNo, description: g.description, garagePaise: g.claimedPaise, aiPaise, variancePaise, variancePercent, outside });
   }
@@ -334,54 +335,45 @@ function resolvePanel(panel: string): { key: string; spec: PanelSpec; side: stri
   return { key, spec: PANELS[key] ?? GENERIC_PANEL, side };
 }
 
-/** Deterministic factor in [0.92, 1.08] for a seed and a salt. */
-function jitter(seed: string, salt: string): number {
-  return 0.92 + (stableHash(`${seed}|${salt}`) % 1601) / 10_000;
-}
 
 /** Rupee figure × multipliers → paise rounded to the nearest ₹10. */
 function pricePaise(rupeesValue: number, factor: number): number {
   return Math.round((rupeesValue * factor) / 10) * 1_000;
 }
 
-export function aiDamageEstimate(input: DamageCaptureInput): AiEstimate {
+/** Prices each marked part from the parts table, scaled by the make's tier and the city. The same input always gives the same figure. */
+export function guidedDamageEstimate(input: DamageCaptureInput): DamageEstimate {
   const tier = makeTier(input.make);
   const mult = TIER_MULTIPLIER[tier];
   const metro = METRO_CITIES.includes(normaliseText(input.city));
   const cityFactor = metro ? 1.15 : 1;
-  const lines: AiEstimate['lines'] = [];
+  const lines: DamageEstimate['lines'] = [];
 
-  input.panels.forEach((p, index) => {
-    const { key, spec, side } = resolvePanel(p.panel);
+  input.panels.forEach((p) => {
+    const { spec, side } = resolvePanel(p.panel);
     const label = side ? `${spec.label} (${side})` : spec.label;
-    const salt = `${index}|${key}|${side ?? ''}|${p.severity}`;
     const softPanel = spec.material !== 'metal' && spec.material !== 'fibreglass';
     const replace = p.severity === 'severe' || (p.severity === 'moderate' && softPanel);
 
-    const base = { minor: 0.9, moderate: 0.82, severe: 0.74 }[p.severity];
-    const spread = ((stableHash(`${input.seed}|conf|${salt}`) % 1201) / 10_000) - 0.06;
-    const agePenalty = input.vehicleAgeMonths > 60 ? 0.02 : 0;
-    const confidence = Math.round(Math.min(0.94, Math.max(0.62, base + spread - agePenalty)) * 100) / 100;
-
     const push = (category: MotorEstimateLine['category'], description: string, paise: number, extra: Partial<MotorEstimateLine>) => {
       if (paise <= 0) return;
-      lines.push({ lineNo: lines.length + 1, category, description, quantity: 1, claimedPaise: paise, confidence, ...extra });
+      lines.push({ lineNo: lines.length + 1, category, description, quantity: 1, claimedPaise: paise, ...extra });
     };
 
     if (replace) {
-      push('part', label, pricePaise(spec.part, mult.part * jitter(input.seed, `${salt}|part`)), { material: spec.material, action: 'replace' });
-      push('labour', `${label} labour`, pricePaise(spec.labour, mult.labour * cityFactor * jitter(input.seed, `${salt}|labour`)), { action: 'replace' });
-      if (spec.paintable) push('paint', `${label} paint`, pricePaise(spec.paint, mult.paint * cityFactor * jitter(input.seed, `${salt}|paint`)), {});
+      push('part', label, pricePaise(spec.part, mult.part), { material: spec.material, action: 'replace' });
+      push('labour', `${label} labour`, pricePaise(spec.labour, mult.labour * cityFactor), { action: 'replace' });
+      if (spec.paintable) push('paint', `${label} paint`, pricePaise(spec.paint, mult.paint * cityFactor), {});
     } else {
       const labourFactor = p.severity === 'minor' ? 1.2 : 2.2;
       const paintFactor = p.severity === 'minor' ? 0.7 : 1;
-      push('labour', `${label} labour`, pricePaise(spec.labour, labourFactor * mult.labour * cityFactor * jitter(input.seed, `${salt}|labour`)), { action: 'repair' });
-      if (spec.paintable) push('paint', `${label} paint`, pricePaise(spec.paint, paintFactor * mult.paint * cityFactor * jitter(input.seed, `${salt}|paint`)), {});
+      push('labour', `${label} labour`, pricePaise(spec.labour, labourFactor * mult.labour * cityFactor), { action: 'repair' });
+      if (spec.paintable) push('paint', `${label} paint`, pricePaise(spec.paint, paintFactor * mult.paint * cityFactor), {});
     }
   });
 
   return {
-    modelRef: DAMAGE_MODEL_REF,
+    modelRef: DAMAGE_ESTIMATE_REF,
     lines,
     totalPaise: lines.reduce((sum, l) => sum + l.claimedPaise, 0),
     advisory: true,

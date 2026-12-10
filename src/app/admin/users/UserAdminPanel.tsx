@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState } from 'react';
 import { Alert, Badge, Input, Select, SubmitButton } from '@/ui';
-import { ADMIN_ROLES, OPS_ROLES, ROLE_LABELS, type Role } from '@/server/core/types';
+import { ROLE_LABELS, type Role } from '@/server/core/types';
 import { updateUserAttributesAction, requestUserRole, revokeUserRole } from './actions';
 
 export type PanelUser = {
@@ -14,10 +14,12 @@ export type PanelUser = {
   active: boolean;
 };
 
-// Only roles a control-console admin would grant from here; customer/partner roles are provisioned elsewhere.
-const GRANTABLE: Role[] = [...OPS_ROLES, ...ADMIN_ROLES];
-
-export function UserAdminPanel({ users }: { users: PanelUser[] }) {
+/**
+ * `grantable`: the roles the signed-in person may propose on the role ladder (domain/role-ladder.ts). Customer and
+ * partner roles are provisioned elsewhere; the server checks the ladder and the account kind again.
+ */
+export function UserAdminPanel({ users, grantable }: { users: PanelUser[]; grantable: Role[] }) {
+  const GRANTABLE = grantable;
   const [userId, setUserId] = useState(users[0]?.id ?? '');
   const selected = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
   const currentRoles = selected?.roles ?? [];
@@ -65,7 +67,8 @@ export function UserAdminPanel({ users }: { users: PanelUser[] }) {
 
           <div className="pg-stack">
             <h3 className="pg-section-title">Grant a role</h3>
-            <form action={submitGrant} className="pg-stack">
+            {!GRANTABLE.length ? <p className="pg-small pg-muted">Your role cannot propose roles for others.</p> : null}
+            <form action={submitGrant} className="pg-stack" hidden={!GRANTABLE.length}>
               {grantError ? <Alert tone="critical" role="alert">{grantError}</Alert> : null}
               <input type="hidden" name="userId" value={selected.id} />
               <Select name="role" label="Role" required defaultValue={GRANTABLE[0]}>

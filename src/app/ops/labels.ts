@@ -41,6 +41,13 @@ export const RECO_STATUS_LABELS: Record<string, string> = {
   pending_manager: 'Pending manager', pending_committee: 'Pending committee', decided: 'Decided', returned: 'Returned',
 };
 
+/** Investigation outcomes and the fraud categories used for regulatory fraud reporting (the database checks the same keys). */
+export const CASE_OUTCOME_LABELS: Record<string, string> = { genuine: 'Genuine', suspected: 'Suspected', proven: 'Proven' };
+export const FRAUD_CATEGORY_LABELS: Record<string, string> = {
+  policyholder: 'Policyholder', external: 'External (hospital, garage or other third party)', distribution: 'Distribution (agent or broker)',
+  internal: 'Internal (staff)', affinity: 'Affinity or organised group', cyber: 'Cyber',
+};
+
 export const FRAUD_STATUS_LABELS: Record<string, string> = {
   open: 'Open', accepted: 'Accepted', dismissed: 'Dismissed', case_opened: 'Case opened',
 };

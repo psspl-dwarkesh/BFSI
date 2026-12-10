@@ -103,9 +103,9 @@
       "id": "A03",
       "type": "app",
       "narration": "The AI Analyst answers questions in plain English, straight from live records. It only covers what this person's role can see, so every suggestion here is about rule sets.",
-      "chapter": "AI Analyst",
+      "chapter": "AI insights",
       "tab": {
-        "label": "AI Analyst",
+        "label": "AI insights",
         "href": "/admin/assistant",
         "summary": "Plain-English questions answered from live records, limited to what your role can see."
       },

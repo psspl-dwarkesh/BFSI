@@ -7,7 +7,9 @@ import { requirePageRole } from '@/server/portal';
 import { adminThresholds, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
 import { Alert, Amount, Badge, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, PageHeader, StatTile, StatusChip, Timeline, type KeyValueItem, type TimelineItem } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
+import { ownerCandidates, type OwnerCandidate } from '@/server/domain/ownership';
 import { ChangeFeed } from '../AdminWidgets';
+import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
 const ACTIONABLE = new Set(['draft', 'tested', 'approved']);
@@ -17,9 +19,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminThresholdsPage() {
   await requirePageRole('admin', 'threshold_owner');
-  const [groups, activity] = await Promise.all([
+  const [groups, activity, people] = await Promise.all([
     read((db) => adminThresholds(db)),
     read((db) => adminConfigActivity(db, 'threshold')),
+    read((db) => ownerCandidates(db)),
   ]);
   const withLive = groups.filter((g) => g.live).length;
   const inFlight = groups.reduce((n, g) => n + g.versions.filter((v) => ACTIONABLE.has(v.state)).length, 0);
@@ -44,7 +47,7 @@ export default async function AdminThresholdsPage() {
       <div className="pg-split ad-split">
       {groups.length ? (
         <div className="pg-stack">
-          {groups.map((g) => <ThresholdCard key={g.key} group={g} />)}
+          {groups.map((g) => <ThresholdCard key={g.key} group={g} people={people} />)}
         </div>
       ) : (
         <EmptyState title="No thresholds configured" body="Threshold sets appear here once a threshold owner drafts one." icon="sliders" />
@@ -83,10 +86,11 @@ export default async function AdminThresholdsPage() {
   );
 }
 
-function ThresholdCard({ group }: { group: AdminRuleGroup }) {
+function ThresholdCard({ group, people }: { group: AdminRuleGroup; people: OwnerCandidate[] }) {
   const { key, live, versions } = group;
   const draft = versions.find((v) => v.state === 'draft');
   const pending = versions.filter((v) => ACTIONABLE.has(v.state));
+  const owned = live ?? versions[0];
   return (
     <Card aria-labelledby={`thr-${key}`}>
       <CardHeader
@@ -102,6 +106,12 @@ function ThresholdCard({ group }: { group: AdminRuleGroup }) {
             <KeyValueList columns={2} items={scalarItems(live.body)} />
           </>
         ) : null}
+
+        <div className="pg-stack pg-stack--tight">
+          <span className="pg-small pg-muted">Business owner</span>
+          <strong>{owned?.businessOwnerName ?? <span className="pg-muted">Not named</span>}</strong>
+          <OwnerChange kind="threshold" configKey={key} currentId={owned?.businessOwnerId ?? null} options={people} />
+        </div>
 
         {draft ? (
           <Alert tone="warning" title={`Draft version ${draft.version} awaiting approval`} icon="clock">
@@ -126,6 +136,7 @@ function ThresholdCard({ group }: { group: AdminRuleGroup }) {
                   <strong>Version {v.version}</strong>
                   <StatusChip tone={configStateTone(v.state)} size="sm">{v.state}</StatusChip>
                 </span>
+                <span className="pg-small pg-muted">Business owner: {v.businessOwnerName ?? 'not named'}</span>
                 <ConfigLifecycle id={v.id} kind="threshold" state={v.state} />
               </div>
             ))}
@@ -175,6 +186,6 @@ function toTimelineItem(v: AdminConfigVersion): TimelineItem {
       </span>
     ),
     actorLabel: v.approver && v.state !== 'draft' ? `by ${v.authorName ?? 'author'}, approved by ${v.approverName ?? v.approver}` : `by ${v.authorName ?? v.author}`,
-    detail: <span className="pg-small pg-muted">{v.reason}</span>,
+    detail: <span className="pg-small pg-muted">{v.reason}. Business owner: {v.businessOwnerName ?? 'not named'}.</span>,
   };
 }

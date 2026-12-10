@@ -11,6 +11,11 @@ import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { connectDatabase } from './database.mjs';
 import { ensureDemoMobiles, ensureLiveConfig } from './config-catalogue.ts';
 import { ROLE_PASSWORD } from '../src/server/auth/sign-in-password.ts';
+import { inControlGroup } from '../src/server/domain/renewals/rules.ts';
+import { DEFAULT_PLAN_CATALOGUE, PLAN_CATALOGUE_KEY, findPlan } from '../src/server/domain/sales/catalogue.ts';
+import { priceSale } from '../src/server/domain/sales/pricing.ts';
+import { assessProposal, SALES_ACCEPTANCE_RULES_ID } from '../src/server/domain/sales/underwriting.ts';
+import { SALES_TEMPLATES } from '../src/server/domain/sales/templates.ts';
 
 // ------------------------------------------------------------------ helpers
 
@@ -135,6 +140,7 @@ async function main() {
     await seedCommunicationsAndConsents();
     await seedTasks();
     await seedModels();
+    await seedPlans();
     // move numbering sequences past the seeded numbers so records created in the app never collide
     await client.query(
       `select setval('insure.claim_no_seq', 104300), setval('insure.renewal_no_seq', $1::bigint),
@@ -227,13 +233,21 @@ async function seedSettingsAndConfig() {
   // a draft and an approved version so the admin lifecycle pages (A2/A3) show movement
   await ins('config_items', {
     id: uid('cfg:threshold:claims:draft'), kind: 'threshold', key: 'claims', version: 2, state: 'draft',
-    body: { ...claimThresholds, samplingRatePercent: 12 }, reason: 'Raise STP audit sampling to 12%', author: U.thresholdAdmin, created_at: dayAgo(1),
+    body: { ...claimThresholds, samplingRatePercent: 12 }, reason: 'Raise STP audit sampling to 12%', author: U.thresholdAdmin, business_owner_id: U.manager, created_at: dayAgo(1),
   });
+}
+
+/** The accountable business owner of a rule or limit: renewals sit with renewal operations, the rest with the claims manager. */
+function businessOwnerFor(kind: string, key: string): string {
+  if (key === 'plan_catalogue' || key.startsWith('sales.')) return U.underwriter;
+  if (kind === 'offer' || kind === 'cadence' || key.startsWith('renewal')) return U.renewal;
+  if (kind === 'template' && key.startsWith('grievance.')) return U.grievance;
+  return U.manager;
 }
 
 async function liveConfig(kind: string, key: string, body: unknown, author: string, reason: string) {
   await ins('config_items', {
-    id: uid(`cfg:${kind}:${key}`), kind, key, version: 1, state: 'live', body, reason, author,
+    id: uid(`cfg:${kind}:${key}`), kind, key, version: 1, state: 'live', body, reason, author, business_owner_id: businessOwnerFor(kind, key),
     approver: U.rulesAdmin === author ? U.manager : U.rulesAdmin, third_eye: null,
     effective_from: dayAgo(30), created_at: dayAgo(31), approved_at: dayAgo(30), live_at: dayAgo(30),
   });
@@ -460,6 +474,15 @@ async function seedClaims() {
 
   // 17. reopened
   await claim({ key: 'reopen1', policy: POL.aaravH, party: C.aarav, line: 'health', type: 'reimbursement', status: 'reopened', claimNo: 'CLM-104216', filedBy: CU.aarav, incident: -70, claimed: rupees(33000), desc: 'Reopened after new documents', assignee: U.processor, history: [{ to: 'registered', from: null, actor: CU.aarav, at: dayAgo(70) }, { to: 'documents_pending', from: 'registered', actor: U.processor, at: dayAgo(68) }, { to: 'closed_awaiting_documents', from: 'documents_pending', actor: U.processor, at: dayAgo(50) }, { to: 'reopened', from: 'closed_awaiting_documents', actor: U.processor, reason: 'Customer uploaded the discharge summary', at: dayAgo(5) }] });
+
+  // 18. under_investigation with an open case: the field agency has reported, the fraud unit records the outcome next
+  await claim({ key: 'invest2', policy: POL.lakshmiH, party: C.lakshmi, line: 'health', type: 'reimbursement', status: 'under_investigation', claimNo: 'CLM-104217', filedBy: CU.lakshmi, incident: -18, claimed: lakh(1.6), desc: 'Reimbursement with a pharmacy bill that matches another claim', assignee: U.fraud, history: [{ to: 'registered', from: null, actor: CU.lakshmi, at: dayAgo(18) }, { to: 'under_validation', from: 'registered', actor: 'rule:VALIDATION@2026.11', at: dayAgo(18) }, { to: 'under_investigation', from: 'under_validation', actor: U.fraud, reason: 'Case INV-3302 opened from alert FA-2204', at: dayAgo(15) }] });
+
+  // 19. approved by rules and paid (straight-through: no person decided it)
+  await claim({ key: 'stp1', policy: POL.priyaH, party: C.priya, line: 'health', type: 'reimbursement', status: 'paid', claimNo: 'CLM-104218', filedBy: CU.priya, incident: -9, claimed: rupees(12400), desc: 'Day-care eye procedure, approved straight-through', coverage: true, settlement: true, decision: { outcome: 'approved', amount: rupees(12400), rule: 'rule:STP@2026.11' }, payment: { to: 'priya', amount: rupees(12400), status: 'confirmed' }, history: [{ to: 'registered', from: null, actor: CU.priya, at: dayAgo(9) }, { to: 'under_validation', from: 'registered', actor: 'rule:VALIDATION@2026.11', at: dayAgo(9) }, { to: 'approved', from: 'under_validation', actor: 'rule:STP@2026.11', reason: 'Approved straight-through by rule:STP@2026.11', at: dayAgo(9) }, { to: 'payment_in_progress', from: 'approved', actor: U.finance, at: dayAgo(8) }, { to: 'paid', from: 'payment_in_progress', actor: U.finance, at: dayAgo(7) }] });
+
+  // 20. cashless discharge approved by the pre-authorisation rules
+  await claim({ key: 'preauthrule1', policy: POL.meenaG, party: C.meena, line: 'health', type: 'cashless', status: 'approved', claimNo: 'CLM-104219', filedBy: U.hospDesk, hospital: P.hospA, incident: -6, claimed: rupees(48000), desc: 'Viral fever admission, discharge approved by rules', coverage: true, decision: { outcome: 'approved', amount: rupees(48000), rule: 'rule:PREAUTH@2026.11' }, history: [{ to: 'registered', from: null, actor: U.hospDesk, at: dayAgo(6) }, { to: 'approved', from: 'registered', actor: 'rule:PREAUTH@2026.11', reason: 'Discharge approved by rule:PREAUTH@2026.11', at: dayAgo(3) }] });
 }
 
 type ClaimSpec = {
@@ -468,12 +491,15 @@ type ClaimSpec = {
   emergency?: boolean; repairStage?: string; satisfaction?: number; sla?: [string, number, number];
   history: Array<{ to: string; from: string | null; actor: string; reason?: string; at: string }>;
   coverage?: boolean; settlement?: boolean; survey?: boolean; recommend?: boolean;
-  decision?: { outcome: string; amount: number; by: string; committee?: boolean; minutes?: string };
+  /** A person decides (`by`), or a rule does (`rule`, for example 'rule:STP@2026.11'); never both. */
+  decision?: { outcome: string; amount: number; by?: string; rule?: string; committee?: boolean; minutes?: string };
   payment?: { to: string; amount: number; status: string; party?: string };
 };
 
 async function claim(c: ClaimSpec) {
   const id = uid(`claim:${c.key}`);
+  // `incident` is negative (days before today). onDay(k) is k days after the incident, never later than now.
+  const onDay = (k: number) => dayAgo(Math.max(0, -c.incident - k));
   const slaStart = c.sla ? ago(c.sla[1] - c.sla[2]) : null;
   const slaDue = c.sla ? ahead(c.sla[2]) : null;
   const last = c.history[c.history.length - 1];
@@ -481,30 +507,30 @@ async function claim(c: ClaimSpec) {
     id, claim_no: c.claimNo, policy_id: c.policy, line: c.line, claim_type: c.type, status: c.status,
     status_reason: last?.reason ?? null, status_changed_at: last?.at ?? null, status_changed_by: last?.actor ?? null,
     lane: c.status === 'under_investigation' ? 'suspicious' : c.line === 'motor' ? 'standard' : 'standard',
-    incident_at: dayAgo(c.incident), reported_at: dayAgo(c.incident), place: 'Pune', description: c.desc,
+    incident_at: onDay(0), reported_at: onDay(0), place: 'Pune', description: c.desc,
     channel: c.hospital ? 'hospital' : c.garage ? 'garage' : 'app', filed_by: c.filedBy, emergency: !!c.emergency,
     catastrophe_event_id: c.catastrophe ?? null, hospital_id: c.hospital ?? null, garage_id: c.garage ?? null, surveyor_id: c.surveyor ?? null,
     assigned_to: c.assignee ?? null, claimed_paise: c.claimed, sla_code: c.sla?.[0] ?? null, sla_started_at: slaStart, sla_due_at: slaDue,
     fraud_score: c.status === 'under_investigation' ? 78 : c.line === 'motor' ? 24 : 15, fraud_band: c.status === 'under_investigation' ? 'high' : 'low',
     repair_stage: c.repairStage ?? null, satisfaction: c.satisfaction ?? null, closed_at: ['closed', 'closed_awaiting_documents', 'withdrawn'].includes(c.status) ? last?.at : null,
-    created_by: c.filedBy, created_at: dayAgo(c.incident),
+    created_by: c.filedBy, created_at: onDay(0),
   });
   await claimHistory(id, c.history);
-  if (c.claimNo) await audit(c.history[0]?.at ?? dayAgo(c.incident), c.filedBy, 'claim.registered', 'claim', c.claimNo, { line: c.line, type: c.type }, c.desc);
+  if (c.claimNo) await audit(c.history[0]?.at ?? onDay(0), c.filedBy, 'claim.registered', 'claim', c.claimNo, { line: c.line, type: c.type }, c.desc);
 
   if (c.coverage || c.settlement) {
-    await ins('coverage_sheets', { claim_id: id, version: 1, rules_version: 'HF-2026.1', created_by: U.processor, created_at: dayAgo(c.incident - 1),
+    await ins('coverage_sheets', { claim_id: id, version: 1, rules_version: 'HF-2026.1', created_by: U.processor, created_at: onDay(1),
       results: [{ rule: 'Policy active on incident date', status: 'pass' }, { rule: 'Within sum insured', status: 'pass' }, { rule: 'Waiting period served', status: c.status === 'rejection_recommended' ? 'fail' : 'pass', clause: '4.2' }],
       summary: { pass: 2, fail: c.status === 'rejection_recommended' ? 1 : 0, refer: 0, estimatedOutOfPocketPaise: rupees(7000) } });
   }
   if (c.survey) {
-    await ins('surveys', { claim_id: id, surveyor_id: c.surveyor!, allocated_at: dayAgo(c.incident - 1), allocation_due_at: dayAgo(c.incident - 2), status: 'reported', accepted_at: dayAgo(c.incident - 1), inspection_at: dayAgo(c.incident - 1), inspection_mode: 'in_person', report_due_at: ahead(days(6)), reported_at: dayAgo(c.incident - 3), assessed_paise: rupees(64000), report: { damage: 'Front bumper, bonnet, left headlamp', total_loss: false } });
+    await ins('surveys', { claim_id: id, surveyor_id: c.surveyor!, allocated_at: onDay(1), allocation_due_at: onDay(2), status: 'reported', accepted_at: onDay(1), inspection_at: onDay(1), inspection_mode: 'in_person', report_due_at: ahead(days(6)), reported_at: onDay(3), assessed_paise: rupees(64000), report: { damage: 'Front bumper, bonnet, left headlamp', total_loss: false } });
   }
   let assessmentId: string | null = null;
   if (c.settlement || c.status === 'under_assessment' || c.decision?.outcome === 'partly_approved') {
     assessmentId = uid(`assess:${c.key}`);
     const payable = c.decision?.amount ?? Math.round(c.claimed * 0.9);
-    await ins('assessments', { id: assessmentId, claim_id: id, version: 1, kind: c.line === 'motor' ? 'garage_estimate' : 'bill', author: c.line === 'motor' ? U.garage : U.processor, author_label: c.line === 'motor' ? 'Garage estimate' : 'Bill adjudication', status: 'accepted', total_claimed_paise: c.claimed, total_payable_paise: payable, created_at: dayAgo(c.incident - 2) });
+    await ins('assessments', { id: assessmentId, claim_id: id, version: 1, kind: c.line === 'motor' ? 'garage_estimate' : 'bill', author: c.line === 'motor' ? U.garage : U.processor, author_label: c.line === 'motor' ? 'Garage estimate' : 'Bill adjudication', status: 'accepted', total_claimed_paise: c.claimed, total_payable_paise: payable, created_at: onDay(2) });
     // line 1 fully payable (no reason needed); line 2 carries any deduction with a reason + clause
     // (check: payable = claimed or reason_code is not null).
     const half = Math.round(c.claimed * 0.5);
@@ -517,26 +543,27 @@ async function claim(c: ClaimSpec) {
     await ins('decisions', {
       id: decId, decision_no: `DEC-${c.key.toUpperCase()}`, claim_id: id, subject: 'claim', outcome: c.decision.outcome,
       amount_paise: c.decision.amount, claimed_paise: c.claimed, reasons: [{ code: c.decision.outcome === 'rejected' ? 'NON_DISCLOSURE' : 'ASSESSED', note: c.desc }],
-      rationale: c.desc, decided_by_user: c.decision.by, authority_level: c.decision.committee ? 'committee' : 'L2',
+      rationale: c.desc, decided_by_user: c.decision.rule ? null : c.decision.by, decided_by_rule: c.decision.rule ?? null,
+      authority_level: c.decision.rule ? 'STP' : c.decision.committee ? 'committee' : 'L2',
       committee_members: c.decision.committee ? arr([U.comm1, U.comm2, U.comm3]) : arr([]), minutes: c.decision.minutes ?? null,
-      assessment_id: assessmentId, record_ref: c.claimNo, decided_at: dayAgo(c.incident - 4),
+      assessment_id: assessmentId, record_ref: c.claimNo, decided_at: onDay(4),
     });
   }
   if (c.recommend) {
-    await ins('recommendations', { claim_id: id, kind: 'reject', amount_paise: 0, clause: '4.2', reason_code: 'WAITING_PERIOD', rationale: 'Pre-existing condition waiting period not served; recommend repudiation to the committee.', recommended_by: U.senior, recommended_at: dayAgo(c.incident - 4), status: 'pending_committee' });
+    await ins('recommendations', { claim_id: id, kind: 'reject', amount_paise: 0, clause: '4.2', reason_code: 'WAITING_PERIOD', rationale: 'Pre-existing condition waiting period not served; recommend repudiation to the committee.', recommended_by: U.senior, recommended_at: onDay(4), status: 'pending_committee' });
   }
   if (c.payment) {
     const payeeId = uid(`payee:${c.payment.to}`);
     const txn = randomUUID();
-    await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'payable', amount_paise: c.payment.amount, reason: 'Approved payable', posted_by: U.finance, posted_at: dayAgo(c.incident - 5) });
-    if (c.payment.status === 'confirmed') await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'paid', amount_paise: c.payment.amount, reason: 'Settlement paid', posted_by: U.finance, posted_at: dayAgo(c.incident - 6) });
-    await ins('payments', { payment_no: `PAY-${c.key.toUpperCase()}`, claim_id: id, purpose: 'claim_settlement', payee_account_id: payeeId, payee_label: c.payment.to === 'hospA' ? 'Sunrise Multispecialty Hospital' : 'Customer bank a/c ••••', amount_paise: c.payment.amount, rail: 'imps', instruction_id: `INSTR-${c.key}`, status: c.payment.status, bank_ref: c.payment.status === 'confirmed' ? `UTR${Math.floor(Math.random() * 1e9)}` : null, created_by: U.finance, created_at: dayAgo(c.incident - 5), instructed_at: dayAgo(c.incident - 5), settled_at: c.payment.status === 'confirmed' ? dayAgo(c.incident - 6) : null });
+    await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'payable', amount_paise: c.payment.amount, reason: 'Approved payable', posted_by: U.finance, posted_at: onDay(5) });
+    if (c.payment.status === 'confirmed') await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'paid', amount_paise: c.payment.amount, reason: 'Settlement paid', posted_by: U.finance, posted_at: onDay(6) });
+    await ins('payments', { payment_no: `PAY-${c.key.toUpperCase()}`, claim_id: id, purpose: 'claim_settlement', payee_account_id: payeeId, payee_label: c.payment.to === 'hospA' ? 'Sunrise Multispecialty Hospital' : 'Customer bank a/c ••••', amount_paise: c.payment.amount, rail: 'imps', instruction_id: `INSTR-${c.key}`, status: c.payment.status, bank_ref: c.payment.status === 'confirmed' ? `UTR${Math.floor(Math.random() * 1e9)}` : null, created_by: U.finance, created_at: onDay(5), instructed_at: onDay(5), settled_at: c.payment.status === 'confirmed' ? onDay(6) : null });
   }
   if (c.settlement && c.status === 'partly_approved') {
-    await ins('disputes', { claim_id: id, raised_by: c.party, raised_by_kind: 'customer', reason: 'Room-rent deduction disputed', raised_at: dayAgo(c.incident - 6), due_at: ahead(days(10)), status: 'open' });
+    await ins('disputes', { claim_id: id, raised_by: c.party, raised_by_kind: 'customer', reason: 'Room-rent deduction disputed', raised_at: onDay(6), due_at: ahead(days(10)), status: 'open' });
   }
   if (c.hospital && (c.type === 'cashless')) {
-    await ins('preauth_requests', { request_no: `PA-${c.key}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: 'Acute condition', procedure_name: 'Inpatient treatment', room_category: 'general', expected_days: 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: dayAgo(c.incident), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : dayAgo(c.incident) });
+    await ins('preauth_requests', { request_no: `PA-${c.key}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: 'Acute condition', procedure_name: 'Inpatient treatment', room_category: 'general', expected_days: 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: onDay(0), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : onDay(0) });
   }
 }
 
@@ -545,17 +572,31 @@ async function claim(c: ClaimSpec) {
 async function seedFraud() {
   // one proven (case opened → investigation outcome proven)
   const a1 = uid('fraud:proven');
-  await ins('fraud_alerts', { id: a1, alert_no: 'FA-2201', claim_id: uid('claim:invest1'), score: 82, band: 'high', layers: arr(['identity', 'provider', 'network', 'document', 'behaviour']), reasons: [{ code: 'PROVIDER_RISK', note: 'Provider on watchlist' }, { code: 'DOC_REUSE', note: 'Bill image reused across claims' }], model_ref: 'fraud-model@v3', status: 'case_opened', disposition: 'investigate', disposition_reason: 'Multiple high-risk layers triggered', dispositioned_by: U.fraud, dispositioned_at: dayAgo(19), raised_at: dayAgo(21) });
-  await ins('investigations', { case_no: 'INV-3301', alert_id: a1, claim_id: uid('claim:invest1'), investigator_id: U.investigator, field_partner_id: P.invest, brief: 'Verify hospitalisation and document authenticity.', tasks: [{ task: 'Hospital visit', done: true }, { task: 'Document forensics', done: true }], findings: [{ finding: 'Admission not found in hospital records' }], outcome: 'proven', fraud_category: 'policyholder', outcome_note: 'Fabricated hospitalisation', outcome_by: U.investigator, outcome_approved_by: U.manager, opened_at: dayAgo(19), deadline_at: ahead(days(11)), closed_at: dayAgo(2) });
+  await ins('fraud_alerts', { id: a1, alert_no: 'FA-2201', claim_id: uid('claim:invest1'), score: 82, band: 'high', layers: arr(['identity', 'provider', 'network', 'document', 'behaviour']), reasons: [{ code: 'PROVIDER_RISK', note: 'Provider on watchlist' }, { code: 'DOC_REUSE', note: 'Bill image reused across claims' }], model_ref: 'model:fraud-score@2.3', status: 'case_opened', disposition: 'investigate', disposition_reason: 'Multiple high-risk layers triggered', dispositioned_by: U.fraud, dispositioned_at: dayAgo(19), raised_at: dayAgo(21) });
+  await ins('investigations', { case_no: 'INV-3301', alert_id: a1, claim_id: uid('claim:invest1'), investigator_id: U.investigator, field_partner_id: P.invest, brief: 'Verify hospitalisation and document authenticity.', tasks: [{ task: 'Hospital visit', done: true }, { task: 'Document forensics', done: true }], findings: [{ finding: 'Admission not found in hospital records' }], outcome: 'proven', fraud_category: 'policyholder', outcome_note: 'Fabricated hospitalisation', outcome_by: U.fraud, outcome_approved_by: U.manager, opened_at: dayAgo(19), deadline_at: ahead(days(11)), closed_at: dayAgo(2) });
+
+  // one case still open: the field agency has reported its findings; the fraud unit records the outcome on /ops/fraud
+  // and a different claims manager approves it
+  const a4 = uid('fraud:case-open');
+  await ins('fraud_alerts', { id: a4, alert_no: 'FA-2204', claim_id: uid('claim:invest2'), score: 76, band: 'high', layers: arr(['document', 'behaviour']), reasons: [{ code: 'DOC_REUSE', note: 'Pharmacy bill matches one on another claim' }, { code: 'FREQUENCY', note: 'Third claim in 120 days' }], model_ref: 'model:fraud-score@2.3', status: 'case_opened', disposition: 'investigate', disposition_reason: 'Bill reuse needs a field check', dispositioned_by: U.fraud, dispositioned_at: dayAgo(15), raised_at: dayAgo(16) });
+  await ins('investigations', { case_no: 'INV-3302', alert_id: a4, claim_id: uid('claim:invest2'), investigator_id: U.investigator, field_partner_id: P.invest, brief: 'Check the pharmacy bill with the pharmacy and the treating doctor.', tasks: [{ task: 'Pharmacy visit', done: true }, { task: 'Doctor statement', done: true }], findings: [{ text: 'The pharmacy confirms the bill number was issued to a different patient on the same day.', byName: 'Farah Khan', at: dayAgo(6) }, { text: 'The treating doctor confirms the admission and the prescribed medicines, but not this bill.', byName: 'Farah Khan', at: dayAgo(4) }], costs_paise: rupees(2500), opened_at: dayAgo(15), deadline_at: ahead(days(15)) });
 
   // one dismissed
-  await ins('fraud_alerts', { id: uid('fraud:dismissed'), alert_no: 'FA-2202', claim_id: uid('claim:assess1'), score: 55, band: 'medium', layers: arr(['behaviour', 'network']), reasons: [{ code: 'FREQUENCY', note: 'Two claims in 90 days' }], model_ref: 'fraud-model@v3', status: 'dismissed', disposition: 'dismiss', disposition_reason: 'Both claims genuine and unrelated', dispositioned_by: U.fraud, dispositioned_at: dayAgo(6), raised_at: dayAgo(8) });
+  await ins('fraud_alerts', { id: uid('fraud:dismissed'), alert_no: 'FA-2202', claim_id: uid('claim:assess1'), score: 55, band: 'medium', layers: arr(['behaviour', 'network']), reasons: [{ code: 'FREQUENCY', note: 'Two claims in 90 days' }], model_ref: 'model:fraud-score@2.3', status: 'dismissed', disposition: 'dismiss', disposition_reason: 'Both claims genuine and unrelated', dispositioned_by: U.fraud, dispositioned_at: dayAgo(6), raised_at: dayAgo(8) });
 
   // one open
-  await ins('fraud_alerts', { id: uid('fraud:open'), alert_no: 'FA-2203', claim_id: uid('claim:partly1'), score: 68, band: 'medium', layers: arr(['document', 'amount']), reasons: [{ code: 'AMOUNT_OUTLIER', note: 'Bill above typical package' }], model_ref: 'fraud-model@v3', status: 'open', raised_at: dayAgo(3) });
+  await ins('fraud_alerts', { id: uid('fraud:open'), alert_no: 'FA-2203', claim_id: uid('claim:partly1'), score: 68, band: 'medium', layers: arr(['document', 'amount']), reasons: [{ code: 'AMOUNT_OUTLIER', note: 'Bill above typical package' }], model_ref: 'model:fraud-score@2.3', status: 'open', raised_at: dayAgo(3) });
 }
 
 // ------------------------------------------------------------------ renewals (agent's 30-row book + lifecycle)
+
+/** Names for the agent's book of 30 customers. */
+const BOOK_NAMES = [
+  'Sunil Deshmukh', 'Kavita Kulkarni', 'Rohan Joshi', 'Anjali Patil', 'Manoj Pawar', 'Sneha Gokhale', 'Amit Shinde', 'Pooja Bhosale',
+  'Rajesh Jadhav', 'Neha Apte', 'Vikas More', 'Shreya Karande', 'Nitin Chavan', 'Swati Deshpande', 'Prakash Salunkhe', 'Madhuri Phadke',
+  'Sachin Gaikwad', 'Ashwini Sawant', 'Ganesh Kale', 'Rupali Thakur', 'Yogesh Nikam', 'Smita Ranade', 'Abhijit Mane', 'Deepali Kadam',
+  'Tushar Wagh', 'Archana Bhide', 'Kiran Sutar', 'Meghana Limaye', 'Omkar Dalvi', 'Vaishali Kamble',
+];
 
 async function seedRenewals() {
   // Named-customer renewals showing distinct lifecycle states
@@ -578,7 +619,7 @@ async function seedRenewals() {
     const pid = uid(`book:party:${i}`);
     const polId = uid(`book:pol:${i}`);
     const line = i % 3 === 0 ? 'motor' : 'health';
-    await ins('parties', { id: pid, party_no: `CUST-2${String(1000 + i).slice(1)}`, type: 'person', name: `Book Customer ${i + 1}`, mobile: `98765${String(10000 + i).slice(1)}`, email: `book${i + 1}@abhaya.example`, city: pick(['Pune', 'Mumbai', 'Nashik', 'Thane'], i), region: 'west', language: i % 4 === 0 ? 'hi' : 'en', kyc_status: 'verified' });
+    await ins('parties', { id: pid, party_no: `CUST-2${String(1000 + i).slice(1)}`, type: 'person', name: BOOK_NAMES[i % BOOK_NAMES.length], mobile: `98765${String(10000 + i).slice(1)}`, email: `${BOOK_NAMES[i % BOOK_NAMES.length].toLowerCase().replace(/[^a-z]+/g, '.')}${i + 1}@abhaya.example`, city: pick(['Pune', 'Mumbai', 'Nashik', 'Thane'], i), region: 'west', language: i % 4 === 0 ? 'hi' : 'en', kyc_status: 'verified' });
     await ins('policies', { id: polId, policy_no: `${line === 'motor' ? 'ABMP' : 'ABHP'}-8${String(1000 + i).slice(1)}`, party_id: pid, product_code: line === 'motor' ? 'MOTOR-SECURE' : 'HEALTH-FLEX', line, plan_name: line === 'motor' ? 'Motor Secure' : 'Health Flex', period_start: dateOff(st.due - 365), period_end: dateOff(st.due), first_inception: dateOff(st.due - 365 * (2 + (i % 5))), sum_insured_paise: lakh(line === 'motor' ? 5 : 5 + (i % 6)), premium_paise: rupees(9000 + i * 500), ncb_percent: line === 'motor' ? pick([20, 25, 35, 45, 50], i) : 0, cumulative_bonus_paise: line === 'health' ? lakh((i % 3) * 0.5) : 0, status: st.s === 'issued' ? 'renewed' : st.s === 'lost' ? 'lapsed' : 'active', agent_user_id: U.agent, wording_version: line === 'motor' ? 'MS-2026.1' : 'HF-2026.1', issued_at: dateOff(st.due - 365), created_at: dateOff(st.due - 365) });
     await renewal({ key: `book-${i}`, policy: polId, due: st.due, status: st.s, band: st.band, propensity: st.prop, tier: i % 2 ? 'high' : 'low', risk: st.risk, owner: U.renewal, agentBook: true });
     await ins('commission_entries', { agent_user_id: U.agent, policy_id: polId, premium_paise: rupees(9000 + i * 500), rate_percent: 15, amount_paise: Math.round(rupees(9000 + i * 500) * 0.15), status: st.s === 'issued' ? 'paid' : 'accrued', at: dayAgo(10) });
@@ -599,9 +640,9 @@ async function renewal(r: RenSpec) {
   await ins('renewals', {
     id, renewal_no: renewalNo, policy_id: r.policy, due_date: dateOff(r.due), status: r.status,
     status_reason: 'Renewal opened', status_changed_at: dayAgo(2), propensity: r.propensity, band: r.band, scored_at: dayAgo(2),
-    model_ref: 'renewal-propensity@v2', value_tier: r.tier, segment: r.tier === 'high' ? 'high_value' : 'mass', risk_class: r.risk,
+    model_ref: 'model:renewal-propensity@3.1', value_tier: r.tier, segment: r.tier === 'high' ? 'high_value' : 'mass', risk_class: r.risk,
     top_reasons: [{ code: r.band === 'likely' ? 'LONG_TENURE' : 'PRICE_SENSITIVE', weight: 0.4 }], risk_reasons: r.risk === 'red' ? [{ code: 'PRIOR_COMPLAINT' }] : [],
-    control_group: false, nba_action: r.band === 'likely' ? 'remind' : 'call', nba_reason: 'Model next-best-action', owner_id: r.owner,
+    control_group: inControlGroup(r.policy, 10), nba_action: r.band === 'likely' ? 'remind' : 'call', nba_reason: 'Model next-best-action', owner_id: r.owner,
     journey_step: r.status === 'in_progress' ? 'review' : null, journey_state: r.journey ?? {}, created_at: dayAgo(5), created_by: SYS,
   });
   await ins('renewal_status_history', { renewal_id: id, from_status: null, to_status: 'upcoming', actor: SYS, reason: 'Renewal cycle opened', at: dayAgo(5) });
@@ -662,10 +703,59 @@ async function seedCommunicationsAndConsents() {
 // ------------------------------------------------------------------ models + kill switches
 
 async function seedModels() {
-  await ins('models', { model_key: 'fraud-model', version: 'v3', purpose: 'Claims fraud scoring', owner_id: U.modelOwner, stage: 'champion', training_data: 'Claims 2024–2026', validation_report: 'AUC 0.86 on holdout', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
-  await ins('models', { model_key: 'renewal-propensity', version: 'v2', purpose: 'Renewal propensity', owner_id: U.modelOwner, stage: 'champion', training_data: 'Renewals 2023–2026', validation_report: 'AUC 0.81', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
-  await ins('models', { model_key: 'fraud-model', version: 'v4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.modelOwner, stage: 'shadow', training_data: 'Claims 2026', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
-  for (const dp of ['claim_stp', 'preauth_auto', 'renewal_auto_debit']) await ins('kill_switches', { decision_point: dp, scope: 'all', active: false });
+  await ins('models', { model_key: 'fraud-model', version: 'v3', purpose: 'Claims fraud scoring', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'champion', training_data: 'Claims 2024–2026', validation_report: 'AUC 0.86 on holdout', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
+  await ins('models', { model_key: 'renewal-propensity', version: 'v2', purpose: 'Renewal propensity', owner_id: U.modelOwner, business_owner_id: U.renewal, stage: 'champion', training_data: 'Renewals 2023–2026', validation_report: 'AUC 0.81', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
+  await ins('models', { model_key: 'fraud-model', version: 'v4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'shadow', training_data: 'Claims 2026', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
+  for (const dp of ['claim_stp', 'preauth_auto', 'motor_auth', 'renewal_auto_debit']) await ins('kill_switches', { decision_point: dp, scope: 'all', active: false });
+}
+
+// ------------------------------------------------------------------ plans sold to new customers (C portal, Plans)
+
+async function seedPlans() {
+  // the plan catalogue and the buying messages, live like every other rule set and template (unless already added)
+  const isLive = async (kind: string, key: string) => ((await client.query('select 1 from insure.config_items where kind = $1 and key = $2', [kind, key])).rowCount ?? 0) > 0;
+  if (!(await isLive('rule_set', PLAN_CATALOGUE_KEY))) await liveConfig('rule_set', PLAN_CATALOGUE_KEY, DEFAULT_PLAN_CATALOGUE, U.rulesAdmin, 'Plans sold to new customers');
+  for (const [key, body] of Object.entries(SALES_TEMPLATES)) {
+    if (!(await isLive('template', key))) await liveConfig('template', key, body, U.templateAdmin, 'Approved message template');
+  }
+
+  // Aarav applied yesterday for Health Flex Senior for his father and declared high blood pressure: the rules referred
+  // it to the underwriter (they never decline). Priced and assessed by the same code the portal uses.
+  const plan = findPlan(DEFAULT_PLAN_CATALOGUE, 'HF-SENIOR');
+  if (!plan || plan.line !== 'health') return;
+  const id = uid('proposal:aarav-senior');
+  const startDay = dateOff(-1);
+  const members = [{ name: 'Mohan Sharma', relation: 'father', dob: dateOff(-(68 * 365 + 120)), gender: 'male' }];
+  const options = { sumInsuredPaise: lakh(5), deductiblePaise: 0, addOns: [] as string[] };
+  const declarations = { line: 'health' as const, health: { conditions: 'yes' as const, hospitalised: 'no' as const, medicines: 'yes' as const, tobacco: 'no' as const, memberConditions: [{ member: 0, text: 'High blood pressure since 2019, on daily medicine' }] } };
+  const quote = priceSale(plan, { members, options, startDay, loadingPercent: 0 });
+  const acceptance = assessProposal({ plan, startDay, kycVerified: true, sumInsuredPaise: quote.coverPaise, members, declarations });
+  const ref = `rule_set:${PLAN_CATALOGUE_KEY}@v1`;
+  const declaredAt = ago(hours(26));
+  await ins('proposals', {
+    id, proposal_no: 'PRP-4001', party_id: C.aarav, plan_code: plan.code, plan_name: plan.name.en, product_code: plan.productCode, line: 'health',
+    status: acceptance.outcome, status_reason: `Referred: ${acceptance.reasons.map((r) => r.code).join(', ')}`, status_changed_at: declaredAt,
+    details: { members, nominee: null }, options, declarations, declared_at: declaredAt,
+    consent: { wording: 'proposal-consent@2026.12', truthful: true, dataUse: true, cis: true, at: declaredAt, by: CU.aarav }, cis_acknowledged_at: declaredAt,
+    referral_reasons: acceptance.reasons, catalogue_ref: ref, created_by: CU.aarav, created_at: ago(hours(26.2)), updated_at: declaredAt, version: 3,
+  });
+  const quoteId = uid('proposal-quote:aarav-senior:1');
+  await ins('proposal_quotes', {
+    id: quoteId, proposal_id: id, version: 1, options, lines: quote.lines, breakdown: quote.breakdown, premium_paise: quote.premiumPaise, tax_rate_percent: quote.taxRatePercent,
+    tax_paise: quote.taxPaise, total_paise: quote.totalPaise, cover_paise: quote.coverPaise, ncb_percent: 0, loading_percent: 0, rules_ref: quote.rulesRef,
+    config_refs: { catalogue: ref, ratingTables: quote.tableRef }, inputs: quote.inputs, created_by: CU.aarav, created_at: ago(hours(26.2)), expires_at: dayAhead(14),
+  });
+  await ins('proposal_decisions', { proposal_id: id, outcome: acceptance.outcome, decided_by_rule: acceptance.ruleRef, reasons: acceptance.reasons, inputs: acceptance.inputs, quote_id: quoteId, decided_at: declaredAt });
+  await ins('proposal_status_history', { proposal_id: id, from_status: null, to_status: 'quoted', actor: CU.aarav, reason: 'Application started', at: ago(hours(26.2)) });
+  await ins('proposal_status_history', { proposal_id: id, from_status: 'quoted', to_status: acceptance.outcome, actor: SALES_ACCEPTANCE_RULES_ID, reason: 'Referred to an underwriter', at: declaredAt });
+  if (acceptance.outcome === 'referred') {
+    await ins('tasks', {
+      type: 'proposal_underwriting', title: 'Underwrite application PRP-4001 (Health Flex Senior)', record_type: 'proposal', record_id: id, record_ref: 'PRP-4001',
+      queue_role: 'underwriter', due_at: ahead(hours(22)), priority: 2, created_by: SALES_ACCEPTANCE_RULES_ID, created_at: declaredAt,
+      payload: { reasons: acceptance.reasons.map((r) => r.code), quoteId },
+    });
+  }
+  await client.query("select setval('insure.proposal_no_seq', 4001), setval('insure.sales_policy_no_seq', 30001, false)");
 }
 
 main().catch((e) => { console.error(e); process.exitCode = 1; });

@@ -10,14 +10,15 @@ import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
-import { maskMobile } from '@/server/policy';
+import { canRevealContact, maskEmail, maskMobile } from '@/server/policy';
 import { opsClaim360 } from '@/server/read/ops';
 import {
-  Alert, Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, KeyValueList, LineItemTable,
+  Alert, Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, KeyValueList, LineItemTable, MaskedField,
   Meter, PageHeader, PromiseClock, StatTile, StatusChip, Timeline, type DataTableColumn,
 } from '@/ui';
 import { CHANNEL_LABELS, CLAIM_TYPE_LABELS, DOC_STATE_TONE, FRAUD_STATUS_LABELS, LANE_LABELS, slaLabel, titleCase } from '../../labels';
-import { CaseActions } from './CaseActions';
+import { CaseActions } from './CaseActions';
+import { revealContactAction } from './actions';
 import { DocumentReadings } from './DocumentReadings';
 import { liveConfig, type ClaimThresholds } from '@/server/config';
 import { BillLinesPanel, MotorOfferPanel } from './ClaimExtras';
@@ -34,6 +35,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
   const canFlag = actor.roles.some((r) => ['retention_specialist', 'claims_manager', 'grievance_officer'].includes(r));
   const canQuery = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager'].includes(r));
   const canReassign = actor.roles.includes('claims_manager');
+  const canReveal = canRevealContact(actor);
   const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
   const { data, offsetMs, staff, bill, motor, threshold, draft } = await read(async (db, at) => ({
     data: await opsClaim360(db, actor, at, claimNo),
@@ -137,7 +139,6 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
             columns={3}
             items={[
               { label: 'Policyholder', value: party.name, hint: party.partyNo },
-              { label: 'Mobile', value: <span className="mono">{maskMobile(party.mobile)}</span> },
               { label: 'Region', value: [party.city, party.state].filter(Boolean).join(', ') || party.region || '—' },
               { label: 'Policy', value: <span className="pg-num">{party.policyNo}</span>, hint: `${party.plan} · ${party.productCode}` },
               { label: 'Policy status', value: titleCase(party.policyStatus) },
@@ -149,6 +150,12 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
               ...(party.memberName ? [{ label: 'Patient / member', value: party.memberName, hint: party.memberRelation ?? undefined }] : []),
             ]}
           />
+          <div className="pg-stack pg-stack--tight" style={{ marginTop: 'var(--space-4)' }}>
+            <p className="pg-section-title">Policyholder contact</p>
+            <MaskedField label="Mobile" maskedValue={maskMobile(party.mobile)} onReveal={revealContactAction.bind(null, h.claimNo, 'mobile')} canReveal={canReveal && Boolean(party.mobile)} />
+            <MaskedField label="Email" maskedValue={maskEmail(party.email)} onReveal={revealContactAction.bind(null, h.claimNo, 'email')} canReveal={canReveal && Boolean(party.email)} />
+            <p className="pg-small pg-muted">{canReveal ? 'Each reveal is recorded with your name and reason.' : 'Your role cannot reveal contact details.'}</p>
+          </div>
           {members.length ? (
             <div style={{ marginTop: 'var(--space-4)' }}>
               <p className="pg-section-title">Insured members</p>

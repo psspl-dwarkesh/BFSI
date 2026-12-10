@@ -1,9 +1,11 @@
 // A8 Ops health: platform settings (demo mode, clock offset, failure toggles), kill switches, active catastrophe
-// events, work-queue depths and recent domain-event volume. Read-only this pass — kill switches are shown, not toggled.
+// events, work-queue depths and recent domain-event volume. Each pause switch stops one kind of automatic decision;
+// pausing or resuming one needs the typed confirmation and is audited.
 import type { Metadata } from 'next';
 import { formatDateTime } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
+import { canSetKillSwitch } from '@/server/domain/kill-switches';
 import { adminHealth } from '@/server/read/admin';
 import { adminEventInsights } from '@/server/read/admin-overview';
 import { Alert, Badge, BarChart, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, KillSwitchConfirm, PageHeader, StatTile, StatusChip, SubmitButton, type DataTableColumn, type KeyValueItem } from '@/ui';
@@ -19,7 +21,8 @@ export const metadata: Metadata = { title: 'System health' };
 export const dynamic = 'force-dynamic';
 
 export default async function AdminHealthPage() {
-  await requirePageRole('admin', 'integration_admin', 'security_admin');
+  const actor = await requirePageRole('admin', 'integration_admin', 'security_admin');
+  const canPause = canSetKillSwitch(actor);
   const [data, events, messaging, core] = await Promise.all([
     read((db, at) => adminHealth(db, at.toISOString())),
     read((db, at) => adminEventInsights(db, at.toISOString())),
@@ -70,7 +73,7 @@ export default async function AdminHealthPage() {
           <CorePolicyPanel data={core} />
 
           <Card>
-            <CardHeader title="Kill switches" subtitle="Each decision point can be paused independently. Shown read-only here." icon="power" />
+            <CardHeader title="Kill switches" subtitle="Pause one kind of automatic decision at once. While paused, every case at that point goes to a person." icon="power" />
             <CardBody>
               <DataTable
                 caption="Kill switches"
@@ -79,18 +82,18 @@ export default async function AdminHealthPage() {
                 rows={data.killSwitches}
                 empty={<EmptyState title="No kill switches" icon="power" compact />}
                 columns={[
-                  { key: 'dp', header: 'Decision point', rowHeader: true, render: (k) => <strong>{k.decisionPoint.replace(/_/g, ' ')}</strong> },
+                  { key: 'dp', header: 'Decision point', rowHeader: true, render: (k) => <span className="pg-stack pg-stack--tight"><strong>{k.label}</strong>{k.whenPaused ? <span className="pg-small pg-muted">{k.whenPaused}</span> : null}</span> },
                   { key: 'scope', header: 'Scope', render: (k) => <Badge tone="outline">{k.scope}</Badge> },
-                  { key: 'state', header: 'State', render: (k) => <StatusChip tone={k.active ? 'critical' : 'good'} size="sm">{k.active ? 'Paused' : 'Running'}</StatusChip> },
+                  { key: 'state', header: 'State', render: (k) => <StatusChip tone={k.active ? 'warning' : 'good'} size="sm">{k.active ? 'Paused' : 'Running'}</StatusChip> },
                   { key: 'reason', header: 'Reason', hideBelow: 'md', render: (k) => k.reason ?? <span className="pg-muted">—</span> },
                   {
                     key: 'action', header: 'Action',
-                    render: (k) => (
+                    render: (k) => !canPause ? <span className="pg-small pg-muted">A claims manager or security admin</span> : (
                       <KillSwitchConfirm
                         triggerLabel={k.active ? 'Resume' : 'Pause'}
                         triggerVariant={k.active ? 'secondary' : 'danger'}
-                        title={`${k.active ? 'Resume' : 'Pause'} ${k.decisionPoint.replace(/_/g, ' ')}`}
-                        description={<p>Scope: {k.scope}. {k.active ? 'Automatic decisions at this point resume.' : 'Automatic decisions at this point stop until resumed.'}</p>}
+                        title={`${k.active ? 'Resume' : 'Pause'}: ${k.label}`}
+                        description={<p>Scope: {k.scope}. {k.active ? 'Automatic decisions at this point resume.' : (k.effect ?? 'Automatic decisions at this point stop until resumed.')}</p>}
                         confirmPhrase={killSwitchPhrase(!k.active)}
                         confirmLabel={k.active ? 'Resume' : 'Pause'}
                         action={setKillSwitchAction}

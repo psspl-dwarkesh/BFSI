@@ -548,9 +548,9 @@ async function killSwitches(db: Db, nowIso: string): Promise<Draft> {
   const paused = h.killSwitches.filter((k) => k.active);
   return {
     text: h.killSwitches.length
-      ? (paused.length ? `${plural(paused.length, 'decision point')} of ${h.killSwitches.length} ${paused.length === 1 ? 'is' : 'are'} paused: ${paused.map((k) => sentence(k.decisionPoint)).join(', ')}.` : `No kill switch is engaged. All ${plural(h.killSwitches.length, 'decision point')} run normally.`)
+      ? (paused.length ? `${plural(paused.length, 'decision point')} of ${h.killSwitches.length} ${paused.length === 1 ? 'is' : 'are'} paused: ${paused.map((k) => k.label).join(', ')}.` : `No kill switch is engaged. All ${plural(h.killSwitches.length, 'decision point')} run normally.`)
       : 'No kill switches are configured.',
-    table: h.killSwitches.length ? { columns: ['Decision point', 'Scope', 'State', 'Reason', 'Changed'], rows: h.killSwitches.slice(0, MAX_ROWS).map((k) => [sentence(k.decisionPoint), k.scope, k.active ? 'Paused' : 'Running', k.reason ?? '-', when(k.changedAt)]) } : undefined,
+    table: h.killSwitches.length ? { columns: ['Decision point', 'Scope', 'State', 'Reason', 'Changed'], rows: h.killSwitches.slice(0, MAX_ROWS).map((k) => [k.label, k.scope, k.active ? 'Paused' : 'Running', k.reason ?? '-', when(k.changedAt)]) } : undefined,
   };
 }
 

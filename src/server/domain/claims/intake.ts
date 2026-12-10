@@ -11,7 +11,7 @@ import { notifyParty } from '../notify.ts';
 import { createTask } from '../tasks.ts';
 import { assertVersion, loadClaim, moveClaim, nextNumber, post, startClock, type ClaimRow } from './common.ts';
 import { addSignal } from '../c2r.ts';
-import { runAiEstimate } from './motor.ts';
+import { runGuidedEstimate } from './motor.ts';
 
 export function checklistKey(line: Line, type: ClaimType): string {
   if (type === 'death') return 'death';
@@ -84,6 +84,8 @@ export type DraftFields = {
   lateReason?: string | null; injury?: boolean; thirdPartyInvolved?: boolean; peopleInvolved?: string;
   panels?: Array<{ panel: string; severity: 'minor' | 'moderate' | 'severe' }>; vehicleRegNo?: string; dlNo?: string;
   diagnosis?: string; admissionDate?: string; dischargeDate?: string; step?: string; linkedClaimId?: string | null;
+  // Fill from photos (photo-fill.ts): where the damaged parts came from, and which values were read from photos.
+  panelsSource?: 'customer' | 'photo_suggestion'; photoFill?: Record<string, unknown>;
 };
 
 export async function saveDraft(ctx: Ctx, claimId: string, fields: DraftFields, expectedVersion?: number) {
@@ -173,7 +175,7 @@ export async function submitClaim(ctx: Ctx, claimId: string, expectedVersion?: n
   await addSignal(ctx, { partyId: claim.party_id, policyId: claim.policy_id, code: 'claim_open_near_renewal', sourceRef: claimNo, detail: `Claim ${claimNo} registered` });
   // Motor own damage with damage panels: the advisory estimate (and any cash offer) is ready from the start (§6.8).
   const panels = (claim.draft_data as DraftFields).panels;
-  if (claim.line === 'motor' && claim.claim_type === 'own_damage' && panels?.length) await runAiEstimate(ctx, claim.id);
+  if (claim.line === 'motor' && claim.claim_type === 'own_damage' && panels?.length) await runGuidedEstimate(ctx, claim.id);
   return { claimNo, duplicateOf: dup?.claim_no ?? null, checklist };
 }
 

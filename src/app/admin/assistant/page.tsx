@@ -7,7 +7,7 @@ import { AREA_LABELS, areasFor, openers, type AssistantAnswer } from '@/server/r
 import { AdminAssistant } from './AdminAssistant';
 import './admin-assistant.css';
 
-export const metadata: Metadata = { title: 'AI Analyst' };
+export const metadata: Metadata = { title: 'AI insights' };
 export const dynamic = 'force-dynamic';
 
 function initialsOf(name: string): string {

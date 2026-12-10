@@ -1,11 +1,12 @@
 // Renewal analytics for /ops/renewals: conversion (issued over issued, lost and lapsed) and premium retained,
-// broken down by product, region, channel, payment method and agent. Only reads; one aggregate query over the
+// broken down by product, region, channel, payment method, agent, and the control group (renewals held out of
+// automated outreach, §7.1 measurement). Only reads; one aggregate query over the
 // renewals that closed in the period. Lost includes ported out. Money is integer paise.
 import 'server-only';
 import type { Db } from '../db.ts';
 import { conversionRate, type Period } from './analytics-math.ts';
 
-export type RenewalDimension = 'product' | 'region' | 'channel' | 'method' | 'agent';
+export type RenewalDimension = 'product' | 'region' | 'channel' | 'method' | 'agent' | 'group';
 
 export type RenewalBreakdownRow = {
   dim: RenewalDimension;
@@ -30,7 +31,7 @@ export type RenewalAnalytics = {
   byDimension: Record<RenewalDimension, RenewalBreakdownRow[]>;
 };
 
-const DIMENSIONS: RenewalDimension[] = ['product', 'region', 'channel', 'method', 'agent'];
+const DIMENSIONS: RenewalDimension[] = ['product', 'region', 'channel', 'method', 'agent', 'group'];
 
 const METHOD_LABELS: Record<string, string> = {
   upi: 'UPI', card: 'Card', netbanking: 'Net banking', wallet: 'Wallet', mandate: 'Auto-debit mandate', invoice: 'Invoice', instalment: 'Instalments',
@@ -39,7 +40,7 @@ const METHOD_LABELS: Record<string, string> = {
 export async function renewalAnalytics(db: Db, at: Date, period: Period): Promise<RenewalAnalytics> {
   const rows = await db.query<Omit<RenewalBreakdownRow, 'label'> & { label: string | null }>(
     `with closed as (
-       select r.status, p.premium_paise as expiring, np.premium_paise as renewed,
+       select r.status, r.control_group, p.premium_paise as expiring, np.premium_paise as renewed,
               p.product_code, pr.name as product_name, py.region, p.agent_user_id, u.display_name as agent_name,
               (select pp.method from insure.premium_payments pp
                 where pp.renewal_id = r.id and pp.status = 'success'
@@ -67,7 +68,8 @@ export async function renewalAnalytics(db: Db, at: Date, period: Period): Promis
          ('region', coalesce(c.region, 'unassigned'), c.region),
          ('channel', case when c.agent_user_id is null then 'direct' else 'agent' end, null),
          ('method', coalesce(c.method, 'none'), null),
-         ('agent', coalesce(c.agent_user_id::text, 'direct'), c.agent_name)
+         ('agent', coalesce(c.agent_user_id::text, 'direct'), c.agent_name),
+         ('group', case when c.control_group then 'control' else 'treated' end, null)
        ) as d(dim, key, label)
       group by d.dim, d.key
       order by d.dim, count(*) desc, d.key`,
@@ -78,6 +80,7 @@ export async function renewalAnalytics(db: Db, at: Date, period: Period): Promis
     if (r.dim === 'channel') return r.key === 'agent' ? 'Agent sourced' : 'Direct';
     if (r.dim === 'method') return r.key === 'none' ? 'No premium received' : METHOD_LABELS[r.key] ?? r.key;
     if (r.dim === 'agent' && r.key === 'direct') return 'Direct (no agent)';
+    if (r.dim === 'group') return r.key === 'control' ? 'Control group: no automated outreach' : 'With automated outreach';
     if (r.dim === 'region') return r.key === 'unassigned' ? 'Region not recorded' : r.key.charAt(0).toUpperCase() + r.key.slice(1);
     return r.label ?? r.key;
   };

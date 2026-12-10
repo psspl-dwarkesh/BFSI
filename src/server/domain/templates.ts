@@ -118,6 +118,10 @@ export const CORE_TEMPLATES: Record<string, MessageTemplate> = {
   'account.contact_changed': txn(
     { subject: 'Contact details changed', body: 'Your {{what}} was changed. If you did not do this, call us right away. Bank account changes are paused for 24 hours as a precaution.' },
     { subject: 'संपर्क विवरण बदले गए', body: 'आपका {{what}} बदला गया। यदि यह आपने नहीं किया, तो तुरंत हमें कॉल करें। सावधानी के लिए बैंक खाते में बदलाव 24 घंटे रुके रहेंगे।' }),
+  // Sent once to each policyholder whose account is created by a policyholder import (domain/people.ts).
+  'account.welcome': txn(
+    { subject: 'Welcome to Abhaya Insurance', body: 'Hello {{name}}. Your policy {{policy_no}} is now in your Abhaya Insurance account. To see it, sign in at {{sign_in}} with this mobile number. We will never ask for your password or a one-time code.' },
+    { subject: 'अभय इंश्योरेंस में आपका स्वागत है', body: 'नमस्ते {{name}}। आपकी पॉलिसी {{policy_no}} अब आपके अभय इंश्योरेंस खाते में है। इसे देखने के लिए इसी मोबाइल नंबर से {{sign_in}} पर साइन इन करें। हम कभी भी आपका पासवर्ड या एक बार वाला कोड नहीं माँगेंगे।' }),
 
   // ------------------------------------------------------------------ partners (in-app inbox, English)
   'partner.query': staff('Query on claim {{claim_no}}', 'The insurer needs: {{items}}. Reply on the claim in the partner portal.'),

@@ -74,7 +74,7 @@ export function AdminAssistant({ opening, userInitials }: { opening: AssistantAn
         <header className="aa-head">
           <span className="aa-avatar aa-avatar--bot aa-avatar--lg" aria-hidden="true"><Icon name="sparkle" size={20} /></span>
           <div className="aa-head__text">
-            <h1 id="aa-chat-title" className="aa-head__title">AI Analyst</h1>
+            <h1 id="aa-chat-title" className="aa-head__title">AI insights</h1>
             <p className="aa-head__status"><span className="aa-live" aria-hidden="true" />Live records, read only</p>
           </div>
           <Button variant="ghost" size="sm" icon="refresh" onClick={startOver} disabled={pending || messages.length <= 1}>New chat</Button>
@@ -185,7 +185,7 @@ function AnswerView({ answer, at, showChips, pending, onAsk }: { answer: Assista
             </Link>
           ) : null}
         </div>
-        {timeOf(at) ? <span className="aa-time">AI Analyst · {timeOf(at)}</span> : null}
+        {timeOf(at) ? <span className="aa-time">AI insights · {timeOf(at)}</span> : null}
         {showChips && answer.suggestions.length ? (
           <div className="aa-chips" role="group" aria-label="Follow-up questions">
             {answer.suggestions.map((q) => (

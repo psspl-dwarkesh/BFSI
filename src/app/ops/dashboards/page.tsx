@@ -1,4 +1,5 @@
-// O12 · Manager dashboards — the bottleneck view (claims by status), an SLA heat map by stage, and team workload.
+// O12 · Manager dashboards: the bottleneck view (claims by status), an SLA heat map by stage, team workload, and the
+// kill switches a claims manager pulls to send every case at a decision point to a person.
 import type { Metadata } from 'next';
 import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { read } from '@/server/command';
@@ -6,8 +7,11 @@ import { requirePageRole } from '@/server/portal';
 import { opsDashboards } from '@/server/read/ops';
 import { opsDashExtras } from '@/server/read/ops-overview';
 import { claimsHeadline } from '@/server/read/claims-analytics';
+import { listKillSwitches } from '@/server/domain/kill-switches';
+import { killSwitchPhrase } from '@/app/admin/health/phrase';
+import { setKillSwitchFromOpsAction } from './actions';
 import { formatHours, percentText, rate } from '@/server/read/analytics-math';
-import { Amount, BarChart, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, Donut, EmptyState, HeatMap, PageHeader, Sparkline, StatTile, type DataTableColumn } from '@/ui';
+import { Amount, BarChart, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, Donut, EmptyState, HeatMap, KillSwitchConfirm, PageHeader, Sparkline, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import Link from 'next/link';
 import { formatRelative } from '@/i18n';
 import { LANE_LABELS, titleCase } from '../labels';
@@ -18,10 +22,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function OpsDashboardsPage() {
   await requirePageRole('ops', 'claims_manager');
-  const { d, x, h, nowMs } = await read(async (db, at) => {
-    const [d, x, h] = await Promise.all([opsDashboards(db, at), opsDashExtras(db, at), claimsHeadline(db, at, 90)]);
-    return { d, x, h, nowMs: at.getTime() };
+  const { d, x, h, switches, nowMs } = await read(async (db, at) => {
+    const [d, x, h, switches] = await Promise.all([opsDashboards(db, at), opsDashExtras(db, at), claimsHeadline(db, at, 90), listKillSwitches(db)]);
+    return { d, x, h, switches, nowMs: at.getTime() };
   });
+  const paused = switches.filter((k) => k.active).length;
   const rejectionRate = rate(h.rejected, h.decisions);
   const stpRate = rate(h.straightThrough, h.approvals);
   const lineSegments = x.byLine.map((l) => ({ label: LINE_LABELS[l.line] ?? l.line, value: l.count }));
@@ -87,6 +92,36 @@ export default async function OpsDashboardsPage() {
               />
             ) : <EmptyState title="No open claims to track" compact icon="clock" />}
           </CardBody></Card>
+
+          <Card id="kill-switches">
+            <CardHeader title="Kill switches" icon="power"
+              subtitle={paused ? `${paused} paused. While paused, every case at that point goes to a person.` : 'All automatic decisions are running. Pause one and every case at that point goes to a person.'} />
+            <CardBody>
+              <ul className="pg-list pg-list--divided" role="list">
+                {switches.map((k) => (
+                  <li key={`${k.decisionPoint}:${k.scope}`} className="pg-cluster pg-cluster--between">
+                    <span className="pg-stack pg-stack--tight">
+                      <strong>{k.label}{k.scope !== 'all' ? ` · ${k.scope}` : ''}</strong>
+                      <span className="pg-small pg-muted">{k.active ? `Paused${k.changedAt ? ` ${formatRelative(k.changedAt, 'en', nowMs)}` : ''}. ${k.effect ?? ''}` : k.whenPaused}</span>
+                    </span>
+                    <span className="pg-cluster">
+                      <StatusChip tone={k.active ? 'warning' : 'good'} size="sm">{k.active ? 'Paused' : 'Running'}</StatusChip>
+                      <KillSwitchConfirm
+                        triggerLabel={k.active ? 'Resume' : 'Pause'}
+                        triggerVariant={k.active ? 'secondary' : 'danger'}
+                        title={`${k.active ? 'Resume' : 'Pause'}: ${k.label}`}
+                        description={<p>{k.active ? 'Automatic decisions at this point start again.' : (k.effect ?? 'Automatic decisions at this point stop until resumed.')}</p>}
+                        confirmPhrase={killSwitchPhrase(!k.active)}
+                        confirmLabel={k.active ? 'Resume' : 'Pause'}
+                        action={setKillSwitchFromOpsAction}
+                        hiddenFields={{ decisionPoint: k.decisionPoint, scope: k.scope, active: String(!k.active) }}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
 
           <Card>
             <CardHeader title="Team workload" icon="users" subtitle="Open and in-progress tasks by queue and assignee" />

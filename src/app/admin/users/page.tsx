@@ -12,15 +12,24 @@ import {
 } from '@/ui';
 import { DayBars, RankList } from '../AdminWidgets';
 import { UserAdminPanel } from './UserAdminPanel';
+import { AddPersonForm } from './AddPersonForm';
+import { addPersonFromConsole } from './add-actions';
+import { proposableRoles } from '@/server/domain/role-ladder';
+import { authorityCaps } from '@/server/domain/people';
+import { pendingImportCount } from '@/server/read/people';
 
 export const metadata: Metadata = { title: 'Users & roles' };
 export const dynamic = 'force-dynamic';
 
 export default async function AdminUsersPage() {
-  await requirePageRole('admin', 'user_admin', 'security_admin');
-  const [{ users, counts, reviewQueue }, insights] = await Promise.all([
+  const actor = await requirePageRole('admin', 'user_admin', 'security_admin');
+  // The role ladder: only roles below the signed-in person's own can be proposed, here and in "Grant a role".
+  const grantable = proposableRoles(actor.roles);
+  const [{ users, counts, reviewQueue }, insights, caps, pendingImports] = await Promise.all([
     read((db, at) => adminUsersPage(db, at.toISOString())),
     read((db, at) => adminUserInsights(db, at.toISOString())),
+    read((db) => authorityCaps(db, actor, grantable)),
+    read((db) => pendingImportCount(db)),
   ]);
 
   const activeUsers = users.filter((u) => u.active);
@@ -34,7 +43,15 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Users & roles" subtitle="Everyone with access to the platform, their roles, scope and approval authority." />
+      <PageHeader
+        title="Users & roles"
+        subtitle="Everyone with access to the platform, their roles, scope and approval authority."
+        actions={
+          <ButtonLink href="/admin/users/import" variant="secondary" icon="upload">
+            {pendingImports ? `Import policyholders (${pendingImports} waiting)` : 'Import policyholders'}
+          </ButtonLink>
+        }
+      />
 
       <section aria-label="Access summary" className="pg-grid pg-grid--tiles">
         <StatTile label="People with access" value={counts.total} icon="users" hint={`${counts.active} active`} />
@@ -123,7 +140,25 @@ export default async function AdminUsersPage() {
           <Card>
             <CardHeader title="Manage a user" subtitle="Update scope and authority, grant a role (four-eyes approval) or revoke one. Changes are audited." icon="user-check" />
             <CardBody>
-              <UserAdminPanel users={users} />
+              <UserAdminPanel users={users} grantable={grantable} />
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Add a user"
+              subtitle="Create an account for a new operations or console colleague and propose their first role. Roles at or above your own are not offered."
+              icon="user"
+            />
+            <CardBody>
+              <AddPersonForm
+                action={addPersonFromConsole}
+                roles={grantable.map((r) => ({ value: r, label: ROLE_LABELS[r], capPaise: caps[r] ?? 0 }))}
+                lines={['health', 'motor']}
+                regionsHint="Comma separated, for example west, north. Blank means every region."
+                submitLabel="Add user and request role"
+                approvalNote="A security administrator other than you approves the role in Access reviews. Clashing roles are blocked."
+              />
             </CardBody>
           </Card>
 

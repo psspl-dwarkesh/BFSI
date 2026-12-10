@@ -56,7 +56,7 @@ export function EstimateForm({ claims }: { claims: ClaimOption[] }) {
 
       <details className="pg-stack pg-stack--tight">
         <summary>Confirm and submit the estimate</summary>
-        <p className="pg-small pg-muted">The estimate is compared line by line with the AI estimate. Within tolerance, the repair is authorised automatically. Otherwise an assessor reviews it.</p>
+        <p className="pg-small pg-muted">The estimate is compared line by line with our guided estimate, priced from the damaged parts the customer marked. Within tolerance, the repair is authorised automatically. Otherwise an assessor reviews it.</p>
         <div className="pg-actions"><SubmitButton variant="primary" disabled={!ready} pendingLabel="Submitting…">Submit estimate</SubmitButton></div>
       </details>
     </form>

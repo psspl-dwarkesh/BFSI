@@ -3,7 +3,7 @@
 // Partner Hub P5 mutation (garage): submit (or supplement) the garage estimate for a motor claim. Lines come from
 // the client editor as JSON and are rupee amounts; they are converted to paise and given line numbers here.
 // submitGarageEstimate re-checks that the job is assigned to this garage and that the claim is still open — scope
-// and state are enforced in the domain layer. The engine compares each line with the AI estimate.
+// and state are enforced in the domain layer. The engine compares each line with the guided estimate.
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';

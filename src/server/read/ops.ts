@@ -277,6 +277,41 @@ export function opsFraudAlerts(db: Db, actor: UserActor, at: Date) {
   );
 }
 
+/** An open SIU case: the field findings so far, and the outcome once recorded, which waits for a claims manager. */
+export type OpsInvestigation = {
+  caseNo: string; claimNo: string; holder: string; brief: string; fieldPartner: string | null;
+  openedAt: string; deadlineAt: string; findings: Array<{ text: string; by: string | null; at: string | null }>;
+  outcome: 'genuine' | 'suspected' | 'proven' | null; fraudCategory: string | null; outcomeNote: string | null;
+  outcomeById: string | null; outcomeBy: string | null;
+};
+
+export async function opsInvestigations(db: Db, actor: UserActor, at: Date): Promise<OpsInvestigation[]> {
+  const scope = claimScope(actor, 1, at.toISOString());
+  const rows = await db.query<Omit<OpsInvestigation, 'findings'> & { findings: unknown }>(
+    `select i.case_no as "caseNo", c.claim_no as "claimNo", py.name as holder, i.brief, fp.name as "fieldPartner",
+            i.opened_at::text as "openedAt", i.deadline_at::text as "deadlineAt", i.findings,
+            i.outcome, i.fraud_category as "fraudCategory", i.outcome_note as "outcomeNote",
+            i.outcome_by::text as "outcomeById", ob.display_name as "outcomeBy"
+       from insure.investigations i
+       join insure.claims c on c.id = i.claim_id
+       join insure.policies p on p.id = c.policy_id
+       join insure.parties py on py.id = p.party_id
+       left join insure.partners fp on fp.id = i.field_partner_id
+       left join insure.users ob on ob.id = i.outcome_by
+      where i.closed_at is null and ${scope.sql}
+      order by (i.outcome is not null) desc, i.deadline_at limit 50`,
+    [...scope.params],
+  );
+  return rows.map((r) => ({
+    ...r,
+    findings: Array.isArray(r.findings)
+      ? (r.findings as Array<Record<string, unknown> | string>).map((f) => typeof f === 'string'
+        ? { text: f, by: null, at: null }
+        : { text: String(f.text ?? f.finding ?? f.note ?? ''), by: f.byName ? String(f.byName) : null, at: f.at ? String(f.at) : null })
+      : [],
+  }));
+}
+
 // ================================================================ O7 · Medical (pre-auth)
 export type OpsPreauth = {
   requestNo: string; claimNo: string | null; hospitalName: string; kind: string; diagnosis: string;

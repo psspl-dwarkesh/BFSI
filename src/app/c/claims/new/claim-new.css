@@ -24,3 +24,75 @@
 
 .cn-panel { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .cn-panel__sev { padding-inline-start: 2rem; }
+
+/* Fill from photos: the photo sections and the notes under filled fields. */
+
+.cn-photo {
+  position: relative;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--accent-border);
+  border-radius: var(--radius);
+  background: var(--accent-weak);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.cn-photo__head { display: flex; gap: var(--space-3); align-items: flex-start; min-width: 0; }
+.cn-photo__icon { flex: none; margin-top: 0.125rem; color: var(--accent); }
+.cn-photo__title { margin: 0; font-size: var(--text-md); font-weight: 600; }
+
+.cn-photo__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.cn-photo__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+.cn-photo__meta { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+
+.cn-photo__thumb {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-default);
+  background: var(--surface-muted);
+}
+.cn-photo__thumb--file { display: inline-grid; place-items: center; color: var(--text-secondary); }
+.cn-photo__thumb--wide { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+
+.cn-photo__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+}
+.cn-photo__tile { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+
+/* Kept in the accessibility tree while empty, so the first message is announced. */
+.cn-photo__status:empty { position: absolute; inline-size: 0.0625rem; block-size: 0.0625rem; overflow: hidden; clip-path: inset(50%); }
+.cn-photo__status { display: flex; gap: var(--space-2); align-items: center; margin: 0; }
+.cn-photo__status .ui-spinner { display: inline-block; flex: none; }
+
+.cn-read { display: inline-flex; gap: var(--space-1); align-items: flex-start; color: var(--text-secondary); }
+.cn-read > svg { flex: none; margin-top: 0.125rem; }
+.cn-read--photo > svg { color: var(--accent); }
+
+@media (max-width: 30rem) {
+  .cn-photo { padding: var(--space-3); }
+  .cn-photo__item { grid-template-columns: auto minmax(0, 1fr); }
+  .cn-photo__item > :last-child { grid-column: 1 / -1; justify-self: start; }
+  .cn-photo__thumb { width: 3.5rem; height: 3.5rem; }
+}
+
+@media print {
+  .cn-photo { display: none; }
+}

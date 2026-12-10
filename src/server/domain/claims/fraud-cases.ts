@@ -98,6 +98,7 @@ export async function recordOutcome(ctx: Ctx, caseId: string, input: { outcome: 
   const actor = requireRole(ctx.actor, 'fraud_investigator');
   const inv = await loadCase(ctx, caseId);
   if (inv.closed_at) throw new DomainError('state', 'Closed');
+  if (inv.outcome) throw new DomainError('state', 'An outcome is already recorded and waits for a claims manager');
   if (input.note.trim().length < 20) throw new DomainError('invalid', 'Summarise the evidence behind the outcome');
   if (input.outcome !== 'genuine' && !input.category) throw new DomainError('invalid', 'Choose the fraud category (for FMR-1 reporting)');
   await ctx.db.query('update insure.investigations set outcome = $2, fraud_category = $3, outcome_note = $4, outcome_by = $5 where id = $1',

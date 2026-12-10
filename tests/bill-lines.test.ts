@@ -174,7 +174,7 @@ describe('stored breakup and payload parsing', () => {
 
 describe('motor cash offer state', () => {
   const now = new Date('2026-12-04T10:00:00Z');
-  const offer = { amountPaise: 1_200_000, validUntil: '2026-12-10T10:00:00Z', basis: 'model:damage-cv@1.4' };
+  const offer = { amountPaise: 1_200_000, validUntil: '2026-12-10T10:00:00Z', basis: 'calc:guided-damage@2026.12' };
   const base = { status: 'under_assessment', fraudBand: 'low', repairStage: 'awaiting_estimate', now, missingDocuments: 0 };
   it('is open and acceptable while valid', () => {
     const s = cashOfferState({ ...base, draft: { cashOffer: offer } });

@@ -26,6 +26,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
     ] },
     { label: 'My cover', links: [
       { href: '/c/policies', label: 'Policies', icon: 'umbrella' },
+      { href: '/c/plans', label: 'Plans', icon: 'layers' },
       { href: '/c/claims', label: 'Claims', icon: 'file-text' },
     ] },
     { label: 'Actions', links: [
@@ -75,6 +76,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/ops/adjudication', label: 'Adjudication', icon: 'scale', roles: ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer', 'motor_assessor'] },
       { href: '/ops/approvals', label: 'Approvals', icon: 'check-circle', roles: ['claims_manager', 'review_committee', 'senior_processor'] },
       { href: '/ops/medical', label: 'Medical officer', icon: 'heart-pulse', roles: ['medical_officer'] },
+      { href: '/ops/underwriting', label: 'Underwriting', icon: 'clipboard', roles: ['underwriter'] },
     ] },
     { label: 'Risk', links: [
       { href: '/ops/fraud', label: 'Fraud alerts', icon: 'shield-check', roles: ['fraud_investigator', 'claims_manager'] },
@@ -90,16 +92,19 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
     { label: 'Oversight', links: [
       { href: '/ops/dashboards', label: 'Manager dashboards', icon: 'chart', roles: ['claims_manager'] },
       { href: '/ops/analytics', label: 'Claims analytics', icon: 'trend-up', roles: ['claims_manager'] },
+      { href: '/ops/scorecard', label: 'Value scorecard', icon: 'chart', roles: ['claims_manager'] },
+      { href: '/ops/team', label: 'Team & access', icon: 'users', roles: ['claims_manager'] },
     ] },
   ],
   admin: () => [
     { label: 'Overview', links: [
       { href: '/admin', label: 'Dashboard', icon: 'home' },
-      { href: '/admin/assistant', label: 'AI Analyst', icon: 'sparkle' },
+      { href: '/admin/assistant', label: 'AI insights', icon: 'sparkle' },
     ] },
     { label: 'People', links: [
       { href: '/admin/users', label: 'Users & roles', icon: 'users', roles: ['user_admin', 'security_admin'] },
       { href: '/admin/access', label: 'Access reviews', icon: 'user-check', roles: ['security_admin', 'user_admin'] },
+      { href: '/admin/users/import', label: 'Import policyholders', icon: 'upload', roles: ['user_admin', 'security_admin'] },
     ] },
     { label: 'Decisioning', links: [
       { href: '/admin/rules', label: 'Rules studio', icon: 'sliders', roles: ['rules_configurator'] },

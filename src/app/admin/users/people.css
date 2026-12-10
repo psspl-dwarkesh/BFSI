@@ -1,0 +1,25 @@
+/* Bringing people in (console import pages and the ops Team & access page). Relative units and tokens only. */
+
+/* Short bullet lists inside table cells and cards: problems on a row, rules of the import, results. */
+.im-list { margin: 0; padding-inline-start: 1.125rem; display: flex; flex-direction: column; gap: var(--space-1); }
+.im-list > li { overflow-wrap: anywhere; }
+
+/* The three numbered steps on the import page. */
+.im-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); counter-reset: im-step; }
+.im-steps > li { counter-increment: im-step; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.im-steps > li::before {
+  content: counter(im-step); display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-pill);
+  background: var(--surface-sunken); color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.im-steps__title { margin: 0; font-weight: 600; color: var(--text-primary); }
+.im-steps__body { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+
+/* Masked contact line under a name: keep the dots and digits together on narrow screens. */
+.im-masked { overflow-wrap: anywhere; }
+
+@media print {
+  .im-steps > li::before { border: var(--border-width) solid currentColor; background: none; }
+}
+
+/* Column notes on the import page. */
+.im-dd { margin: 0; }

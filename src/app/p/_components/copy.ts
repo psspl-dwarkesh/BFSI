@@ -52,7 +52,7 @@ const en = {
   aPaidShare: 'Paid share of commission',
   // role guides
   g_hospital: ['Decide initial pre-authorisation inside the 1-hour clock.', 'Discharge requests carry a 3-hour clock.', 'Reply to a medical query to restart the clock.'],
-  g_garage: ['Capture parts and labour on separate lines.', 'Lines are compared with the AI estimate.', 'Submit the final invoice after repair to unlock payment.'],
+  g_garage: ['Capture parts and labour on separate lines.', 'Lines are compared with the guided estimate from the marked parts.', 'Submit the final invoice after repair to unlock payment.'],
   g_surveyor: ['File each report within 15 days of allocation.', 'Declare any conflict when you decline an offer.', 'Record the inspection mode when you accept.'],
   g_investigator: ['Tick tasks off as you complete them.', 'Record findings as you go.', 'Close with an outcome and a short note.'],
   g_agent: ['Work the at-risk renewals first.', 'Customers confirm assisted actions with a one-time passcode.', 'Log each service contact against a claim.'],
@@ -103,7 +103,7 @@ const hi: typeof en = {
   aAccrued: 'अर्जित कमीशन', aPaid: 'चुकाया गया कमीशन', aCommTitle: 'इस अवधि का कमीशन', aCommSub: 'अब तक अर्जित और चुकाया गया',
   aPaidShare: 'कमीशन का चुकाया हिस्सा',
   g_hospital: ['प्रारंभिक पूर्व-स्वीकृति 1 घंटे की घड़ी के भीतर तय करें।', 'डिस्चार्ज अनुरोध पर 3 घंटे की घड़ी चलती है।', 'चिकित्सा प्रश्न का उत्तर देने पर घड़ी फिर शुरू होती है।'],
-  g_garage: ['पुर्ज़े और मज़दूरी अलग पंक्तियों में दर्ज करें।', 'पंक्तियों की तुलना AI अनुमान से होती है।', 'मरम्मत के बाद अंतिम इनवॉइस जमा करें, तभी भुगतान खुलेगा।'],
+  g_garage: ['पुर्ज़े और मज़दूरी अलग पंक्तियों में दर्ज करें।', 'पंक्तियों की तुलना चिह्नित हिस्सों से बने अनुमान से होती है।', 'मरम्मत के बाद अंतिम इनवॉइस जमा करें, तभी भुगतान खुलेगा।'],
   g_surveyor: ['हर रिपोर्ट आवंटन के 15 दिन के भीतर जमा करें।', 'प्रस्ताव अस्वीकार करते समय हितों का टकराव बताएँ।', 'स्वीकार करते समय निरीक्षण का तरीका दर्ज करें।'],
   g_investigator: ['कार्य पूरे होते ही टिक करें।', 'निष्कर्ष साथ-साथ दर्ज करें।', 'परिणाम और छोटे नोट के साथ बंद करें।'],
   g_agent: ['जोखिम वाले नवीनीकरण पहले संभालें।', 'सहायता से की गई कार्रवाई ग्राहक एक बार के पासकोड से पुष्ट करता है।', 'हर सेवा संपर्क किसी क्लेम के साथ दर्ज करें।'],

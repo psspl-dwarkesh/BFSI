@@ -188,7 +188,7 @@ export async function investigatorCases(db: Db, actor: UserActor): Promise<Inves
   return rows.map((r) => ({
     ...r,
     tasks: Array.isArray(r.tasks) ? (r.tasks as Array<Record<string, unknown>>).map((t) => ({ text: String(t.text ?? t.task ?? ''), done: Boolean(t.done) })) : [],
-    findings: Array.isArray(r.findings) ? (r.findings as Array<Record<string, unknown>>).map((f) => String(f.finding ?? f.note ?? f)) : [],
+    findings: Array.isArray(r.findings) ? (r.findings as Array<Record<string, unknown> | string>).map((f) => (typeof f === 'string' ? f : String(f.text ?? f.finding ?? f.note ?? ''))) : [],
   }));
 }
 

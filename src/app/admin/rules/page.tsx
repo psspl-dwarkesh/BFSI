@@ -6,7 +6,9 @@ import { requirePageRole } from '@/server/portal';
 import { adminRules, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
 import { Badge, Card, CardBody, CardHeader, Donut, EmptyState, PageHeader, StatTile, StatusChip, Timeline, type TimelineItem } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
+import { ownerCandidates } from '@/server/domain/ownership';
 import { ChangeFeed } from '../AdminWidgets';
+import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
 export const metadata: Metadata = { title: 'Rules studio' };
@@ -16,10 +18,12 @@ const LIFECYCLE = ['draft', 'tested', 'approved', 'scheduled', 'live', 'retired'
 
 export default async function AdminRulesPage() {
   await requirePageRole('admin', 'rules_configurator');
-  const [groups, activity] = await Promise.all([
+  const [groups, activity, people] = await Promise.all([
     read((db) => adminRules(db)),
     read((db) => adminConfigActivity(db, 'rule_set')),
+    read((db) => ownerCandidates(db)),
   ]);
+  const noOwner = groups.filter((g) => !(g.live ?? g.versions[0])?.businessOwnerName).length;
   const withLive = groups.filter((g) => g.live).length;
   const inFlight = groups.reduce((n, g) => n + g.versions.filter((v) => ACTIONABLE.has(v.state)).length, 0);
   const totalVersions = groups.reduce((n, g) => n + g.versions.length, 0);
@@ -37,6 +41,7 @@ export default async function AdminRulesPage() {
         <StatTile label="Rule sets in force" value={withLive} tone={withLive === groups.length ? 'good' : 'warning'} icon="check-circle" hint={withLive === groups.length ? 'Every rule set has a live version' : `${groups.length - withLive} without a live version`} />
         <StatTile label="Changes in flight" value={inFlight} tone={inFlight ? 'info' : 'neutral'} icon="clock" hint="Draft, tested or approved" />
         <StatTile label="Versions on record" value={totalVersions} icon="history" />
+        <StatTile label="Without a business owner" value={noOwner} tone={noOwner ? 'warning' : 'good'} icon="user-check" hint={noOwner ? 'Name one on the next version' : 'Every rule set has a named owner'} />
       </section>
 
       <div className="pg-split ad-split pg-flow">
@@ -54,6 +59,8 @@ export default async function AdminRulesPage() {
               <CardBody className="ad-rule">
                 <div className="pg-stack">
                   {g.live ? <LiveBody live={g.live} /> : null}
+                  <OwnerLine version={g.live ?? g.versions[0]} />
+                  <OwnerChange kind="rule_set" configKey={g.key} currentId={(g.live ?? g.versions[0])?.businessOwnerId ?? null} options={people} />
                   <InFlight group={g} kind="rule_set" />
                 </div>
                 <div className="pg-stack ad-rule__history">
@@ -126,6 +133,7 @@ function InFlight({ group, kind }: { group: AdminRuleGroup; kind: 'rule_set' | '
             <StatusChip tone={configStateTone(v.state)} size="sm">{v.state}</StatusChip>
             <span className="pg-small pg-muted">{v.reason}</span>
           </span>
+          <span className="pg-small pg-muted">Business owner: {v.businessOwnerName ?? 'not named'}</span>
           <ConfigLifecycle id={v.id} kind={kind} state={v.state} />
         </div>
       ))}
@@ -162,7 +170,17 @@ function toTimelineItem(v: AdminConfigVersion): TimelineItem {
     ),
     actorLabel: by,
     detail: (
-      <span className="pg-small pg-muted">{v.reason}</span>
+      <span className="pg-small pg-muted">{v.reason}. Business owner: {v.businessOwnerName ?? 'not named'}.</span>
     ),
   };
+}
+
+/** Who answers for this rule, apart from the person who wrote it and the person who approved it. */
+function OwnerLine({ version }: { version: AdminConfigVersion | undefined }) {
+  return (
+    <div className="pg-stack pg-stack--tight">
+      <span className="pg-small pg-muted">Business owner</span>
+      <strong>{version?.businessOwnerName ?? <span className="pg-muted">Not named</span>}</strong>
+    </div>
+  );
 }

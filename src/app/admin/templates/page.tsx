@@ -6,13 +6,15 @@ import { requirePageRole } from '@/server/portal';
 import { adminTemplates, configStateTone } from '@/server/read/admin';
 import { Badge, BarChart, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
+import { ownerCandidates } from '@/server/domain/ownership';
 import { ChangeFeed } from '../AdminWidgets';
+import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
 export const metadata: Metadata = { title: 'Message templates' };
 export const dynamic = 'force-dynamic';
 
-type TemplateDraft = { id: string; key: string; version: number; state: string; reason: string };
+type TemplateDraft = { id: string; key: string; version: number; state: string; reason: string; owner: string | null };
 
 const CATEGORY_TONE: Record<string, 'accent' | 'brand' | 'outline' | 'neutral'> = {
   service: 'accent', transactional: 'brand', renewal: 'accent', statutory: 'outline', marketing: 'neutral',
@@ -20,14 +22,17 @@ const CATEGORY_TONE: Record<string, 'accent' | 'brand' | 'outline' | 'neutral'> 
 
 export default async function AdminTemplatesPage() {
   await requirePageRole('admin', 'template_admin');
-  const [rows, drafts, activity] = await Promise.all([
+  const [rows, drafts, activity, people] = await Promise.all([
     read((db) => adminTemplates(db)),
     read((db) => db.query<TemplateDraft>(
-      `select id, key, version, state, reason from insure.config_items
-        where kind = 'template' and state in ('draft', 'tested', 'approved')
-        order by key, version desc`)),
+      `select ci.id, ci.key, ci.version, ci.state, ci.reason, bo.display_name as owner
+         from insure.config_items ci left join insure.users bo on bo.id = ci.business_owner_id
+        where ci.kind = 'template' and ci.state in ('draft', 'tested', 'approved')
+        order by ci.key, ci.version desc`)),
     read((db) => adminConfigActivity(db, 'template')),
+    read((db) => ownerCandidates(db)),
   ]);
+  const unowned = rows.filter((r) => !r.businessOwnerName).length;
 
   const approved = rows.filter((r) => r.compliance === 'approved').length;
   const pending = rows.filter((r) => r.compliance === 'pending').length;
@@ -47,6 +52,7 @@ export default async function AdminTemplatesPage() {
         <StatTile label="Live templates" value={rows.length} icon="message" />
         <StatTile label="Compliance approved" value={approved} tone="good" icon="check-circle" />
         <StatTile label="Pending compliance" value={pending} tone={pending ? 'warning' : 'neutral'} icon="clock" />
+        <StatTile label="Without a business owner" value={unowned} tone={unowned ? 'warning' : 'good'} icon="user-check" />
         <StatTile label="Changes in flight" value={drafts.length} tone={drafts.length ? 'info' : 'neutral'} icon="edit" hint="Draft, tested or approved" />
       </section>
 
@@ -79,9 +85,17 @@ export default async function AdminTemplatesPage() {
                   ? <StatusChip tone={r.compliance === 'approved' ? 'good' : 'warning'} size="sm">{r.compliance}</StatusChip>
                   : <span className="pg-muted">—</span>,
               },
+              { key: 'owner', header: 'Business owner', hideBelow: 'md', render: (r) => r.businessOwnerName ?? <span className="pg-muted">Not named</span> },
               { key: 'version', header: 'Version', align: 'end', render: (r) => <span className="pg-num">v{r.version}</span> },
             ] satisfies DataTableColumn<(typeof rows)[number]>[]}
           />
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Business owner" subtitle="Each template has a named owner who answers for what it tells customers." icon="user-check" />
+        <CardBody>
+          <OwnerChange kind="template" configKey="" keys={rows.map((r) => ({ key: r.key, ownerId: r.businessOwnerId }))} currentId={null} options={people} />
         </CardBody>
       </Card>
 
@@ -98,6 +112,7 @@ export default async function AdminTemplatesPage() {
                     <StatusChip tone={configStateTone(d.state)} size="sm">{d.state}</StatusChip>
                     <span className="pg-small pg-muted">{d.reason}</span>
                   </span>
+                  <span className="pg-small pg-muted">Business owner: {d.owner ?? 'not named'}</span>
                   <ConfigLifecycle id={d.id} kind="template" state={d.state} />
                 </div>
               ))}

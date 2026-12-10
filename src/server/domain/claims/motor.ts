@@ -1,8 +1,9 @@
-// Motor damage assessment (§6.8, P5/P6): guided capture → advisory AI estimate → garage estimate compared line by
-// line → within tolerance the repair is authorised automatically, otherwise an assessor reviews; above the survey
-// threshold a licensed surveyor reports. Supplementary estimates follow the same comparison. The garage is paid
-// after the final invoice and the customer's delivery confirmation. Total loss and on-the-spot cash settlement are
-// alternative paths. The AI figure is never the decision of record.
+// Motor damage assessment (§6.8, P5/P6): guided capture → guided estimate priced from the parts the customer marked
+// → garage estimate compared line by line → within tolerance the repair is authorised automatically, otherwise an
+// assessor reviews; above the survey threshold a licensed surveyor reports. Supplementary estimates follow the same
+// comparison. The garage is paid after the final invoice and the customer's delivery confirmation. Total loss and
+// on-the-spot cash settlement are alternative paths. The guided estimate reads no photos and is never the decision
+// of record.
 
 import type { Ctx, Db } from '../../db.ts';
 import { DomainError, ForbiddenError, asActor, audit, emit } from '../../db.ts';
@@ -10,8 +11,9 @@ import { systemActor } from '../../core/types.ts';
 import { formatINR } from '../../core/money.ts';
 import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { assertNotConflicted, assertWithinAuthority, requireRole } from '../../policy.ts';
-import { aiDamageEstimate, calculateMotor, compareEstimates, type MotorEstimateLine, type MotorProductRules, type AiEstimate } from '../../engines/index.ts';
+import { DAMAGE_ESTIMATE_REF, guidedDamageEstimate, calculateMotor, compareEstimates, type MotorEstimateLine, type MotorProductRules, type DamageEstimate } from '../../engines/index.ts';
 import { withDefaultRules } from '../../engines/product-rules.ts';
+import { isPaused } from '../kill-switches.ts';
 import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
 import { CLAIM_SELECT, loadClaim, shortRef, type ClaimRow } from './common.ts';
@@ -63,29 +65,33 @@ async function insertAssessment(ctx: Ctx, claim: ClaimRow, kind: string, lines: 
   return a.id;
 }
 
-/** After guided capture (C4/P5): the advisory AI estimate, stored for comparison and model improvement. */
-export async function runAiEstimate(outer: Ctx, claimId: string): Promise<AiEstimate | null> {
-  return asActor(outer, systemActor('model:damage-cv@1.4', 'Damage estimation model'), async (ctx) => {
+/** After guided capture (C4/P5): the advisory guided estimate from the marked parts, stored for comparison with the garage. */
+export async function runGuidedEstimate(outer: Ctx, claimId: string): Promise<DamageEstimate | null> {
+  return asActor(outer, systemActor(DAMAGE_ESTIMATE_REF, 'Guided damage estimate'), async (ctx) => {
     const claim = await loadClaim(ctx, claimId);
     const panels = ((claim.draft_data as Record<string, unknown>).panels as Array<{ panel: string; severity: 'minor' | 'moderate' | 'severe' }> | undefined) ?? [];
     if (claim.line !== 'motor' || !panels.length) return null;
     const { v, city } = await vehicleOf(ctx, claim);
-    const est = aiDamageEstimate({ make: v.make, model: v.model, city, panels, vehicleAgeMonths: vehicleAgeMonths(v.manufactureYear, ctx.now), seed: claim.claim_no ?? claim.id });
-    await insertAssessment(ctx, claim, 'ai_estimate', est.lines.map((l) => ({ ...l })), { claimed: est.totalPaise, payable: est.totalPaise }, { modelRef: est.modelRef, advisory: true }, { id: est.modelRef, label: 'AI damage estimate (advisory)' });
+    const est = guidedDamageEstimate({ make: v.make, model: v.model, city, panels, vehicleAgeMonths: vehicleAgeMonths(v.manufactureYear, ctx.now) });
+    // Where the parts came from: marked by the customer, or suggested from their photos and confirmed (photo-fill.ts).
+    const draftInfo = claim.draft_data as { panelsSource?: string; photoFill?: { id?: string } };
+    const panelsFrom = { panelsSource: draftInfo.panelsSource === 'photo_suggestion' ? 'photo_suggestion' : 'customer', photoFillId: draftInfo.photoFill?.id ?? null };
+    await insertAssessment(ctx, claim, 'ai_estimate', est.lines.map((l) => ({ ...l })), { claimed: est.totalPaise, payable: est.totalPaise }, { modelRef: est.modelRef, advisory: true, ...panelsFrom }, { id: est.modelRef, label: 'Guided damage estimate (advisory)' });
     await ctx.db.query("update insure.claims set repair_stage = coalesce(repair_stage, 'awaiting_estimate') where id = $1", [claimId]);
-    // On-the-spot cash option for minor damage (§6.8): offered from photos alone when small and clean. An offer the
+    // On-the-spot cash option for minor damage (§6.8): offered from the guided estimate when small and clean. An offer the
     // customer already answered is never replaced; when no offer is made, the reason is kept for the customer.
     const draft = claim.draft_data as Record<string, unknown>;
     if (!draft.cashAccepted && !draft.cashDeclined && claim.claim_type === 'own_damage') {
       const t = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
       const cashMax = Math.min(t.body.stpCapPaise.own_damage ?? 0, 2_500_000);
-      let reason = cashOfferIneligibility({ estimatePaise: est.totalPaise, capPaise: cashMax, anySevere: panels.some((p) => p.severity === 'severe'), fraudBand: claim.fraud_band });
+      const paused = await isPaused(ctx.db, ['claim_stp'], [claim.product_code, claim.region]);
+      let reason = cashOfferIneligibility({ estimatePaise: est.totalPaise, capPaise: cashMax, anySevere: panels.some((p) => p.severity === 'severe'), fraudBand: claim.fraud_band, paused });
       let amount = 0;
       if (!reason) {
         const { rules, addOns, voluntaryDeductiblePaise } = await vehicleOf(ctx, claim);
         const calc = calculateMotor({ lines: est.lines, rules, vehicleAgeMonths: vehicleAgeMonths(v.manufactureYear, ctx.now), cc: v.cc, idvPaise: v.idvPaise, addOns, voluntaryDeductiblePaise });
         amount = calc.netPayablePaise;
-        reason = cashOfferIneligibility({ estimatePaise: est.totalPaise, capPaise: cashMax, anySevere: false, fraudBand: claim.fraud_band, netPayablePaise: amount });
+        reason = cashOfferIneligibility({ estimatePaise: est.totalPaise, capPaise: cashMax, anySevere: false, fraudBand: claim.fraud_band, netPayablePaise: amount, paused });
       }
       if (!reason) {
         await ctx.db.query("update insure.claims set draft_data = (draft_data - 'cashOfferIneligible') || jsonb_build_object('cashOffer', $2::jsonb) where id = $1",
@@ -97,7 +103,7 @@ export async function runAiEstimate(outer: Ctx, claimId: string): Promise<AiEsti
           [claimId, JSON.stringify({ reason, estimatePaise: est.totalPaise, at: ctx.now.toISOString() })]);
       }
     }
-    emit(ctx, 'claim.ai_estimate', { claimId, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.garage_id] }, { total: est.totalPaise });
+    emit(ctx, 'claim.guided_estimate', { claimId, recordRef: claim.claim_no, partyId: claim.party_id, partnerIds: [claim.garage_id] }, { total: est.totalPaise });
     return est;
   });
 }
@@ -130,6 +136,9 @@ export async function acceptCashOffer(ctx: Ctx, claimId: string) {
     claim = await loadClaim(ctx, claimId, { lock: true });
     state = await offerStateFor(ctx, claim);
     if (!state.canAccept || !state.offer) throw new DomainError('state', state.reason ?? { en: 'This offer can no longer be accepted', hi: 'यह प्रस्ताव अब स्वीकार नहीं किया जा सकता।' });
+  }
+  if (await isPaused(ctx.db, ['claim_stp'], [claim.product_code, claim.region])) {
+    throw new DomainError('paused', { en: 'Instant cash settlement is paused for now. Your claim continues with a garage, or try again later.', hi: 'तुरंत नकद निपटान अभी रुका हुआ है। आपका क्लेम गैराज के ज़रिए आगे बढ़ेगा, या बाद में फिर कोशिश करें।' });
   }
   const cover = await ctx.db.maybe<{ summary: { overall?: string } }>('select summary from insure.coverage_sheets where claim_id = $1 order by version desc limit 1', [claimId]);
   if (cover?.summary?.overall !== 'pass') throw new DomainError('state', { en: 'Our team needs to check your cover before a cash settlement. Your claim continues on the normal route.', hi: 'नकद निपटान से पहले हमारी टीम को आपका कवर जाँचना होगा। आपका क्लेम सामान्य प्रक्रिया से आगे बढ़ेगा।' });
@@ -170,8 +179,11 @@ export async function motorOfferView(db: Db, now: Date, claimNo: string, opts: {
   return {
     claimId: claim.id, status: claim.status, claimType: claim.claim_type,
     panels: (draft.panels as Array<{ panel: string; severity: string }> | undefined) ?? [],
+    // 'photo_suggestion' only when the parts came from a photo suggestion the customer confirmed: screens may then say
+    // "Suggested from your photos, confirmed by you". Otherwise the customer marked them.
+    panelsSource: draft.panelsSource === 'photo_suggestion' ? 'photo_suggestion' as const : 'customer' as const,
     estimate: ai ? {
-      totalPaise: Number(ai.total_claimed_paise), createdAt: ai.created_at, modelRef: ai.author,
+      totalPaise: Number(ai.total_claimed_paise), createdAt: ai.created_at,
       lines: aiLines.map((l) => ({ lineNo: l.line_no, description: l.description, category: l.category, action: l.action, amountPaise: Number(l.claimed_paise) })),
     } : null,
     offer: readCashOffer(draft), state,
@@ -181,7 +193,7 @@ export async function motorOfferView(db: Db, now: Date, claimNo: string, opts: {
 
 export type MotorOfferView = NonNullable<Awaited<ReturnType<typeof motorOfferView>>>;
 
-/** P5: the garage enters its estimate (or a supplementary one). Compared with the AI estimate line by line. */
+/** P5: the garage enters its estimate (or a supplementary one). Compared with the guided estimate line by line. */
 export async function submitGarageEstimate(ctx: Ctx, claimId: string, input: { lines: MotorEstimateLine[]; supplementary?: boolean; note?: string }) {
   const actor = requireRole(ctx.actor, 'garage');
   const claim = await loadClaim(ctx, claimId, { lock: true });
@@ -191,7 +203,7 @@ export async function submitGarageEstimate(ctx: Ctx, claimId: string, input: { l
   const t = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
   const { v, rules, addOns, voluntaryDeductiblePaise } = await vehicleOf(ctx, claim);
   let ai = await ctx.db.maybe<{ id: string }>("select id from insure.assessments where claim_id = $1 and kind = 'ai_estimate' order by version desc limit 1", [claimId]);
-  if (!ai) { await runAiEstimate(ctx, claimId); ai = await ctx.db.maybe<{ id: string }>("select id from insure.assessments where claim_id = $1 and kind = 'ai_estimate' order by version desc limit 1", [claimId]); }
+  if (!ai) { await runGuidedEstimate(ctx, claimId); ai = await ctx.db.maybe<{ id: string }>("select id from insure.assessments where claim_id = $1 and kind = 'ai_estimate' order by version desc limit 1", [claimId]); }
   const aiLines = ai ? await ctx.db.query<{ line_no: number; category: MotorEstimateLine['category']; description: string; part_material: MotorEstimateLine['material']; action: MotorEstimateLine['action']; quantity: number; claimed_paise: number }>(
     'select line_no, category, description, part_material, action, quantity, claimed_paise from insure.assessment_lines where assessment_id = $1 order by line_no', [ai.id]) : [];
   const aiEst: MotorEstimateLine[] = aiLines.map((l) => ({ lineNo: l.line_no, category: l.category, description: l.description, material: l.part_material ?? undefined, action: l.action ?? undefined, quantity: Number(l.quantity), claimedPaise: l.claimed_paise }));
@@ -223,11 +235,10 @@ async function routeEstimate(outer: Ctx, claimId: string, assessmentId: string, 
       await allocateSurvey(ctx, claimId);
       reasons.push(`Above ${formatINR(surveyThreshold)}: a licensed surveyor has been appointed`);
     }
-    if (!x.cmp.withinTolerance) reasons.push(`Garage estimate differs from the AI estimate by ${x.cmp.variancePercent}% (tolerance ${x.cmp.tolerancePercent}%)`);
+    if (!x.cmp.withinTolerance) reasons.push(`Garage estimate differs from the guided estimate by ${x.cmp.variancePercent}% (tolerance ${x.cmp.tolerancePercent}%)`);
     if ((claim.fraud_band ?? 'low') !== 'low') reasons.push('Risk score needs a person');
     if (x.calc.netPayablePaise > (t.body.stpCapPaise.own_damage ?? 0)) reasons.push(`Above the automatic authorisation cap of ${formatINR(t.body.stpCapPaise.own_damage ?? 0)}`);
-    const kill = await ctx.db.maybe<{ active: boolean }>("select bool_or(active) as active from insure.kill_switches where decision_point in ('motor_auth','stp') and scope in ('all',$1)", [claim.product_code]);
-    if (kill?.active) reasons.push('Automatic authorisation is switched off');
+    if (await isPaused(ctx.db, ['motor_auth', 'claim_stp'], [claim.product_code])) reasons.push('Automatic authorisation is switched off');
     if (claim.status !== 'under_assessment' && claim.status !== 'under_validation') reasons.push(`Claim is ${claim.status.replace(/_/g, ' ')}`);
 
     if (!reasons.length) {

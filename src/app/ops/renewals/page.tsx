@@ -27,8 +27,10 @@ const DIMENSION_TITLES: Record<RenewalDimension, { title: string; column: string
   channel: { title: 'By channel', column: 'Channel' },
   method: { title: 'By payment method', column: 'Payment method' },
   agent: { title: 'By agent', column: 'Agent' },
+  group: { title: 'With and without automation', column: 'Group' },
 };
-const DIMENSION_ORDER: RenewalDimension[] = ['product', 'region', 'channel', 'method', 'agent'];
+const GROUP_NOTE = 'A fixed one in ten renewals gets no automated reminders or offers. The gap in conversion shows what automation adds. Small groups are not conclusive.';
+const DIMENSION_ORDER: RenewalDimension[] = ['group', 'product', 'region', 'channel', 'method', 'agent'];
 
 function segmentLabel(segment: string | null): string {
   if (!segment) return 'Unsegmented';
@@ -156,7 +158,7 @@ export default async function OpsRenewalsPage({ searchParams }: { searchParams: 
           <div className="an-pair">
             {DIMENSION_ORDER.map((dim) => (
               <Card key={dim}>
-                <CardHeader title={DIMENSION_TITLES[dim].title} level={3} />
+                <CardHeader title={DIMENSION_TITLES[dim].title} level={3} subtitle={dim === 'group' ? GROUP_NOTE : undefined} />
                 <CardBody>
                   <DataTable caption={`Renewal conversion ${DIMENSION_TITLES[dim].title.toLowerCase()}`} captionHidden dense rowKey={(r) => `${dim}-${r.key}`}
                     rows={ra.byDimension[dim]} empty={<EmptyState title="No renewals closed" compact icon="refresh" />} columns={breakdownCols(dim)} />

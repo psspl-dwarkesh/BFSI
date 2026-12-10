@@ -78,11 +78,11 @@ export function MotorOfferPanel({ view }: { view: MotorOfferView }) {
   const offer = view.offer;
   return (
     <Card>
-      <CardHeader title="Damage estimate and cash offer" icon="car" subtitle="Advisory estimate from the damaged parts. It is never the decision of record."
+      <CardHeader title="Damage estimate and cash offer" icon="car" subtitle="Guided estimate: the parts the customer marked, priced from the parts table. No photos are read. It is never the decision of record."
         actions={<StatusChip tone={tone} size="sm">{label}</StatusChip>} />
       <CardBody className="pg-stack">
         <KeyValueList columns={3} items={[
-          { label: 'Advisory estimate', value: view.estimate ? <Amount paise={view.estimate.totalPaise} strong /> : 'Not run', hint: view.estimate ? `${view.estimate.modelRef} · ${formatDateTime(view.estimate.createdAt)}` : undefined },
+          { label: 'Guided estimate', value: view.estimate ? <Amount paise={view.estimate.totalPaise} strong /> : 'Not run', hint: view.estimate ? formatDateTime(view.estimate.createdAt) : undefined },
           { label: 'Cash offer', value: offer ? <Amount paise={offer.amountPaise} variant="payable" strong /> : '-', hint: offer ? `Valid until ${formatDateTime(offer.validUntil)}` : undefined },
           { label: 'Damaged parts', value: view.panels.length ? view.panels.map((p) => `${p.panel.replace(/_/g, ' ')} (${p.severity})`).join(', ') : 'None marked' },
           ...(view.acceptedAt ? [{ label: 'Accepted', value: formatDateTime(view.acceptedAt) }] : []),
@@ -92,7 +92,7 @@ export function MotorOfferPanel({ view }: { view: MotorOfferView }) {
         {view.estimate?.lines.length ? (
           <details>
             <summary className="pg-small">Estimate lines ({view.estimate.lines.length})</summary>
-            <LineItemTable caption="Advisory estimate lines" captionHidden
+            <LineItemTable caption="Guided estimate lines" captionHidden
               items={view.estimate.lines.map((l) => ({ id: String(l.lineNo), description: l.description, category: l.action ? `${l.category} · ${l.action}` : l.category, claimedPaise: l.amountPaise, payablePaise: l.amountPaise, deductedPaise: 0 }))} />
           </details>
         ) : null}

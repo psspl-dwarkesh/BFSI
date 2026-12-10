@@ -1,0 +1,96 @@
+/* Plans: my plans and benefits, plan comparison, buying a plan. Relative units and tokens only. */
+
+/* plan cards (overview) */
+.pl-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+.pl-cards > li { min-width: 0; display: flex; }
+.pl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+.pl-card--own { border-color: var(--accent-border); background: var(--accent-weak); }
+.pl-card__top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.pl-card__name { margin: 0; font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.pl-card__price { display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-card__foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* my plans: one block per policy */
+.pl-policy { display: flex; flex-direction: column; gap: var(--space-4); }
+.pl-policy__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+
+/* plain-words fact grid */
+.pl-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.pl-facts > div { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.pl-facts dt { font-size: var(--text-sm); color: var(--text-secondary); }
+.pl-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pl-facts__note { display: block; font-weight: 400; font-size: var(--text-sm); color: var(--text-secondary); }
+
+/* plain lists of terms */
+.pl-list { margin: 0; padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: var(--space-2); }
+.pl-list--cols { display: grid; column-gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+
+/* waiting periods */
+.pl-waits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pl-waits > li { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; min-width: 0; }
+.pl-waits > li + li { border-top: var(--border-width) solid var(--border-default); }
+.pl-waits__title { font-weight: 600; }
+.pl-waits__people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.pl-waits__people > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+
+/* comparison tables: the customer's own plan is marked by a badge and a tint */
+.pl-compare { min-width: 40rem; }
+.pl-compare th[scope='row'] { width: 13rem; color: var(--text-secondary); font-weight: 500; }
+.pl-compare thead th { vertical-align: bottom; }
+.pl-compare td, .pl-compare th { vertical-align: top; }
+.pl-compare .pl-own { background: var(--accent-weak); }
+.pl-compare__plan { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-start; }
+.pl-compare__name { font-weight: 600; color: var(--text-primary); }
+.pl-compare ul { margin: 0; padding-inline-start: 1rem; }
+
+/* quote lines */
+.pl-why { display: block; margin-top: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); font-weight: 400; max-width: 60ch; }
+.pl-total th, .pl-total td { font-weight: 600; border-top: var(--border-width) solid var(--border-default); }
+
+/* buy form */
+.pl-fieldset {
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border-default);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pl-fieldset > legend { padding: 0 var(--space-2); font-weight: 600; }
+.pl-row { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: start; }
+.pl-row > * { min-width: 0; }
+.pl-member { position: relative; }
+.pl-member__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pl-member__title { margin: 0; font-size: var(--text-md); font-weight: 600; }
+
+/* due-today panel */
+.pl-due { display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-due__amount { font-size: var(--text-2xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@media print {
+  .pl-noprint { display: none; }
+}

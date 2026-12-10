@@ -11,6 +11,7 @@ import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { assertMakerChecker, assertNotConflicted, assertWithinAuthority, requireRole } from '../../policy.ts';
 import type { HealthProductRules } from '../../engines/index.ts';
 import { withDefaultRules } from '../../engines/product-rules.ts';
+import { isPaused } from '../kill-switches.ts';
 import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
 import { loadClaim, moveClaim, nextNumber, post, shortRef, slaMinutes, type ClaimRow } from './common.ts';
@@ -149,8 +150,7 @@ async function autoAdjudicate(outer: Ctx, requestId: string) {
       const openAlert = await ctx.db.maybe("select 1 from insure.fraud_alerts where claim_id = $1 and status = 'open'", [claim.id]);
       if (openAlert) reasons.push({ code: 'OPEN_ALERT', text: 'Open fraud alert on this claim' });
     }
-    const kill = await ctx.db.maybe<{ active: boolean }>("select bool_or(active) as active from insure.kill_switches where decision_point in ('preauth','stp') and scope in ('all', $1)", [claim.product_code]);
-    if (kill?.active) reasons.push({ code: 'KILL_SWITCH', text: 'Automatic authorisation is switched off: every request goes to a medical officer' });
+    if (await isPaused(ctx.db, ['preauth_auto', 'claim_stp'], [claim.product_code])) reasons.push({ code: 'KILL_SWITCH', text: 'Automatic authorisation is switched off: every request goes to a medical officer' });
 
     if (reasons.length === 0) {
       return authorise(ctx, req, claim, Math.max(0, approvedPaise), customerShare, null);

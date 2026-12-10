@@ -42,8 +42,9 @@ export function cashOfferState(input: {
 }
 
 /** Why the estimate did not lead to an offer, in plain words. Null when it qualifies. */
-export function cashOfferIneligibility(input: { estimatePaise: number; capPaise: number; anySevere: boolean; fraudBand: string | null; netPayablePaise?: number }): Bi | null {
-  if (input.anySevere) return { en: 'The photos show severe damage, so a garage inspection is needed. No instant cash option.', hi: 'फ़ोटो में गंभीर नुकसान दिखता है, इसलिए गैराज में जाँच ज़रूरी है। तुरंत नकद विकल्प नहीं है।' };
+export function cashOfferIneligibility(input: { estimatePaise: number; capPaise: number; anySevere: boolean; fraudBand: string | null; netPayablePaise?: number; paused?: boolean }): Bi | null {
+  if (input.paused) return { en: 'Instant cash settlement is paused for now. A network garage will assess the damage.', hi: 'तुरंत नकद निपटान अभी रुका हुआ है। नेटवर्क गैराज नुकसान का आकलन करेगा।' };
+  if (input.anySevere) return { en: 'You marked severe damage, so a garage inspection is needed. No instant cash option.', hi: 'आपने गंभीर नुकसान चुना है, इसलिए गैराज में जाँच ज़रूरी है। तुरंत नकद विकल्प नहीं है।' };
   if (input.estimatePaise > input.capPaise) return { en: 'The estimated repair is above the limit for an instant cash settlement. A network garage will assess it.', hi: 'अनुमानित मरम्मत खर्च तुरंत नकद निपटान की सीमा से ज़्यादा है। नेटवर्क गैराज इसका आकलन करेगा।' };
   if ((input.fraudBand ?? 'low') !== 'low') return { en: 'Our team needs to review this claim first, so the cash option is not available.', hi: 'हमारी टीम को पहले इस क्लेम की जाँच करनी है, इसलिए नकद विकल्प उपलब्ध नहीं है।' };
   if (input.netPayablePaise !== undefined && input.netPayablePaise <= 0) return { en: 'After the policy deductible nothing would be payable in cash.', hi: 'पॉलिसी की कटौती के बाद नकद में कुछ देय नहीं बनता।' };

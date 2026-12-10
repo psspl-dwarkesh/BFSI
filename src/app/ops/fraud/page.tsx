@@ -1,14 +1,16 @@
-// O6 · Fraud alerts — the SIU queue: score, band, top reasons and status, each linked to its claim.
+// O6 · Fraud alerts: the SIU queue (score, band, top reasons and status, each linked to its claim) and the open
+// investigations, where the SIU records an outcome from the field findings and a different claims manager approves it.
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
-import { opsFraudAlerts } from '@/server/read/ops';
+import { opsFraudAlerts, opsInvestigations } from '@/server/read/ops';
 import { opsFraudMix } from '@/server/read/ops-overview';
-import { BarChart, Badge, Card, CardBody, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
-import { FRAUD_STATUS_LABELS, titleCase } from '../labels';
+import { BarChart, Badge, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { CASE_OUTCOME_LABELS, FRAUD_CATEGORY_LABELS, FRAUD_STATUS_LABELS, titleCase } from '../labels';
 import { FraudDispositionForm } from './FraudDispositionForm';
+import { ApproveOutcomeForm, RecordOutcomeForm } from './InvestigationForms';
 
 export const metadata: Metadata = { title: 'Fraud alerts' };
 export const dynamic = 'force-dynamic';
@@ -17,10 +19,12 @@ const BAND_TONE = { high: 'critical', medium: 'warning', low: 'neutral' } as con
 
 export default async function OpsFraudPage() {
   const actor = await requirePageRole('ops', 'fraud_investigator', 'claims_manager');
-  const { rows, mix } = await read(async (db, at) => {
-    const [rows, mix] = await Promise.all([opsFraudAlerts(db, actor, at), opsFraudMix(db, actor, at)]);
-    return { rows, mix };
+  const { rows, mix, cases, nowMs } = await read(async (db, at) => {
+    const [rows, mix, cases] = await Promise.all([opsFraudAlerts(db, actor, at), opsFraudMix(db, actor, at), opsInvestigations(db, actor, at)]);
+    return { rows, mix, cases, nowMs: at.getTime() };
   });
+  const isInvestigator = actor.roles.includes('fraud_investigator');
+  const isManager = actor.roles.includes('claims_manager');
   const BAND_ORDER = ['high', 'medium', 'low'];
   const bandSegments = [...mix.byBand].sort((a, b) => BAND_ORDER.indexOf(a.band) - BAND_ORDER.indexOf(b.band)).map((b) => ({ label: titleCase(b.band), value: b.count }));
   const layerData = mix.byLayer.map((l) => ({ label: titleCase(l.layer), value: l.count }));
@@ -82,6 +86,46 @@ export default async function OpsFraudPage() {
           </CardBody></Card>
         </div>
       </div>
+
+      <Card id="investigations">
+        <CardHeader title="Open investigations" icon="briefcase"
+          subtitle="The field agency adds findings. The SIU records the outcome, and a different claims manager approves it. The claim is then decided by people." />
+        <CardBody>
+          {cases.length ? (
+            <ul className="pg-list pg-list--divided" role="list">
+              {cases.map((c) => {
+                const overdue = !c.outcome && Date.parse(c.deadlineAt) < nowMs;
+                const ownOutcome = c.outcomeById === actor.id;
+                return (
+                  <li key={c.caseNo} className="pg-stack pg-stack--tight">
+                    <div className="pg-cluster pg-cluster--between">
+                      <span><strong className="pg-num">{c.caseNo}</strong> <span className="pg-muted">· Claim</span> <Link href={`/ops/claims/${c.claimNo}`} className="pg-num">{c.claimNo}</Link> <span className="pg-muted">· {c.holder}</span></span>
+                      {c.outcome
+                        ? <StatusChip tone="warning" size="sm">{CASE_OUTCOME_LABELS[c.outcome] ?? c.outcome} · awaiting approval</StatusChip>
+                        : <StatusChip tone={overdue ? 'critical' : 'info'} size="sm" icon="clock">{overdue ? 'Deadline passed' : `Due ${formatDate(c.deadlineAt)}`}</StatusChip>}
+                    </div>
+                    <p className="pg-small">{c.brief}</p>
+                    <p className="pg-small pg-muted">{c.fieldPartner ? `Field agency: ${c.fieldPartner}` : 'No field agency assigned'} · Opened {formatDate(c.openedAt)}</p>
+                    {c.findings.length ? (
+                      <ul className="pg-list" role="list" aria-label={`Findings on ${c.caseNo}`}>
+                        {c.findings.map((f, i) => <li key={i} className="pg-small">{f.text}{f.by ? <span className="pg-muted"> · {f.by}{f.at ? `, ${formatDate(f.at)}` : ''}</span> : null}</li>)}
+                      </ul>
+                    ) : <p className="pg-small pg-muted">No findings yet.</p>}
+                    {c.outcome ? (
+                      <p className="pg-small">Recorded by {c.outcomeBy ?? 'the SIU'}{c.fraudCategory ? ` · ${FRAUD_CATEGORY_LABELS[c.fraudCategory] ?? c.fraudCategory}` : ''}: {c.outcomeNote}</p>
+                    ) : null}
+                    {!c.outcome && isInvestigator ? <RecordOutcomeForm caseNo={c.caseNo} /> : null}
+                    {!c.outcome && !isInvestigator ? <p className="pg-small pg-muted">Waiting for the SIU to record an outcome.</p> : null}
+                    {c.outcome && isManager && !ownOutcome ? <ApproveOutcomeForm caseNo={c.caseNo} /> : null}
+                    {c.outcome && isManager && ownOutcome ? <p className="pg-small pg-muted">You recorded this outcome, so another claims manager approves it.</p> : null}
+                    {c.outcome && !isManager ? <p className="pg-small pg-muted">Waiting for a claims manager to approve.</p> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <EmptyState title="No open investigations" body="A case opened from an alert appears here until its outcome is approved." icon="briefcase" compact />}
+        </CardBody>
+      </Card>
     </div>
   );
 }

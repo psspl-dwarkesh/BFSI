@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
+import { visionConfigured } from '@/server/adapters/vision';
 import { customerPolicies } from '@/server/read/customer';
 import { Alert, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatusChip, type IconName } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
@@ -39,7 +40,8 @@ export default async function NewClaimPage({ searchParams }: { searchParams: Pro
       <div className="cp-cols cp-cols--wide-side">
         <Card><CardBody className="pg-stack">
           {partnerNote ? <Alert tone="info" compact>{partnerNote}</Alert> : null}
-          {policies.length ? <ClaimForm policies={policies.map(({ id, plan, policyNo, line }) => ({ id, plan, policyNo, line }))} network={network} preselect={preselect} requestKey={randomUUID()} locale={locale} />
+          {policies.length ? <ClaimForm policies={policies.map(({ id, plan, policyNo, line }) => ({ id, plan, policyNo, line }))} network={network} preselect={preselect} requestKey={randomUUID()} locale={locale}
+            photoSuggestions={visionConfigured()} />
             : <EmptyState title={hi ? 'आपके खाते पर कोई पॉलिसी नहीं मिली' : 'No policies found on your account'} />}
         </CardBody></Card>
         <aside className="cp-side">

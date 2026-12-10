@@ -4,6 +4,7 @@
 // broadly across the platform but only for data the control console presents.
 import 'server-only';
 import type { Db } from '../db.ts';
+import { withKnownPoints, type KillSwitchView } from '../domain/kill-switches.ts';
 import type { Role, StatusTone } from '../core/types.ts';
 
 // ------------------------------------------------------------------ tone helpers (pure)
@@ -144,6 +145,9 @@ export type AdminConfigVersion = {
   authorName: string | null;
   approver: string | null;
   approverName: string | null;
+  /** The named person who answers for what this rule does (distinct from the author and the approver). */
+  businessOwnerId: string | null;
+  businessOwnerName: string | null;
   createdAt: string;
   approvedAt: string | null;
   liveAt: string | null;
@@ -153,10 +157,12 @@ async function configVersions(db: Db, kind: string): Promise<AdminConfigVersion[
   return db.query<AdminConfigVersion>(
     `select ci.id, ci.kind, ci.key, ci.version, ci.state, ci.reason, ci.body,
             ci.author, au.display_name as "authorName", ci.approver, ap.display_name as "approverName",
+            ci.business_owner_id::text as "businessOwnerId", bo.display_name as "businessOwnerName",
             ci.created_at::text as "createdAt", ci.approved_at::text as "approvedAt", ci.live_at::text as "liveAt"
        from insure.config_items ci
        left join insure.users au on au.id::text = ci.author
        left join insure.users ap on ap.id::text = ci.approver
+       left join insure.users bo on bo.id = ci.business_owner_id
       where ci.kind = $1
       order by ci.key, ci.version desc`, [kind]);
 }
@@ -203,14 +209,18 @@ export type AdminTemplateRow = {
   compliance: string | null;
   reason: string;
   liveAt: string | null;
+  businessOwnerId: string | null;
+  businessOwnerName: string | null;
 };
 
 export async function adminTemplates(db: Db): Promise<AdminTemplateRow[]> {
   const rows = await db.query<AdminConfigVersion>(
     `select ci.id, ci.kind, ci.key, ci.version, ci.state, ci.reason, ci.body,
             ci.author, null as "authorName", ci.approver, null as "approverName",
+            ci.business_owner_id::text as "businessOwnerId", bo.display_name as "businessOwnerName",
             ci.created_at::text as "createdAt", ci.approved_at::text as "approvedAt", ci.live_at::text as "liveAt"
        from insure.config_items ci
+       left join insure.users bo on bo.id = ci.business_owner_id
       where ci.kind = 'template' and ci.state = 'live'
       order by ci.key`);
   return rows.map((r) => {
@@ -221,6 +231,7 @@ export async function adminTemplates(db: Db): Promise<AdminTemplateRow[]> {
       channels: Array.isArray(body.channels) ? body.channels : [],
       compliance: body.compliance ?? null,
       reason: r.reason, liveAt: r.liveAt,
+      businessOwnerId: r.businessOwnerId, businessOwnerName: r.businessOwnerName,
     };
   });
 }
@@ -235,6 +246,8 @@ export type AdminModelRow = {
   stage: string;
   riskTier: string;
   ownerName: string | null;
+  /** The named business owner, who answers for what the model decides. The model owner above runs it. */
+  businessOwnerName: string | null;
   metrics: Record<string, number>;
   drift: Array<{ month?: string; psi?: number }>;
   decisionLogging: boolean;
@@ -246,11 +259,12 @@ export type AdminModelRow = {
 export function adminModels(db: Db): Promise<AdminModelRow[]> {
   return db.query<AdminModelRow>(
     `select m.id, m.model_key as "modelKey", m.version, m.purpose, m.stage, m.risk_tier as "riskTier",
-            u.display_name as "ownerName", m.metrics, m.drift, m.decision_logging as "decisionLogging",
+            u.display_name as "ownerName", bo.display_name as "businessOwnerName", m.metrics, m.drift, m.decision_logging as "decisionLogging",
             m.validation_report as "validationReport", m.registered_at::text as "registeredAt",
             m.promoted_at::text as "promotedAt"
        from insure.models m
        left join insure.users u on u.id = m.owner_id
+       left join insure.users bo on bo.id = m.business_owner_id
       order by m.model_key, array_position(array['champion','challenger','shadow','retired'], m.stage), m.version`);
 }
 
@@ -310,7 +324,7 @@ export function adminAuditEvents(db: Db, limit = 100): Promise<AdminAuditRow[]> 
 
 export type AdminHealth = {
   settings: Array<{ key: string; value: unknown; updatedAt: string | null }>;
-  killSwitches: Array<{ decisionPoint: string; scope: string; active: boolean; reason: string | null; changedAt: string | null }>;
+  killSwitches: KillSwitchView[];
   catastrophes: Array<{ id: string; code: string; name: string; regions: string[]; active: boolean; declaredAt: string; endsAt: string | null }>;
   queues: Array<{ queueRole: string; open: number; inProgress: number }>;
   domainEventsRecent: number;
@@ -340,7 +354,7 @@ export async function adminHealth(db: Db, nowIso: string): Promise<AdminHealth> 
          from insure.domain_events`, [nowIso]),
   ]);
   return {
-    settings, killSwitches, catastrophes, queues,
+    settings, killSwitches: withKnownPoints(killSwitches), catastrophes, queues,
     domainEventsRecent: events?.recent ?? 0,
     domainEventsTotal: events?.total ?? 0,
   };

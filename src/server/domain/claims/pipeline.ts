@@ -13,6 +13,7 @@ import {
   type CoverageInput, type HealthBillLine, type HealthProductRules, type ProductRules, type RuleOutcome, type RuleResult,
 } from '../../engines/index.ts';
 import { applyCorePolicy, fetchCorePolicy, type CoreDifference } from '../../adapters/core-policy.ts';
+import { isPaused } from '../kill-switches.ts';
 import { notifyParty } from '../notify.ts';
 import { createTask } from '../tasks.ts';
 import { loadClaim, moveClaim, pauseClock, resumeClock, shortRef, type ClaimRow } from './common.ts';
@@ -355,8 +356,7 @@ export async function runValidation(outer: Ctx, claimId: string): Promise<{ stat
 }
 
 async function stpGate(ctx: Ctx, claim: ClaimRow, amountPaise: number, coverageOverall: 'pass' | 'fail' | 'refer', minConf: number | null, authenticityFlags: number, fraudBand: 'low' | 'medium' | 'high', t: ClaimThresholds) {
-  const kill = await ctx.db.maybe<{ active: boolean }>(
-    "select bool_or(active) as active from insure.kill_switches where decision_point = 'stp' and scope in ('all', $1, $2)", [claim.product_code, claim.region ?? '']);
+  const paused = await isPaused(ctx.db, ['claim_stp'], [claim.product_code, claim.region]);
   const payee = await ctx.db.maybe<{ verified_at: string | null; cooling_off_until: string | null }>(
     "select verified_at::text, cooling_off_until::text from insure.payee_accounts where owner_party_id = $1 and status = 'active' order by created_at desc limit 1", [claim.party_id]);
   const openGrievance = await ctx.db.maybe("select 1 from insure.grievances where party_id = $1 and status not in ('resolved','closed')", [claim.party_id]);
@@ -368,7 +368,7 @@ async function stpGate(ctx: Ctx, claim: ClaimRow, amountPaise: number, coverageO
     amountPaise, capPaise: t.stpCapPaise[claim.claim_type] ?? 0, coverageOverall, mandatoryDocsPresent: docsOk, minDocConfidence: minConf,
     confidenceThreshold: t.confidenceThreshold, authenticityFlags, fraudBand, watchlistHit: false,
     payeeVerified: Boolean(payee?.verified_at), payeeInCoolingOff: Boolean(payee?.cooling_off_until && Date.parse(payee.cooling_off_until) > ctx.now.getTime()),
-    openGrievance: Boolean(openGrievance), openInvestigation: Boolean(openInv), legalNotice: false, killSwitchActive: Boolean(kill?.active),
+    openGrievance: Boolean(openGrievance), openInvestigation: Boolean(openInv), legalNotice: false, killSwitchActive: paused,
     dailyCapRemainingPaise: t.dailyStpCapPaise - today.total, providerDailyCapRemainingPaise: null, providerExcluded: false,
     samplingRatePercent: t.samplingRatePercent, sampleSeed: claim.claim_no ?? claim.id,
   });

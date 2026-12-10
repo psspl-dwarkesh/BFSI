@@ -205,12 +205,12 @@ export type DamageCaptureInput = {
   city: string;
   panels: Array<{ panel: string; severity: 'minor' | 'moderate' | 'severe' }>;
   vehicleAgeMonths: number;
-  seed: string; // deterministic jitter
 };
 
-export type AiEstimate = {
-  modelRef: string;  // 'model:damage-cv@1.4'
-  lines: Array<MotorEstimateLine & { confidence: number }>;
+/** The guided estimate: the marked parts priced from a table. It carries no confidence because nothing is read or inferred. */
+export type DamageEstimate = {
+  modelRef: string;  // 'calc:guided-damage@2026.12'
+  lines: MotorEstimateLine[];
   totalPaise: number;
   advisory: true;
 };

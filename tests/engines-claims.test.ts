@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  DEFAULT_HEALTH_RULES, DEFAULT_MOTOR_RULES, REASON_CODES, adjudicateHealthBill, aiDamageEstimate, auditBucket,
+  DEFAULT_HEALTH_RULES, DEFAULT_MOTOR_RULES, REASON_CODES, adjudicateHealthBill, guidedDamageEstimate, auditBucket,
   calculateMotor, compareEstimates, depreciationPercent, evaluateCoverage, evaluateStp, reasonText, resolveCopayPercent,
   scoreFraud, triageClaim,
 } from '../src/server/engines/index.ts';
@@ -323,20 +323,21 @@ describe('estimate comparison and AI damage estimate', () => {
     assert.equal(out.withinTolerance, false);
   });
 
-  it('produces a deterministic advisory estimate', () => {
+  it('prices the marked parts the same way every time, with no confidence figure', () => {
     const capture = {
-      make: 'Maruti Suzuki', model: 'Baleno', city: 'Pune', vehicleAgeMonths: 30, seed: 'CL-200101',
+      make: 'Maruti Suzuki', model: 'Baleno', city: 'Pune', vehicleAgeMonths: 30,
       panels: [{ panel: 'front_bumper', severity: 'severe' as const }, { panel: 'fender_left', severity: 'minor' as const }],
     };
-    const a = aiDamageEstimate(capture);
-    assert.deepEqual(aiDamageEstimate(capture), a);
-    assert.equal(a.modelRef, 'model:damage-cv@1.4');
+    const a = guidedDamageEstimate(capture);
+    assert.deepEqual(guidedDamageEstimate(capture), a);
+    assert.equal(a.modelRef, 'calc:guided-damage@2026.12');
     assert.equal(a.advisory, true);
-    assert.ok(a.lines.every((l) => l.confidence >= 0.62 && l.confidence <= 0.94));
+    assert.ok(a.lines.every((l) => !('confidence' in l)));
     assert.equal(a.totalPaise, a.lines.reduce((s, l) => s + l.claimedPaise, 0));
-    const premium = aiDamageEstimate({ ...capture, make: 'BMW' });
+    const premium = guidedDamageEstimate({ ...capture, make: 'BMW' });
     assert.ok(premium.totalPaise > a.totalPaise);
-    assert.notDeepEqual(aiDamageEstimate({ ...capture, seed: 'CL-200102' }).lines.map((l) => l.claimedPaise), a.lines.map((l) => l.claimedPaise));
+    const town = guidedDamageEstimate({ ...capture, city: 'Nashik' });
+    assert.ok(a.totalPaise > town.totalPaise, 'metro labour and paint cost more');
   });
 });
 

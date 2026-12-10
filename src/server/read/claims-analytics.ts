@@ -7,7 +7,9 @@
 // - Registered: the first status-history move into `registered` (claim creation time if there is none).
 // - Decision: the first final claim decision (approved, partly approved or rejected; subject `claim`).
 // - Paid: the first confirmed claim-settlement payment (the first move into `paid` if there is none).
-// - Straight-through: an approval decided by rule (`rule:STP…` or `rule:MOTOR-CASH…`) over all approvals.
+// - Straight-through: an approval decided by any rule, with no person deciding, over all approvals. That covers
+//   straight-through reimbursements (`rule:STP…`), cash settlements (`rule:MOTOR-CASH…`), repairs authorised within
+//   tolerance (`rule:MOTOR-AUTH…`) and cashless discharges approved by the pre-authorisation rules (`rule:PREAUTH…`).
 import 'server-only';
 import type { ClaimStatus, ClaimType } from '../core/types.ts';
 import type { Db } from '../db.ts';
@@ -17,7 +19,7 @@ export type ClaimsAnalyticsFilter = { period: Period; line: LineFilter };
 
 const FINAL = `('approved','partly_approved','rejected')`;
 const APPROVALS = `('approved','partly_approved')`;
-const BY_RULE = `(d.decided_by_rule like 'rule:STP%' or d.decided_by_rule like 'rule:MOTOR-CASH%')`;
+const BY_RULE = `(d.decided_by_rule is not null)`;
 /** Statuses with no stage time worth measuring: the claim has left the pipeline. */
 const NOT_A_STAGE = `('draft','paid','closed','rejected','withdrawn','closed_awaiting_documents')`;
 
