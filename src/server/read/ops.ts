@@ -467,3 +467,56 @@ export async function opsDashboards(db: Db, at: Date): Promise<{
     byStatus, byLane, workload, slaByStage,
   };
 }
+
+// ================================================================ C8/O2 · Deduction disputes on one claim
+export type OpsDisputeRow = {
+  id: string;
+  lineDescription: string;
+  deductionPaise: number;
+  reason: string;
+  raisedByKind: string;
+  raisedAt: string;
+  dueAt: string;
+  status: string;
+  response: string | null;
+  revisedPaise: number | null;
+};
+
+/** Open and resolved deduction disputes on a claim, for the reviewer who answers them (§15.1). */
+export function opsClaimDisputes(db: Db, claimNo: string) {
+  return db.query<OpsDisputeRow>(
+    `select d.id, l.description as "lineDescription", l.deduction_paise as "deductionPaise", d.reason,
+            d.raised_by_kind as "raisedByKind", d.raised_at::text as "raisedAt", d.due_at::text as "dueAt",
+            d.status, d.response, d.revised_paise as "revisedPaise"
+       from insure.disputes d
+       join insure.claims c on c.id = d.claim_id
+       join insure.assessment_lines l on l.id = d.line_id
+      where c.claim_no = $1
+      order by (d.status = 'open') desc, d.raised_at desc`, [claimNo]);
+}
+
+// ================================================================ C15/O · Service requests (policy changes)
+export type OpsServiceRequestRow = {
+  id: string;
+  requestNo: string;
+  kind: string;
+  holder: string;
+  policyNo: string | null;
+  summary: string | null;
+  status: string;
+  raisedAt: string;
+  dueAt: string;
+};
+
+/** Open and recently closed policy-change requests, for the contact centre and renewal operations queue. */
+export function opsServiceRequests(db: Db, open: boolean) {
+  const where = open ? "s.status in ('open','in_progress')" : "s.status not in ('open','in_progress')";
+  return db.query<OpsServiceRequestRow>(
+    `select s.id, s.request_no as "requestNo", s.kind, py.name as holder, p.policy_no as "policyNo",
+            s.details ->> 'summary' as summary, s.status, s.raised_at::text as "raisedAt", s.due_at::text as "dueAt"
+       from insure.service_requests s
+       join insure.parties py on py.id = s.party_id
+       left join insure.policies p on p.id = s.policy_id
+      where ${where}
+      order by ${open ? 's.due_at' : 's.completed_at desc nulls last'} limit 100`);
+}

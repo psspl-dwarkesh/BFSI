@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole, requirePortal } from '@/server/portal';
-import { flagPriority, reassignClaim } from '@/server/domain/claims/decisions';
+import { flagPriority, reassignClaim, resolveDispute } from '@/server/domain/claims/decisions';
 import { afterDocumentArrived, draftQueryItems, raiseQuery, type QueryItem } from '@/server/domain/claims/queries';
 import { DomainError } from '@/server/db';
 import { confirmClaimDocumentField } from '@/server/domain/claims/documents';
@@ -139,4 +139,25 @@ export async function revealContactAction(claimNo: string, field: ContactField, 
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Say why you need to see it.' };
   const result = await command('ops.claim.reveal_contact', (ctx) => revealClaimContact(ctx, parsed.data.claimNo, parsed.data.field, parsed.data.reason));
   return result.ok ? { value: result.data } : { error: result.error };
+}
+
+/** C8/O2: an independent reviewer (not a decider on the claim) answers a deduction dispute within 48 hours. If it
+ * is overturned in whole or part, the domain books the refund and pays it. Maker-checker is enforced inside. */
+export async function resolveDisputeAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'senior_processor', 'claims_manager', 'review_committee');
+  const parsed = z.object({
+    claimNo: z.string().trim().min(1),
+    disputeId: z.uuid(),
+    outcome: z.enum(['upheld', 'overturned', 'partly_overturned']),
+    response: z.string().trim().min(20, 'Write a plain-language answer for the customer (at least 20 characters).').max(2000),
+    revisedRupees: z.string().trim().optional(),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the answer.';
+  const { claimNo, disputeId, outcome, response, revisedRupees } = parsed.data;
+  const revisedPaise = outcome === 'partly_overturned' ? rupeesToPaise(revisedRupees ?? '') : undefined;
+  if (outcome === 'partly_overturned' && !revisedPaise) return 'Enter the amount to refund, in rupees.';
+  const result = await command('ops.claim.resolve_dispute', (ctx) => resolveDispute(ctx, disputeId, { outcome, response, revisedPaise: revisedPaise ?? undefined }));
+  if (!result.ok) return result.error;
+  revalidatePath(`/ops/claims/${claimNo}`);
+  return null;
 }

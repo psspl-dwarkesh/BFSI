@@ -325,3 +325,15 @@ export async function customerDisclosures(db: Db, actor: UserActor) {
     members: members.map((m) => ({ ...m, disclosures: disclosures.filter((d) => d.memberId === m.id).map(({ memberId, ...rest }) => rest) })),
   };
 }
+
+// ------------------------------------------------------------------ policy change requests (C15)
+export type PolicyChangeRow = { requestNo: string; kind: string; policyNo: string | null; summary: string | null; status: string; raisedAt: string; completedAt: string | null };
+
+/** The customer's own policy-change (service) requests, newest first. */
+export async function customerServiceRequests(db: Db, actor: UserActor): Promise<PolicyChangeRow[]> {
+  return db.query<PolicyChangeRow>(
+    `select s.request_no as "requestNo", s.kind, p.policy_no as "policyNo", s.details ->> 'summary' as summary,
+            s.status, s.raised_at::text as "raisedAt", s.completed_at::text as "completedAt"
+       from insure.service_requests s left join insure.policies p on p.id = s.policy_id
+      where s.party_id = $1 order by s.raised_at desc`, [actor.partyId]);
+}

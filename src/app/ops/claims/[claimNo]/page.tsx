@@ -11,13 +11,14 @@ import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { canRevealContact, maskEmail, maskMobile } from '@/server/policy';
-import { opsClaim360 } from '@/server/read/ops';
+import { opsClaim360, opsClaimDisputes } from '@/server/read/ops';
 import {
   Alert, Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, KeyValueList, LineItemTable, MaskedField,
   Meter, PageHeader, PromiseClock, StatTile, StatusChip, Timeline, type DataTableColumn,
 } from '@/ui';
 import { CHANNEL_LABELS, CLAIM_TYPE_LABELS, DOC_STATE_TONE, FRAUD_STATUS_LABELS, LANE_LABELS, slaLabel, titleCase } from '../../labels';
-import { CaseActions } from './CaseActions';
+import { ResolveDisputeForm } from './ResolveDisputeForm';
+import { CaseActions } from './CaseActions';
 import { revealContactAction } from './actions';
 import { DocumentReadings } from './DocumentReadings';
 import { liveConfig, type ClaimThresholds } from '@/server/config';
@@ -35,10 +36,13 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
   const canFlag = actor.roles.some((r) => ['retention_specialist', 'claims_manager', 'grievance_officer'].includes(r));
   const canQuery = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'medical_officer', 'motor_assessor', 'claims_manager'].includes(r));
   const canReassign = actor.roles.includes('claims_manager');
-  const canReveal = canRevealContact(actor);
+  const canReveal = canRevealContact(actor);
   const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
-  const { data, offsetMs, staff, bill, motor, threshold, draft } = await read(async (db, at) => ({
+  const canResolveDispute = actor.roles.some((r) => ['senior_processor', 'claims_manager', 'review_committee'].includes(r));
+  const { data, offsetMs, staff, bill, motor, threshold, draft, disputes, nowMs } = await read(async (db, at) => ({
     data: await opsClaim360(db, actor, at, claimNo),
+    disputes: await opsClaimDisputes(db, claimNo),
+    nowMs: at.getTime(),
     bill: await billView(db, claimNo),
     motor: await motorOfferView(db, at, claimNo),
     threshold: (await liveConfig<ClaimThresholds>('threshold', 'claims', db)).body.confidenceThreshold,
@@ -308,6 +312,34 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
             ) : <EmptyState title="No messages on this claim" body="Claim-level messages to the customer appear here." compact icon="message" />}
           </CardBody>
         </Card>
+
+        {/* ---------------------------------------------------------------- deduction disputes */}
+        {disputes.length ? (
+          <Card id="disputes">
+            <CardHeader title="Deduction disputes" icon="scale" subtitle="Questions on a deducted line. A reviewer who did not decide the claim answers within 48 hours." />
+            <CardBody>
+              <ul className="pg-list pg-list--divided" role="list">
+                {disputes.map((d) => {
+                  const overdue = d.status === 'open' && Date.parse(d.dueAt) < nowMs;
+                  return (
+                    <li key={d.id} className="pg-stack pg-stack--tight">
+                      <div className="pg-cluster pg-cluster--between">
+                        <span>{d.lineDescription} <span className="pg-muted">· deducted</span> <Amount paise={d.deductionPaise} variant="deduction" /></span>
+                        {d.status === 'open'
+                          ? <StatusChip tone={overdue ? 'critical' : 'info'} size="sm" icon="clock">{overdue ? 'Answer overdue' : `Due ${formatDate(d.dueAt)}`}</StatusChip>
+                          : <StatusChip tone={d.status === 'upheld' ? 'neutral' : 'good'} size="sm">{titleCase(d.status.replace(/_/g, ' '))}</StatusChip>}
+                      </div>
+                      <p className="pg-small">Raised by the {d.raisedByKind} on {formatDate(d.raisedAt)}: {d.reason}</p>
+                      {d.status !== 'open' && d.response ? <p className="pg-small pg-muted">Answer: {d.response}{d.revisedPaise ? <> · refunded <Amount paise={d.revisedPaise} /></> : null}</p> : null}
+                      {d.status === 'open' && canResolveDispute ? <ResolveDisputeForm claimNo={h.claimNo} disputeId={d.id} /> : null}
+                      {d.status === 'open' && !canResolveDispute ? <p className="pg-small pg-muted">A senior processor or manager who did not decide this claim answers the dispute.</p> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardBody>
+          </Card>
+        ) : null}
 
         {/* ---------------------------------------------------------------- related claims */}
         <Card>

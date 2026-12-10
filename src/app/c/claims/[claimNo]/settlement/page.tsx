@@ -6,6 +6,9 @@ import { requirePortal } from '@/server/portal';
 import { customerSettlement } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, KeyValue, LineItemTable, PageHeader, StatTile } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
+import { DisputeLineForm } from './DisputeLineForm';
+
+type DisputeStatus = 'none' | 'open' | 'upheld' | 'overturned' | 'partly_overturned';
 
 export const generateMetadata = async ({ params }: { params: Promise<{ claimNo: string }> }) =>
   localTitle('Settlement statement', 'निपटान विवरण', (await params).claimNo);
@@ -24,6 +27,9 @@ export default async function SettlementPage({ params }: { params: Promise<{ cla
   const paid = confirmed.reduce((n, p) => n + p.amountPaise + p.interestPaise, 0);
   const claimed = showLines && record.assessment ? record.assessment.totalClaimedPaise : null;
   const payable = showLines && record.assessment ? record.assessment.totalPayablePaise : null;
+  const deductedLines = record.lines.filter((l) => l.deductionPaise > 0);
+  const statusOf = (lineId: string): DisputeStatus =>
+    (record.disputes.filter((d) => d.lineId === lineId).at(-1)?.status as DisputeStatus | undefined) ?? 'none';
   return (
     <div className="pg">
       <PageHeader title={title} subtitle={hi ? 'क्या मंज़ूर हुआ, क्या कटा और पैसा कहाँ पहुँचा।' : 'What was approved, what was deducted and where the money went.'} breadcrumbs={[{ label: claimNo, href: `/c/claims/${claimNo}` }, { label: title }]} />
@@ -57,6 +63,25 @@ export default async function SettlementPage({ params }: { params: Promise<{ cla
               }))} />
             </Card>
           ) : null}
+          {showLines && deductedLines.length ? (
+            <Card>
+              <CardHeader title={hi ? 'कोई कटौती गलत लगती है?' : 'Does a deduction look wrong?'} icon="help"
+                subtitle={hi ? 'किसी भी कटौती पर सवाल करें। एक अलग समीक्षक 48 घंटे में जवाब देगा।' : 'Question any deduction. An independent reviewer answers within 48 hours.'} />
+              <CardBody>
+                <ul className="pg-list pg-list--divided" role="list">
+                  {deductedLines.map((line) => (
+                    <li key={line.id} className="pg-cluster pg-cluster--between">
+                      <span className="pg-stack pg-stack--tight">
+                        <span>{line.description}</span>
+                        <span className="pg-small pg-muted">{hi ? 'कटौती' : 'Deducted'} <Amount paise={line.deductionPaise} locale={locale} variant="deduction" />{line.clause ? ` · ${line.clause}` : ''}</span>
+                      </span>
+                      <DisputeLineForm claimNo={claimNo} lineId={line.id} status={statusOf(line.id)} locale={hi ? 'hi' : 'en'} />
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          ) : null}
         </div>
         <aside className="cp-side">
           <Card>
@@ -75,9 +100,11 @@ export default async function SettlementPage({ params }: { params: Promise<{ cla
             </CardBody>
           </Card>
           <Card tone="muted">
-            <CardHeader title={hi ? 'निर्णय से असहमत?' : 'Disagree with a line?'} icon="help" level={3} />
+            <CardHeader title={hi ? 'असहमत हैं?' : 'Disagree with a line?'} icon="help" level={3} />
             <CardBody className="pg-stack">
-              <p className="pg-muted">{hi ? 'हर कटौती के साथ पॉलिसी की धारा दी गई है। सवाल हो तो हमें बताएँ।' : 'Every deduction names the policy clause behind it. If something looks wrong, tell us.'}</p>
+              <p className="pg-muted">{deductedLines.length
+                ? (hi ? 'हर कटौती के साथ पॉलिसी की धारा दी गई है। किसी भी मद पर ऊपर "इस मद पर सवाल" से समीक्षा माँगें।' : 'Every deduction names the policy clause behind it. Use "Question this line" above to ask an independent reviewer to look again.')
+                : (hi ? 'हर कटौती के साथ पॉलिसी की धारा दी गई है। सवाल हो तो हमें बताएँ।' : 'Every deduction names the policy clause behind it. If something looks wrong, tell us.')}</p>
               <div className="pg-actions">
                 <ButtonLink href="/c/grievances" size="sm" variant="secondary" icon="gavel">{hi ? 'शिकायत दर्ज करें' : 'Raise a complaint'}</ButtonLink>
                 <ButtonLink href="/c/payments" size="sm" variant="ghost" icon="bank">{hi ? 'भुगतान देखें' : 'All payments'}</ButtonLink>

@@ -92,6 +92,18 @@ export async function requestNomineeChange(ctx: Ctx, policyId: string, input: { 
   return raiseServiceRequest(ctx, { partyId: p.party_id, policyId, kind: 'nominee_change', details: input, dueDays: 7 });
 }
 
+/** C15: the customer asks to change a policy (fix a detail, add a member or vehicle, cancel or reinstate). The
+ * policy is resolved within the customer's own party, so one customer can never raise a change on another's policy.
+ * Staff pick it up on the service-request queue. */
+export async function raisePolicyChange(ctx: Ctx, input: { policyNo: string; kind: 'correction' | 'endorsement' | 'cancellation' | 'reinstatement'; summary: string }) {
+  const a = ctx.actor;
+  if (a.kind !== 'user' || !a.partyId) throw new ForbiddenError({ en: 'Sign in to raise a request', hi: 'अनुरोध दर्ज करने के लिए साइन इन करें।' });
+  if (input.summary.trim().length < 10) throw new DomainError('invalid', { en: 'Tell us what you want to change, in a sentence.', hi: 'बताइए आप क्या बदलना चाहते हैं, एक वाक्य में।' });
+  const policy = await ctx.db.maybe<{ id: string; party_id: string }>('select id, party_id from insure.policies where policy_no = $1', [input.policyNo]);
+  if (!policy || policy.party_id !== a.partyId) throw new ForbiddenError({ en: 'That policy is not on your account', hi: 'यह पॉलिसी आपके खाते में नहीं है।' });
+  return raiseServiceRequest(ctx, { partyId: a.partyId, policyId: policy.id, kind: input.kind, details: { summary: input.summary.trim() }, dueDays: 7 });
+}
+
 export async function raiseServiceRequest(ctx: Ctx, input: { partyId: string; policyId?: string | null; kind: 'port_out' | 'port_in' | 'cancellation' | 'correction' | 'contact_change' | 'endorsement' | 'nominee_change' | 'reinstatement'; details: Record<string, unknown>; dueDays: number }) {
   ownParty(ctx, input.partyId);
   const requestNo = await nextNumber(ctx, 'service_request_no_seq', 'SR-');

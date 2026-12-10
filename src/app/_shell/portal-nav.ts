@@ -37,6 +37,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/c/assistant', label: 'AI insights', icon: 'sparkle' },
     ] },
     { label: 'Account', links: [
+      { href: '/c/requests', label: 'Policy changes', icon: 'edit' },
       { href: '/c/grievances', label: 'Complaints', icon: 'gavel' },
       { href: '/c/notifications', label: 'Notifications', icon: 'bell' },
       { href: '/c/profile', label: 'Profile & consent', icon: 'user' },
@@ -70,6 +71,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
   ops: () => [
     { label: 'Overview', links: [
       { href: '/ops', label: 'Dashboard', icon: 'home' },
+      { href: '/ops/customers', label: 'Customer 360', icon: 'users', roles: ['contact_centre', 'claims_manager', 'retention_specialist', 'grievance_officer', 'renewal_ops'] },
     ] },
     { label: 'Claims', links: [
       { href: '/ops/claims', label: 'Claims', icon: 'file-text' },
@@ -86,12 +88,14 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/ops/payments', label: 'Payment operations', icon: 'bank', roles: ['finance_officer', 'claims_manager'] },
     ] },
     { label: 'Service', links: [
+      { href: '/ops/requests', label: 'Service requests', icon: 'edit', roles: ['contact_centre', 'renewal_ops', 'claims_manager', 'underwriter'] },
       { href: '/ops/grievances', label: 'Grievance desk', icon: 'gavel', roles: ['grievance_officer', 'claims_manager'] },
       { href: '/ops/renewals', label: 'Renewal campaigns', icon: 'trend-up', roles: ['renewal_ops', 'claims_manager'] },
     ] },
     { label: 'Oversight', links: [
       { href: '/ops/dashboards', label: 'Manager dashboards', icon: 'chart', roles: ['claims_manager'] },
       { href: '/ops/analytics', label: 'Claims analytics', icon: 'trend-up', roles: ['claims_manager'] },
+      { href: '/ops/reports', label: 'Regulatory report', icon: 'scale', roles: ['claims_manager', 'grievance_officer', 'finance_officer'] },
       { href: '/ops/scorecard', label: 'Value scorecard', icon: 'chart', roles: ['claims_manager'] },
       { href: '/ops/team', label: 'Team & access', icon: 'users', roles: ['claims_manager'] },
     ] },
@@ -111,6 +115,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/admin/thresholds', label: 'Thresholds', icon: 'toggle', roles: ['threshold_owner'] },
       { href: '/admin/templates', label: 'Templates', icon: 'mail', roles: ['template_admin'] },
       { href: '/admin/models', label: 'Model registry', icon: 'activity', roles: ['model_owner'] },
+      { href: '/admin/plans', label: 'Plans & pricing', icon: 'layers', roles: ['rules_configurator', 'threshold_owner', 'model_owner'] },
     ] },
     { label: 'Network', links: [
       { href: '/admin/network', label: 'Partner network', icon: 'hospital', roles: ['network_admin'] },

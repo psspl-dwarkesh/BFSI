@@ -7,10 +7,12 @@ import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsFraudAlerts, opsInvestigations } from '@/server/read/ops';
 import { opsFraudMix } from '@/server/read/ops-overview';
+import { opsFraudNetwork } from '@/server/read/fraud-network';
 import { BarChart, Badge, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import { CASE_OUTCOME_LABELS, FRAUD_CATEGORY_LABELS, FRAUD_STATUS_LABELS, titleCase } from '../labels';
 import { FraudDispositionForm } from './FraudDispositionForm';
 import { ApproveOutcomeForm, RecordOutcomeForm } from './InvestigationForms';
+import { FraudNetworkGraph } from './FraudNetworkGraph';
 
 export const metadata: Metadata = { title: 'Fraud alerts' };
 export const dynamic = 'force-dynamic';
@@ -19,9 +21,9 @@ const BAND_TONE = { high: 'critical', medium: 'warning', low: 'neutral' } as con
 
 export default async function OpsFraudPage() {
   const actor = await requirePageRole('ops', 'fraud_investigator', 'claims_manager');
-  const { rows, mix, cases, nowMs } = await read(async (db, at) => {
-    const [rows, mix, cases] = await Promise.all([opsFraudAlerts(db, actor, at), opsFraudMix(db, actor, at), opsInvestigations(db, actor, at)]);
-    return { rows, mix, cases, nowMs: at.getTime() };
+  const { rows, mix, cases, network, nowMs } = await read(async (db, at) => {
+    const [rows, mix, cases, network] = await Promise.all([opsFraudAlerts(db, actor, at), opsFraudMix(db, actor, at), opsInvestigations(db, actor, at), opsFraudNetwork(db, actor, at)]);
+    return { rows, mix, cases, network, nowMs: at.getTime() };
   });
   const isInvestigator = actor.roles.includes('fraud_investigator');
   const isManager = actor.roles.includes('claims_manager');
@@ -86,6 +88,15 @@ export default async function OpsFraudPage() {
           </CardBody></Card>
         </div>
       </div>
+
+      <Card id="network">
+        <CardHeader title="Network view" icon="network"
+          subtitle="Rings where two or more claims share a policyholder, hospital, garage or bank account, and at least one is flagged." />
+        <CardBody>
+          {network.ringCount ? <FraudNetworkGraph nodes={network.nodes} edges={network.edges} />
+            : <EmptyState title="No shared links in your scope" body="A ring appears here when flagged claims share a party, provider or bank account." icon="network" compact />}
+        </CardBody>
+      </Card>
 
       <Card id="investigations">
         <CardHeader title="Open investigations" icon="briefcase"

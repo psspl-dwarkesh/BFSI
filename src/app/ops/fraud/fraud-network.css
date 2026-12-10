@@ -1,0 +1,34 @@
+/* Fraud network graph (O6). An SVG ring view: claim nodes linked to the entities they share. Colours come from
+   tokens so the dark theme and print both work. SVG user units inside the viewBox are the one place px-like
+   numbers are allowed. */
+.fn {
+  width: 100%;
+  overflow-x: auto;
+}
+.fn__svg {
+  width: 100%;
+  height: auto;
+  min-width: 34rem;
+  display: block;
+}
+.fn__edge { stroke: var(--border-strong); stroke-width: 1; opacity: 0.55; }
+.fn__entity-shape { fill: var(--surface-sunken); stroke: var(--border-strong); stroke-width: 1.5; }
+.fn__claim { stroke: var(--surface-card); stroke-width: 2; }
+.fn__claim--high { fill: var(--status-critical); }
+.fn__claim--medium { fill: var(--status-warning); }
+.fn__claim--low, .fn__claim--none { fill: var(--text-secondary); }
+.fn__label { fill: var(--text-primary); font-size: 11px; font-weight: 600; }
+.fn__label--muted { fill: var(--text-secondary); font-size: 10px; }
+.fn__icon { fill: var(--text-secondary); }
+
+.fn-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.fn-legend__item { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+.fn-legend__dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; flex: none; }
+.fn-legend__dot--high { background: var(--status-critical); }
+.fn-legend__dot--medium { background: var(--status-warning); }
+.fn-legend__dot--low { background: var(--text-secondary); }
+.fn-legend__dot--entity { border-radius: 0.125rem; background: var(--surface-sunken); border: 0.09375rem solid var(--border-strong); }
+
+@media print {
+  .fn__svg { min-width: 0; }
+}
