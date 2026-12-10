@@ -30,10 +30,10 @@ export default async function HelpPage() {
     ['camera', 'Photos and bills ready', 'Original bills, reports and photos of any damage.'], ['bank', 'A verified bank account', 'Money is paid only to a verified account.'],
   ];
   const tools: Array<[string, IconName, string, string]> = hi ? [
-    ['/c/assistant', 'message', 'सहायक से पूछें', 'आपके रिकॉर्ड पर आधारित जवाब'], ['/c/network', 'map-pin', 'अस्पताल या गैराज खोजें', 'कैशलेस नेटवर्क'],
+    ['/c/assistant', 'sparkle', 'AI इनसाइट्स से पूछें', 'आपके रिकॉर्ड पर आधारित जवाब'], ['/c/network', 'map-pin', 'अस्पताल या गैराज खोजें', 'कैशलेस नेटवर्क'],
     ['/c/grievances', 'gavel', 'शिकायत दर्ज करें', '14 दिन में जवाब'], ['/c/disclosures', 'heart-pulse', 'स्वास्थ्य जानकारी अपडेट', 'नई स्थिति बताएँ'],
   ] : [
-    ['/c/assistant', 'message', 'Ask the assistant', 'Answers from your own records'], ['/c/network', 'map-pin', 'Find a hospital or garage', 'The cashless network'],
+    ['/c/assistant', 'sparkle', 'Ask AI insights', 'Answers from your own records'], ['/c/network', 'map-pin', 'Find a hospital or garage', 'The cashless network'],
     ['/c/grievances', 'gavel', 'Raise a complaint', 'A reply within 14 days'], ['/c/disclosures', 'heart-pulse', 'Update health details', 'Tell us about a new condition'],
   ];
   const notices: Array<[string, string, string]> = hi ? [

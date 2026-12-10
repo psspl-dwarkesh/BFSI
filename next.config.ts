@@ -38,11 +38,12 @@ const OCR_FILES = [
   './node_modules/tesseract.js/**/*',
   './node_modules/tesseract.js-core/package.json',
   './node_modules/tesseract.js-core/index.js',
-  './node_modules/tesseract.js-core/tesseract-core-*lstm*',
-  // tesseract.js 7 passes a boolean where its Node core loader expects an OEM value, so on Node it always loads the
-  // full (non-LSTM) core that suits the CPU. Ship those too, or reading fails on the deployment with "Cannot find module".
-  ...['tesseract-core', 'tesseract-core-simd', 'tesseract-core-relaxedsimd']
-    .flatMap((core) => [`./node_modules/tesseract.js-core/${core}.js`, `./node_modules/tesseract.js-core/${core}.wasm`]),
+  // Each core is a loader (.js) that reads its WebAssembly (.wasm) from disk. tesseract.js 7 passes a boolean where its
+  // Node loader expects an OEM value, so on Node it loads the full core that suits the CPU, not the LSTM-only one: ship
+  // both, or reading fails on the deployment with "Cannot find module". The .wasm.js copies inline the same WebAssembly
+  // for browsers and are left out, which keeps about 11 MB off every function.
+  ...['', '-simd', '-relaxedsimd'].flatMap((cpu) => ['', '-lstm'].flatMap((model) =>
+    ['js', 'wasm'].map((ext) => `./node_modules/tesseract.js-core/tesseract-core${cpu}${model}.${ext}`))),
   './node_modules/@tesseract.js-data/eng/package.json',
   './node_modules/@tesseract.js-data/eng/index.js',
   './node_modules/@tesseract.js-data/eng/4.0.0_best_int/**/*',

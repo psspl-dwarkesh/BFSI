@@ -34,7 +34,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/c/renew', label: 'Renew', icon: 'refresh' },
       { href: '/c/network', label: 'Find a hospital or garage', icon: 'map-pin' },
       { href: '/c/payments', label: 'Payments & mandates', icon: 'bank' },
-      { href: '/c/assistant', label: 'Assistant', icon: 'sparkle' },
+      { href: '/c/assistant', label: 'AI insights', icon: 'sparkle' },
     ] },
     { label: 'Account', links: [
       { href: '/c/grievances', label: 'Complaints', icon: 'gavel' },

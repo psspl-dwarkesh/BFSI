@@ -1,5 +1,5 @@
-/* AI Analyst (control console). A messenger-style panel: header, scrolling thread with avatars, and a composer
-   docked at the bottom. Sizes in rem, %, dvh and clamp() only. */
+/* AI insights chat, shared by the customer portal (C13) and the control console. A messenger-style panel: header,
+   scrolling thread with avatars, and a composer docked at the bottom. Sizes in rem, %, dvh and clamp() only. */
 
 .aa-layout { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 
@@ -238,3 +238,15 @@
   .aa-bubble { break-inside: avoid; box-shadow: none; }
   .aa-bubble--user { background: none; color: inherit; border: var(--border-width) solid currentColor; }
 }
+
+/* Header with two actions (customer: talk to a person, new chat). On a phone they move to their own row under the
+   title, so the title keeps its width. */
+.aa-head__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 40rem) {
+  .aa-head:has(.aa-head__actions) { flex-wrap: wrap; row-gap: var(--space-2); }
+  .aa-head__actions { flex-basis: 100%; justify-content: flex-start; }
+  /* The customer portal has a bottom tab bar on phones: keep the composer above it. */
+  .ui-shell--tabbar .aa-chat { height: max(24rem, calc(100dvh - var(--topbar-height) - var(--tabbar-height) - var(--space-6) - env(safe-area-inset-bottom))); }
+}
+.aa-sources { margin: var(--space-2) 0 0; font-size: var(--text-xs); color: var(--text-secondary); }
+.aa-handoff { align-self: center; }

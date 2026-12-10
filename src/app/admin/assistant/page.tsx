@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { requirePortal } from '@/server/portal';
 import { AREA_LABELS, areasFor, openers, type AssistantAnswer } from '@/server/read/admin-assistant-intents';
 import { AdminAssistant } from './AdminAssistant';
-import './admin-assistant.css';
+import '@/app/_shell/ai-chat.css';
 
 export const metadata: Metadata = { title: 'AI insights' };
 export const dynamic = 'force-dynamic';

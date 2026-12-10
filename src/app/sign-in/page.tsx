@@ -3,9 +3,9 @@ import { QUICK_ROLES } from '@/server/auth/quick-roles';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getLocale } from '@/i18n';
-import { Alert, BrandMark, LanguageSwitch, Icon } from '@/ui';
+import { Alert, BrandMark, ButtonLink, LanguageSwitch, Icon } from '@/ui';
 import { getSessionState } from '@/server/session';
-import { quickSignInState, PORTAL_PATH, portalOf } from '@/server/portal';
+import { quickSignInState, PORTAL_KEY, PORTAL_PATH, portalOf } from '@/server/portal';
 import { ENTRY_PORTALS } from '../_shell/entry-portals';
 import { ROLE_PASSWORD } from '@/server/auth/sign-in-password';
 import { SignInPanel } from './SignInPanel';
@@ -25,6 +25,7 @@ const COPY = {
     persona: 'That account is not available.', back: 'Welcome page', story: 'A clear record at every handoff.',
     storyText: 'Customers, hospitals, garages, claim teams and admins work from one record, from first report to renewal.',
     facts: { portals: 'portals', lines: 'product lines', roles: 'roles' }, foot: 'On a shared device? Sign out when you finish.',
+    signedInAs: 'You are signed in as', continueTo: 'Continue to', orSwitch: 'Or pick another role below to switch.', portal: 'portal',
   },
   hi: {
     title: 'अभय इंश्योरेंस में साइन इन करें', lede: 'अपना कार्य ईमेल या मोबाइल नंबर और पासवर्ड डालें।',
@@ -36,6 +37,7 @@ const COPY = {
     persona: 'यह खाता उपलब्ध नहीं है।', back: 'स्वागत पेज', story: 'हर चरण का पूरा रिकॉर्ड।',
     storyText: 'ग्राहक, अस्पताल, गैराज, क्लेम टीम और एडमिन पहली सूचना से रिन्यूअल तक एक ही रिकॉर्ड पर काम करते हैं।',
     facts: { portals: 'पोर्टल', lines: 'प्रोडक्ट लाइन', roles: 'भूमिकाएँ' }, foot: 'साझा डिवाइस पर हैं? काम पूरा होने पर साइन आउट करें।',
+    signedInAs: 'आप इस नाम से साइन इन हैं:', continueTo: 'यहाँ जारी रखें:', orSwitch: 'या भूमिका बदलने के लिए नीचे कोई और भूमिका चुनें।', portal: 'पोर्टल',
   },
 } as const;
 
@@ -44,16 +46,24 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const next = typeof sp.next === 'string' ? sp.next : '';
   const as = typeof sp.as === 'string' ? sp.as : '';
   const error = typeof sp.error === 'string' ? sp.error : null;
+  const portalKey = typeof sp.portal === 'string' ? sp.portal : '';
   const [locale, session] = await Promise.all([getLocale(), getSessionState()]);
+  let current: { name: string; role: string | null; home: string; portal: string } | null = null;
   if (session.status === 'ready') {
-    // Already signed in: go straight to the requested screen when it is in this user's portal. A link that asks for
-    // a different profile (?as=…) shows this page so the visitor can switch.
-    const home = PORTAL_PATH[portalOf(session.actor)];
+    // Already signed in: a link into this user's own portal (a screen there, their own portal's sign-in, or their own
+    // profile) goes straight through. Anything else, plain /sign-in included, shows this page with a way back in, so a
+    // signed-in visitor can always reach the role cards and switch.
+    const own = portalOf(session.actor);
+    const home = PORTAL_PATH[own];
     const wantsOther = as !== '' && as !== session.actor.persona;
-    if (!wantsOther) redirect(/^\/[\w\-/]*$/.test(next) && next.startsWith(`${home}/`) ? next : home);
+    const deepLink = /^\/[\w\-/]*$/.test(next) && next.startsWith(`${home}/`);
+    const ownDoor = portalKey === PORTAL_KEY[own] || (as !== '' && as === session.actor.persona);
+    if (!wantsOther && (deepLink || ownDoor)) redirect(deepLink ? next : home);
+    current = { name: session.actor.name, role: null, home, portal: own };
   }
   const t = COPY[locale];
   const quick = await quickSignInState().catch(() => ({ enabled: false, personas: [] }));
+  if (current && session.status === 'ready') current.role = quick.personas.find((p) => p.id === session.actor.id)?.roleLabel ?? null;
   // A link can ask for a profile (?as=ops-medical): it takes the first card so the screen it opens is one that profile can use.
   const wanted = as && !(QUICK_ROLES as readonly string[]).includes(as) ? [as, ...QUICK_ROLES.slice(0, 4)] : [...QUICK_ROLES];
   const portalLabel = (portal: string) => ENTRY_PORTALS.find((e) => e.portal === portal)?.name[locale] ?? portal;
@@ -95,6 +105,17 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           {error === 'unavailable' ? <Alert tone="critical" role="alert">{t.unavailable}</Alert> : null}
           {error === 'demo-off' ? <Alert tone="warning" role="alert">{t.demoOff}</Alert> : null}
           {error === 'persona' ? <Alert tone="warning" role="alert">{t.persona}</Alert> : null}
+          {current ? (
+            <Alert
+              tone="info"
+              role="status"
+              className="signin__current"
+              title={`${t.signedInAs} ${current.name}${current.role ? ` (${current.role})` : ''}`}
+              actions={<ButtonLink href={current.home} variant="primary" size="sm" iconEnd="arrow-right">{t.continueTo} {portalLabel(current.portal)} {t.portal}</ButtonLink>}
+            >
+              {t.orSwitch}
+            </Alert>
+          ) : null}
           <SignInPanel
             next={next}
             preselect={as}

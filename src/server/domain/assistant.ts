@@ -384,7 +384,7 @@ async function store(ctx: Ctx, row: { conversationId: string; userId: string; su
 const stripFact = ({ text: _text, ...source }: Fact): Source => source;
 
 /** C13: a customer (or delegate/nominee) asks about their own claims, renewals or the network. */
-export async function askAssistant(ctx: Ctx, input: { message: string; conversationId?: string | null; claimNo?: string | null }): Promise<AssistantReply> {
+export async function askAssistant(ctx: Ctx, input: { message: string; conversationId?: string | null; claimNo?: string | null; lang?: Lang }): Promise<AssistantReply> {
   const actor = requireUser(ctx.actor);
   if (actor.userKind !== 'customer') throw new ForbiddenError('The customer assistant is for customers. Staff use the claim copilot');
   const message = input.message.trim();
@@ -393,7 +393,8 @@ export async function askAssistant(ctx: Ctx, input: { message: string; conversat
     "select count(*)::int as n from insure.assistant_messages where user_id = $1 and role = 'user' and at > $2::timestamptz - interval '1 hour'", [actor.id, ctx.now.toISOString()]);
   if (recent.n >= MAX_MESSAGES_PER_HOUR) throw new DomainError('rate_limited', { en: 'You have sent a lot of questions in the last hour. Please try again shortly, or ask to talk to a person.', hi: 'आपने पिछले एक घंटे में बहुत सारे सवाल भेजे हैं। थोड़ी देर बाद फिर कोशिश करें, या किसी व्यक्ति से बात करने को कहें।' }, 429);
 
-  const lang: Lang = actor.language === 'hi' ? 'hi' : 'en';
+  // The language the customer is reading the portal in, when the page says; otherwise their profile preference.
+  const lang: Lang = input.lang ?? (actor.language === 'hi' ? 'hi' : 'en');
   const conversationId = await assertConversation(ctx, actor, input.conversationId);
   const intent = detectIntent(message);
   const mentioned = (message.match(/\bCLM-[\w-]+\b/i)?.[0] ?? input.claimNo ?? null)?.toUpperCase() ?? null;

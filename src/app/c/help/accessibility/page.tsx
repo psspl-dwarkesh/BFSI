@@ -42,7 +42,7 @@ export default async function AccessibilityPage() {
             <CardBody className="pg-stack">
               <p className="pg-muted">{hi ? 'कोई बाधा मिले तो सहायक को बताएँ। हम उसे ठीक करेंगे।' : 'If anything gets in your way, tell the assistant and we will fix it.'}</p>
               <div className="pg-actions">
-                <ButtonLink href="/c/assistant" size="sm" icon="message">{hi ? 'सहायक से बात करें' : 'Talk to the assistant'}</ButtonLink>
+                <ButtonLink href="/c/assistant" size="sm" icon="sparkle">{hi ? 'AI इनसाइट्स से पूछें' : 'Ask AI insights'}</ButtonLink>
                 <ButtonLink href="/c/profile" size="sm" variant="secondary">{hi ? 'भाषा बदलें' : 'Change language'}</ButtonLink>
               </div>
               <Link className="pg-small" href="/c/help">{hi ? 'मदद पर लौटें' : 'Back to help'}</Link>

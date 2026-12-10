@@ -39,7 +39,7 @@ export default async function TermsPage() {
             <CardHeader title={hi ? 'आगे क्या करें' : 'Where to next'} icon="arrow-right" level={3} />
             <CardBody>
               <ul className="cp-quick" role="list">
-                {([['/c/help', 'help', hi ? 'मदद और गाइड' : 'Help and guides', hi ? 'कुछ होने पर क्या करें' : 'What to do when something happens'], ['/c/assistant', 'message', hi ? 'सहायक से पूछें' : 'Ask the assistant', hi ? 'आपके रिकॉर्ड पर आधारित जवाब' : 'Answers from your own records'], ['/c/help/privacy', 'lock', hi ? 'गोपनीयता सूचना' : 'Privacy notice', hi ? 'आपका डेटा और सहमति' : 'Your data and consent']] as Array<[string, IconName, string, string]>).map(([href, icon, label, hint]) => (
+                {([['/c/help', 'help', hi ? 'मदद और गाइड' : 'Help and guides', hi ? 'कुछ होने पर क्या करें' : 'What to do when something happens'], ['/c/assistant', 'sparkle', hi ? 'AI इनसाइट्स से पूछें' : 'Ask AI insights', hi ? 'आपके रिकॉर्ड पर आधारित जवाब' : 'Answers from your own records'], ['/c/help/privacy', 'lock', hi ? 'गोपनीयता सूचना' : 'Privacy notice', hi ? 'आपका डेटा और सहमति' : 'Your data and consent']] as Array<[string, IconName, string, string]>).map(([href, icon, label, hint]) => (
                   <li key={href}><Link href={href} className="cp-quick__item"><span className="cp-quick__icon"><Icon name={icon} size={18} /></span><span className="cp-quick__text"><span className="cp-quick__label">{label}</span><span className="cp-quick__hint">{hint}</span></span></Link></li>
                 ))}
               </ul>

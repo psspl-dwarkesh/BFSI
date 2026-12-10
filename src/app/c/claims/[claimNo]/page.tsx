@@ -144,7 +144,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
             <CardBody className="pg-stack">
               <p className="pg-muted">{hi ? 'सहायक से पूछें या शिकायत दर्ज करें। हम जवाब देंगे।' : 'Ask the assistant or raise a complaint. We will reply.'}</p>
               <div className="pg-actions">
-                <ButtonLink href="/c/assistant" size="sm" variant="secondary" icon="message">{hi ? 'सहायक' : 'Assistant'}</ButtonLink>
+                <ButtonLink href="/c/assistant" size="sm" variant="secondary" icon="sparkle">{hi ? 'AI इनसाइट्स से पूछें' : 'Ask AI insights'}</ButtonLink>
                 <ButtonLink href="/c/grievances" size="sm" variant="ghost" icon="gavel">{hi ? 'शिकायत' : 'Complaint'}</ButtonLink>
               </div>
             </CardBody>

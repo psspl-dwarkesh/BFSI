@@ -815,9 +815,9 @@
       "type": "app",
       "persona": "cust-midclaim",
       "route": "/c/assistant",
-      "chapter": "Assistant",
+      "chapter": "AI insights",
       "tab": {
-        "label": "Assistant",
+        "label": "AI insights",
         "href": "/c/assistant",
         "summary": "Answers from your own records, and a person whenever you want one."
       },
@@ -1110,7 +1110,7 @@
           "Renew",
           "Find a hospital or garage",
           "Payments & mandates",
-          "Assistant",
+          "AI insights",
           "Complaints",
           "Notifications",
           "Profile & consent",
