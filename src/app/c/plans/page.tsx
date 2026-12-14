@@ -24,7 +24,7 @@ export default async function PlansPage() {
     <div className="pg">
       <PageHeader
         title={hi ? 'प्लान' : 'Plans'}
-        subtitle={hi ? 'हमारे प्लान और आपके आवेदन। आपका अपना कवर पॉलिसी में है।' : 'The plans we offer and your applications. Your own cover is under Policies.'}
+        subtitle={hi ? 'हमारे प्लान और आपके आवेदन। आपका अपना कवर "पॉलिसियाँ" में है।' : 'The plans we offer and your applications. Your own cover is under Policies.'}
         actions={<ButtonLink href="/c/plans/compare" icon="scale">{hi ? 'प्लान की तुलना करें' : 'Compare plans'}</ButtonLink>}
       />
 

@@ -2,46 +2,52 @@
 // on routes (§18 page inventory). A link with `roles` shows only if the user has one of them (or is a compliance
 // auditor, who can read everything).
 import type { Role, UserActor } from '@/server/core/types';
+import type { Locale } from '@/i18n/shared';
 import type { ShellNavSection } from '@/ui';
 
-type Link = { href: string; label: string; icon: ShellNavSection['links'][number]['icon']; roles?: Role[] };
-type Section = { label: string; links: Link[] };
+// `hi` is the Hindi label, used when the signed-in person reads the portal in Hindi. Customer links carry one each.
+type Link = { href: string; label: string; hi?: string; icon: ShellNavSection['links'][number]['icon']; roles?: Role[] };
+type Section = { label: string; hi?: string; links: Link[] };
 
 function visible(actor: UserActor, link: Link): boolean {
   if (!link.roles) return true;
   return actor.roles.some((r) => link.roles!.includes(r)) || actor.roles.includes('compliance_auditor');
 }
 
-export function navFor(portal: 'customer' | 'partner' | 'ops' | 'admin', actor: UserActor): ShellNavSection[] {
+export function navFor(portal: 'customer' | 'partner' | 'ops' | 'admin', actor: UserActor, locale: Locale = 'en'): ShellNavSection[] {
   const raw = SECTIONS[portal](actor);
+  const say = (x: { label: string; hi?: string }) => (locale === 'hi' && x.hi ? x.hi : x.label);
   return raw
-    .map((s) => ({ label: s.label, links: s.links.filter((l) => visible(actor, l)) }))
+    .map((s) => ({
+      label: say(s),
+      links: s.links.filter((l) => visible(actor, l)).map(({ href, icon, roles, ...l }) => ({ href, icon, roles, label: say(l) })),
+    }))
     .filter((s) => s.links.length > 0);
 }
 
 const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserActor) => Section[]> = {
   customer: () => [
-    { label: 'Overview', links: [
-      { href: '/c', label: 'Dashboard', icon: 'home' },
+    { label: 'Overview', hi: 'सारांश', links: [
+      { href: '/c', label: 'Dashboard', hi: 'डैशबोर्ड', icon: 'home' },
     ] },
-    { label: 'My cover', links: [
-      { href: '/c/policies', label: 'Policies', icon: 'umbrella' },
-      { href: '/c/plans', label: 'Plans', icon: 'layers' },
-      { href: '/c/claims', label: 'Claims', icon: 'file-text' },
+    { label: 'My cover', hi: 'मेरा कवर', links: [
+      { href: '/c/policies', label: 'Policies', hi: 'पॉलिसियाँ', icon: 'umbrella' },
+      { href: '/c/plans', label: 'Plans', hi: 'प्लान', icon: 'layers' },
+      { href: '/c/claims', label: 'Claims', hi: 'क्लेम', icon: 'file-text' },
     ] },
-    { label: 'Actions', links: [
-      { href: '/c/claims/new', label: 'Start a claim', icon: 'plus' },
-      { href: '/c/renew', label: 'Renew', icon: 'refresh' },
-      { href: '/c/network', label: 'Find a hospital or garage', icon: 'map-pin' },
-      { href: '/c/payments', label: 'Payments & mandates', icon: 'bank' },
-      { href: '/c/assistant', label: 'AI insights', icon: 'sparkle' },
+    { label: 'Actions', hi: 'कार्य', links: [
+      { href: '/c/claims/new', label: 'Start a claim', hi: 'नया क्लेम दर्ज करें', icon: 'plus' },
+      { href: '/c/renew', label: 'Renew', hi: 'रिन्यूअल', icon: 'refresh' },
+      { href: '/c/network', label: 'Find a hospital or garage', hi: 'अस्पताल या गैराज खोजें', icon: 'map-pin' },
+      { href: '/c/payments', label: 'Payments & mandates', hi: 'भुगतान और मैंडेट', icon: 'bank' },
+      { href: '/c/assistant', label: 'AI insights', hi: 'AI इनसाइट्स', icon: 'sparkle' },
     ] },
-    { label: 'Account', links: [
-      { href: '/c/requests', label: 'Policy changes', icon: 'edit' },
-      { href: '/c/grievances', label: 'Complaints', icon: 'gavel' },
-      { href: '/c/notifications', label: 'Notifications', icon: 'bell' },
-      { href: '/c/profile', label: 'Profile & consent', icon: 'user' },
-      { href: '/c/help', label: 'Help & guides', icon: 'help' },
+    { label: 'Account', hi: 'खाता', links: [
+      { href: '/c/requests', label: 'Policy changes', hi: 'पॉलिसी में बदलाव', icon: 'edit' },
+      { href: '/c/grievances', label: 'Complaints', hi: 'शिकायत केंद्र', icon: 'gavel' },
+      { href: '/c/notifications', label: 'Notifications', hi: 'सूचनाएँ', icon: 'bell' },
+      { href: '/c/profile', label: 'Profile & consent', hi: 'प्रोफ़ाइल और सहमति', icon: 'user' },
+      { href: '/c/help', label: 'Help & guides', hi: 'मदद और गाइड', icon: 'help' },
     ] },
   ],
   partner: () => [
