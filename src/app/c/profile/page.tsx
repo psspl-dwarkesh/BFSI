@@ -5,7 +5,7 @@ import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerProfile } from '@/server/read/customer';
-import { Card, CardBody, CardHeader, PageHeader, KeyValueList, ConsentToggle, SubmitButton, EmptyState, StatusChip, StatTile, Icon, Alert } from '@/ui';
+import { Card, CardBody, CardHeader, PageHeader, KeyValueList, ConsentToggle, SubmitButton, EmptyState, StatusChip, Icon, Alert } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 import { toggleConsent, revokeDelegationAction, signOutDeviceAction } from './actions';
 import { PreferencesForm } from './PreferencesForm';
@@ -30,15 +30,10 @@ export default async function ProfilePage() {
   const hi = locale === 'hi';
   const now = (await clockNow()).getTime();
   const consentMap = new Map(data.consents.map((c) => [c.purpose, c]));
-  const channelNames: Record<string, string> = { app: hi ? 'ऐप' : 'In-app', sms: 'SMS', whatsapp: 'WhatsApp', email: hi ? 'ईमेल' : 'Email', voice: hi ? 'फ़ोन' : 'Phone' };
 
   return (
     <div className="pg">
       <PageHeader title={hi ? 'प्रोफ़ाइल और सहमति' : 'Profile & consent'} subtitle={hi ? 'आपकी संपर्क जानकारी, भाषा, सहमतियाँ, डेलिगेट पहुँच और लॉगिन डिवाइस।' : 'Your contact details, language, consents, delegated access and login devices.'} />
-
-      <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-        <StatTile icon="message" label={hi ? 'पसंदीदा चैनल' : 'Preferred channel'} value={channelNames[data.party?.preferredChannel ?? ''] ?? '-'} hint={data.party?.language === 'hi' ? 'हिन्दी' : 'English'} />
-      </section>
 
       <div className="cp-cols">
         <div className="pg-stack">
@@ -113,7 +108,7 @@ export default async function ProfilePage() {
                     <li key={d.id} className="pg-cluster pg-cluster--between">
                       <span className="pg-stack pg-stack--tight">
                         <span className="pg-cluster"><Icon name="power" size={16} /> <strong>{d.device}</strong>{i === 0 ? <StatusChip tone="good" size="sm">{hi ? 'यह डिवाइस' : 'This device'}</StatusChip> : null}</span>
-                        <span className="pg-small pg-muted">{d.method} · {formatRelative(d.at, locale, now)}</span>
+                        <span className="pg-small pg-muted">{signInHow(d.method, hi)} · {formatRelative(d.at, locale, now)}</span>
                       </span>
                       {i !== 0 ? (
                         <form action={signOutDeviceAction}>
@@ -144,4 +139,14 @@ export default async function ProfilePage() {
       </div>
     </div>
   );
+}
+
+/** How a sign-in was made, in words. */
+function signInHow(method: string, hi: boolean): string {
+  switch (method) {
+    case 'otp': return hi ? 'वन-टाइम कोड से साइन इन' : 'Signed in with a one-time code';
+    case 'password': return hi ? 'पासवर्ड से साइन इन' : 'Signed in with a password';
+    case 'persona_switch': return hi ? 'खाता बदलकर साइन इन' : 'Signed in by switching account';
+    default: return hi ? 'साइन इन' : 'Signed in';
+  }
 }

@@ -210,6 +210,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 - [x] Payments and mandates: the two tiles (paid so far, active mandates) repeated the table and the mandates section
   right below them. They are gone; with two or more payments the table ends in a "Paid to you so far" total row
   (15 Dec).
+- [x] Profile: the lone "Preferred channel" tile repeated the language and channel form below it and is gone. Login
+  devices say "Signed in with a one-time code" instead of the raw code "otp" (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
