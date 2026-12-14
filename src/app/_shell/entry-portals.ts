@@ -30,6 +30,6 @@ export const ENTRY_PORTALS = [
   {
     key: 'admin', portal: 'admin', icon: 'settings', name: { en: 'Admin', hi: 'एडमिन' },
     description: { en: 'Manage access, configure rules and review audit history.', hi: 'ऐक्सेस सँभालें, नियम सेट करें और ऑडिट रिकॉर्ड देखें।' },
-    demoProfiles: ['admin-rules', 'admin-audit'],
+    demoProfiles: ['admin', 'admin-rules', 'admin-audit'],
   },
 ] as const satisfies readonly EntryPortal[];

@@ -81,7 +81,7 @@
     {
       "id": "V06",
       "type": "app",
-      "persona": "admin-rules",
+      "persona": "admin",
       "route": "/admin/rules",
       "lowerThird": "Admin console",
       "narration": "And administrators control the rules, the roles and the audit trail behind it all. Every change is tested, approved and recorded before it takes effect.",

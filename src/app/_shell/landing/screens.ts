@@ -48,6 +48,6 @@ export const SCREENS: Array<{ n: string; title: Copy; desc: Copy; portal: Copy; 
   {
     n: '08', title: { en: 'Rules and audit', hi: 'नियम और ऑडिट' },
     desc: { en: 'Versioned rules, approvals and a sealed audit trail.', hi: 'वर्ज़न वाले नियम, मंज़ूरी और सील ऑडिट ट्रेल।' },
-    portal: { en: 'Admin', hi: 'एडमिन' }, href: signInHref('admin', 'admin-rules', '/admin/rules'),
+    portal: { en: 'Admin', hi: 'एडमिन' }, href: signInHref('admin', 'admin', '/admin/rules'),
   },
 ];

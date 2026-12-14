@@ -6,7 +6,7 @@ import { requirePageRole } from '@/server/portal';
 import { addPerson } from '@/server/domain/people';
 import { parseNewPerson, type AddPersonState } from '@/app/admin/users/person-form';
 
-/** O "Add a team member": a claims manager adds someone to the claims team below them. A security administrator approves the role. */
+/** O "Add a team member": a claims manager adds someone to the claims team below them. The administrator approves the role. */
 export async function addTeamMember(_previous: AddPersonState, form: FormData): Promise<AddPersonState> {
   await requirePageRole('ops', 'claims_manager');
   const parsed = parseNewPerson(form);

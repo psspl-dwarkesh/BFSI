@@ -13,7 +13,7 @@ const OUT = path.resolve(HERE, '..', '..', '.video-cache', 'explore');
 const argv = process.argv.slice(2);
 const arg = (k) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : undefined; };
 const BASE = (arg('base') ?? 'https://abhaya-insurance-prakash-infotech.vercel.app').replace(/\/$/, '');
-const PERSONAS = arg('persona') ? [arg('persona')] : ['cust-midclaim', 'partner-hospital', 'ops-processor', 'ops-manager', 'admin-rules', 'admin-audit'];
+const PERSONAS = arg('persona') ? [arg('persona')] : ['cust-midclaim', 'partner-hospital', 'ops-processor', 'ops-manager', 'admin', 'admin-audit'];
 const DETAIL = [/^\/c\/policies\/[^/]+$/, /^\/c\/claims\/CLM-[^/]+$/, /^\/c\/renew\/[^/]+$/, /^\/ops\/claims\/CLM-[^/]+$/];
 
 async function outline(page) {

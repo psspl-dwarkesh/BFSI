@@ -123,6 +123,13 @@ there is no proper screen for it.
   Not tested by approving a real batch: that would create customers on the live database.
 - [ ] 5c. Merge all admin accounts into one admin with every admin function. Keep the compliance auditor as a separate
   read-only login: it reads every record in every portal, so folding it into the admin would give the admin that too.
+  - Code is on `main` (14 Dec): the two separation-of-duties pairs one person now holds are removed, sign-in cards,
+    landing link, config catalogue, seed and video scripts point at the one admin. It works before and after the data
+    change below.
+  - **Waiting for the owner's approval:** `supabase/migrations/20261214000100_one_admin.sql` (not committed yet). It
+    renames the user admin account to Administrator (`admin@abhaya.example`), gives it every admin role, moves open
+    tasks, pending access reviews and model ownership to it, and switches off the other seven admin accounts. Apply with
+    `npm run db:migrate`. Nobody else should run `db:migrate` until then, or this applies with it.
 
 **Today:** There are nine admin logins: users, security, rules, thresholds, templates, network, models, integrations and
 the compliance auditor.

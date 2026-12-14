@@ -10,7 +10,7 @@ const ORDER = ['overview', 'customer', 'partner', 'ops', 'admin'];
 const PERSONA = {
   'cust-midclaim': 'Priya Patel (policyholder)', 'partner-hospital': 'Anita Rao (hospital insurance desk)',
   'ops-processor': 'Sanjay Gupta (claims processor)', 'ops-manager': 'Arjun Reddy (claims manager)',
-  'admin-rules': 'Rules configurator', 'admin-audit': 'Compliance auditor',
+  'admin': 'Administrator', 'admin-audit': 'Compliance auditor',
 };
 
 const files = readdirSync(path.join(HERE, 'scenes')).filter((f) => f.endsWith('.json') && !f.startsWith('_'));

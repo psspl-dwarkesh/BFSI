@@ -110,7 +110,7 @@ export default async function TeamPage() {
                 regionsDefault={actor.regions.join(', ')}
                 regionsHint={actor.regions.length ? `Within your regions: ${actor.regions.join(', ')}.` : 'Comma separated. Blank means every region.'}
                 submitLabel="Add and request role"
-                approvalNote="A security administrator approves the role in Access reviews. They sign in with their work email or mobile."
+                approvalNote="The administrator approves the role in Access reviews. They sign in with their work email or mobile."
               />
             </CardBody>
           </Card>

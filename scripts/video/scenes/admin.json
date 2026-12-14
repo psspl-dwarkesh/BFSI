@@ -25,7 +25,7 @@
         "href": "/admin",
         "summary": "The console at a glance: access, changes awaiting approval, live configuration and activity."
       },
-      "persona": "admin-rules",
+      "persona": "admin",
       "route": "/admin",
       "lowerThird": "Rules configurator",
       "steps": [
@@ -60,7 +60,7 @@
       "id": "A02",
       "type": "app",
       "narration": "Further down, the change in flight is spelled out: a draft that raises claims audit sampling to twelve percent. Live configuration is counted by kind, and all thirty-five accounts use multi-factor sign-in.",
-      "persona": "admin-rules",
+      "persona": "admin",
       "route": "/admin",
       "steps": [
         {
@@ -109,7 +109,7 @@
         "href": "/admin/assistant",
         "summary": "Plain-English questions answered from live records, limited to what your role can see."
       },
-      "persona": "admin-rules",
+      "persona": "admin",
       "route": "/admin/assistant",
       "steps": [
         {
@@ -153,7 +153,7 @@
       "id": "A04",
       "type": "app",
       "narration": "Let's ask it which rule sets are live right now. It reads the records and answers in a moment: one rule set, renewal add-ons, on version one, approved by Arjun Reddy.",
-      "persona": "admin-rules",
+      "persona": "admin",
       "route": "/admin/assistant",
       "steps": [
         {
@@ -369,7 +369,7 @@
         "href": "/admin/rules",
         "summary": "Every rule set as versions; only one is live, and each was approved by someone other than its author."
       },
-      "persona": "admin-rules",
+      "persona": "admin",
       "route": "/admin/rules",
       "steps": [
         {
@@ -404,7 +404,7 @@
       "id": "A11",
       "type": "app",
       "narration": "Each change moves through the same steps: draft, tested, approved, scheduled, live and finally retired. And every decision records the exact rule version it used.",
-      "persona": "admin-rules",
+      "persona": "admin",
       "route": "/admin/rules",
       "steps": [
         {

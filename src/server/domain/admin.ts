@@ -16,13 +16,15 @@ import { assertCanPropose, assertRoleFitsAccount } from './role-ladder.ts';
 import { resolveBusinessOwner } from './ownership.ts';
 
 // ---------------------------------------------------------------- users, roles, segregation of duties (A1)
-/** Toxic combinations (§12.2): nobody both maintains payee data / processes claims and releases payments, etc. */
+/**
+ * Toxic combinations (§12.2): nobody both maintains payee data / processes claims and releases payments, etc. The one
+ * administrator holds every admin role; the operations manager is their second person, so grant-and-approve and
+ * write-and-approve are still split by the four-eyes checks below.
+ */
 export const SOD_CONFLICTS: Array<[Role, Role, string]> = [
   ['finance_officer', 'claims_processor', 'A claims handler cannot also release payments'],
   ['finance_officer', 'senior_processor', 'A claims handler cannot also release payments'],
   ['finance_officer', 'claims_manager', 'Claim approvers cannot release payments'],
-  ['user_admin', 'security_admin', 'The person who grants roles cannot also approve them'],
-  ['rules_configurator', 'threshold_owner', 'Rule authors cannot also own the thresholds that gate them'],
   ['compliance_auditor', 'claims_manager', 'Auditors must be independent of claim decisions'],
   ['fraud_investigator', 'claims_processor', 'Investigators do not process the claims they investigate'],
 ];

@@ -233,7 +233,7 @@ async function seedSettingsAndConfig() {
   // a draft and an approved version so the admin lifecycle pages (A2/A3) show movement
   await ins('config_items', {
     id: uid('cfg:threshold:claims:draft'), kind: 'threshold', key: 'claims', version: 2, state: 'draft',
-    body: { ...claimThresholds, samplingRatePercent: 12 }, reason: 'Raise STP audit sampling to 12%', author: U.thresholdAdmin, business_owner_id: U.manager, created_at: dayAgo(1),
+    body: { ...claimThresholds, samplingRatePercent: 12 }, reason: 'Raise STP audit sampling to 12%', author: U.userAdmin, business_owner_id: U.manager, created_at: dayAgo(1),
   });
 }
 
@@ -284,7 +284,7 @@ async function seedPartners() {
 
 // ------------------------------------------------------------------ people (parties, users, roles, auth)
 
-type UserSpec = { id: string; email: string; name: string; kind: 'customer' | 'partner' | 'staff' | 'admin'; title: string; persona: string; roles: string[]; partyId?: string; partnerId?: string; lines?: string[]; regions?: string[]; authority?: number };
+type UserSpec = { id: string; email: string; name: string; kind: 'customer' | 'partner' | 'staff' | 'admin'; title: string; persona: string; roles: string[]; partyId?: string; partnerId?: string; lines?: string[]; regions?: string[]; authority?: number; inactive?: boolean };
 
 async function seedPeople() {
   // ---- customers (parties + policyholder users)
@@ -331,14 +331,16 @@ async function seedPeople() {
     { id: U.comm2, email: 'committee2@abhaya.example', name: 'A. Banerjee', kind: 'staff', title: 'Review committee', persona: 'ops-committee2', roles: ['review_committee'], authority: lakh(50) },
     { id: U.comm3, email: 'committee3@abhaya.example', name: 'M. Fernandes', kind: 'staff', title: 'Review committee', persona: 'ops-committee3', roles: ['review_committee'], authority: lakh(50) },
 
-    { id: U.userAdmin, email: 'useradmin@abhaya.example', name: 'Admin: Users', kind: 'admin', title: 'User & role admin', persona: 'admin-user', roles: ['user_admin'] },
-    { id: U.securityAdmin, email: 'security@abhaya.example', name: 'Admin: Security', kind: 'admin', title: 'Security admin', persona: 'admin-security', roles: ['security_admin'] },
-    { id: U.rulesAdmin, email: 'rules@abhaya.example', name: 'Admin: Rules', kind: 'admin', title: 'Rules configurator', persona: 'admin-rules', roles: ['rules_configurator'] },
-    { id: U.thresholdAdmin, email: 'thresholds@abhaya.example', name: 'Admin: Thresholds', kind: 'admin', title: 'Threshold owner', persona: 'admin-threshold', roles: ['threshold_owner'] },
-    { id: U.templateAdmin, email: 'templates@abhaya.example', name: 'Admin: Templates', kind: 'admin', title: 'Template admin', persona: 'admin-template', roles: ['template_admin'] },
-    { id: U.networkAdmin, email: 'network@abhaya.example', name: 'Admin: Network', kind: 'admin', title: 'Network admin', persona: 'admin-network', roles: ['network_admin'] },
-    { id: U.modelOwner, email: 'models@abhaya.example', name: 'Admin: Models', kind: 'admin', title: 'Model owner', persona: 'admin-model', roles: ['model_owner'] },
-    { id: U.integrationAdmin, email: 'integration@abhaya.example', name: 'Admin: Integrations', kind: 'admin', title: 'Integration admin', persona: 'admin-integration', roles: ['integration_admin'] },
+    // One administrator holds every admin role; the operations manager is their second person (maker-checker). The
+    // earlier single-purpose admin accounts stay in history, switched off.
+    { id: U.userAdmin, email: 'admin@abhaya.example', name: 'Administrator', kind: 'admin', title: 'Administrator', persona: 'admin', roles: ['user_admin', 'security_admin', 'rules_configurator', 'threshold_owner', 'template_admin', 'network_admin', 'model_owner', 'integration_admin'] },
+    { id: U.securityAdmin, email: 'security@abhaya.example', name: 'Admin: Security', kind: 'admin', title: 'Security admin', persona: 'admin-security', roles: ['security_admin'], inactive: true },
+    { id: U.rulesAdmin, email: 'rules@abhaya.example', name: 'Admin: Rules', kind: 'admin', title: 'Rules configurator', persona: 'admin-rules', roles: ['rules_configurator'], inactive: true },
+    { id: U.thresholdAdmin, email: 'thresholds@abhaya.example', name: 'Admin: Thresholds', kind: 'admin', title: 'Threshold owner', persona: 'admin-threshold', roles: ['threshold_owner'], inactive: true },
+    { id: U.templateAdmin, email: 'templates@abhaya.example', name: 'Admin: Templates', kind: 'admin', title: 'Template admin', persona: 'admin-template', roles: ['template_admin'], inactive: true },
+    { id: U.networkAdmin, email: 'network@abhaya.example', name: 'Admin: Network', kind: 'admin', title: 'Network admin', persona: 'admin-network', roles: ['network_admin'], inactive: true },
+    { id: U.modelOwner, email: 'models@abhaya.example', name: 'Admin: Models', kind: 'admin', title: 'Model owner', persona: 'admin-model', roles: ['model_owner'], inactive: true },
+    { id: U.integrationAdmin, email: 'integration@abhaya.example', name: 'Admin: Integrations', kind: 'admin', title: 'Integration admin', persona: 'admin-integration', roles: ['integration_admin'], inactive: true },
     { id: U.auditor, email: 'auditor@abhaya.example', name: 'Compliance Auditor', kind: 'admin', title: 'Compliance auditor', persona: 'admin-audit', roles: ['compliance_auditor'] },
   ];
   for (const s of staff) await userRow(s);
@@ -349,11 +351,11 @@ async function userRow(s: UserSpec) {
     id: s.id, email: s.email, display_name: s.name, title: s.title, mobile: null, kind: s.kind,
     party_id: s.partyId ?? null, partner_id: s.partnerId ?? null,
     lines: arr(s.lines ?? ['health', 'motor']), regions: arr(s.regions ?? []),
-    authority_limit_paise: s.authority ?? 0, persona: s.persona, active: true, onboarded_at: dayAgo(300),
+    authority_limit_paise: s.authority ?? 0, persona: s.persona, active: !s.inactive, onboarded_at: dayAgo(300),
   });
   for (const role of s.roles) {
     // maker-checker: granted by the user admin, approved by the security admin (approver ≠ granter)
-    await ins('role_assignments', { user_id: s.id, role, status: 'active', granted_by: U.userAdmin, approved_by: U.securityAdmin, granted_at: dayAgo(250), review_due_at: dayAhead(90) });
+    await ins('role_assignments', { user_id: s.id, role, status: s.inactive ? 'revoked' : 'active', granted_by: U.userAdmin, approved_by: U.securityAdmin, granted_at: dayAgo(250), review_due_at: dayAhead(90) });
   }
   await ensureAuth(s.id, s.email);
 }
@@ -703,9 +705,9 @@ async function seedCommunicationsAndConsents() {
 // ------------------------------------------------------------------ models + kill switches
 
 async function seedModels() {
-  await ins('models', { model_key: 'fraud-score', version: '2.3', purpose: 'Claims fraud scoring', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'champion', training_data: 'Claims 2024–2026', validation_report: 'AUC 0.86 on holdout', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
-  await ins('models', { model_key: 'renewal-propensity', version: '3.1', purpose: 'Renewal propensity', owner_id: U.modelOwner, business_owner_id: U.renewal, stage: 'champion', training_data: 'Renewals 2023–2026', validation_report: 'AUC 0.81', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
-  await ins('models', { model_key: 'fraud-score', version: '2.4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.modelOwner, business_owner_id: U.fraud, stage: 'shadow', training_data: 'Claims 2026', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
+  await ins('models', { model_key: 'fraud-score', version: '2.3', purpose: 'Claims fraud scoring', owner_id: U.userAdmin, business_owner_id: U.fraud, stage: 'champion', training_data: 'Claims 2024–2026', validation_report: 'AUC 0.86 on holdout', risk_tier: 'high', metrics: { auc: 0.86, precision: 0.72 }, drift: [{ month: '2026-10', psi: 0.04 }, { month: '2026-11', psi: 0.06 }], registered_at: dayAgo(120), promoted_at: dayAgo(60) });
+  await ins('models', { model_key: 'renewal-propensity', version: '3.1', purpose: 'Renewal propensity', owner_id: U.userAdmin, business_owner_id: U.renewal, stage: 'champion', training_data: 'Renewals 2023–2026', validation_report: 'AUC 0.81', risk_tier: 'medium', metrics: { auc: 0.81 }, registered_at: dayAgo(150), promoted_at: dayAgo(90) });
+  await ins('models', { model_key: 'fraud-score', version: '2.4', purpose: 'Claims fraud scoring (challenger)', owner_id: U.userAdmin, business_owner_id: U.fraud, stage: 'shadow', training_data: 'Claims 2026', risk_tier: 'high', metrics: {}, registered_at: dayAgo(15) });
   for (const dp of ['claim_stp', 'preauth_auto', 'motor_auth', 'renewal_auto_debit']) await ins('kill_switches', { decision_point: dp, scope: 'all', active: false });
 }
 

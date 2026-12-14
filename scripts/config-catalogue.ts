@@ -14,13 +14,13 @@ export type CatalogueEntry = { kind: string; key: string; body: unknown; authorP
 export function configCatalogue(): CatalogueEntry[] {
   const out: CatalogueEntry[] = [];
   for (const [key, body] of Object.entries(CLAIM_CHECKLISTS)) {
-    out.push({ kind: 'checklist', key, body, authorPersona: 'admin-rules', approverPersona: 'ops-manager', reason: `Document checklist for ${key.replace(/_/g, ' ')} claims` });
+    out.push({ kind: 'checklist', key, body, authorPersona: 'admin', approverPersona: 'ops-manager', reason: `Document checklist for ${key.replace(/_/g, ' ')} claims` });
   }
-  out.push({ kind: 'authority_matrix', key: 'default', body: DEFAULT_AUTHORITY_MATRIX, authorPersona: 'admin-security', approverPersona: 'ops-manager', reason: 'Approval authority by level' });
+  out.push({ kind: 'authority_matrix', key: 'default', body: DEFAULT_AUTHORITY_MATRIX, authorPersona: 'admin', approverPersona: 'ops-manager', reason: 'Approval authority by level' });
   for (const [key, body] of Object.entries({ ...CORE_TEMPLATES, ...RENEWAL_TEMPLATES, ...SALES_TEMPLATES })) {
-    out.push({ kind: 'template', key, body, authorPersona: 'admin-template', approverPersona: 'admin-rules', reason: 'Approved message template' });
+    out.push({ kind: 'template', key, body, authorPersona: 'admin', approverPersona: 'ops-manager', reason: 'Approved message template' });
   }
-  out.push({ kind: 'rule_set', key: PLAN_CATALOGUE_KEY, body: DEFAULT_PLAN_CATALOGUE, authorPersona: 'admin-rules', approverPersona: 'ops-manager', reason: 'Plans offered to new customers' });
+  out.push({ kind: 'rule_set', key: PLAN_CATALOGUE_KEY, body: DEFAULT_PLAN_CATALOGUE, authorPersona: 'admin', approverPersona: 'ops-manager', reason: 'Plans offered to new customers' });
   return out;
 }
 
