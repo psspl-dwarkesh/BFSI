@@ -6,12 +6,10 @@ import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsDashboards } from '@/server/read/ops';
 import { opsDashExtras } from '@/server/read/ops-overview';
-import { claimsHeadline } from '@/server/read/claims-analytics';
 import { listKillSwitches } from '@/server/domain/kill-switches';
 import { killSwitchPhrase } from '@/app/admin/health/phrase';
 import { setKillSwitchFromOpsAction } from './actions';
-import { formatHours, percentText, rate } from '@/server/read/analytics-math';
-import { Amount, BarChart, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, Donut, EmptyState, HeatMap, KillSwitchConfirm, PageHeader, Sparkline, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { Amount, BarChart, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, Donut, EmptyState, HeatMap, KillSwitchConfirm, PageHeader, Sparkline, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import Link from 'next/link';
 import { formatRelative } from '@/i18n';
 import { LANE_LABELS, titleCase } from '../labels';
@@ -22,13 +20,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function OpsDashboardsPage() {
   await requirePageRole('ops', 'claims_manager');
-  const { d, x, h, switches, nowMs } = await read(async (db, at) => {
-    const [d, x, h, switches] = await Promise.all([opsDashboards(db, at), opsDashExtras(db, at), claimsHeadline(db, at, 90), listKillSwitches(db)]);
-    return { d, x, h, switches, nowMs: at.getTime() };
+  const { d, x, switches, nowMs } = await read(async (db, at) => {
+    const [d, x, switches] = await Promise.all([opsDashboards(db, at), opsDashExtras(db, at), listKillSwitches(db)]);
+    return { d, x, switches, nowMs: at.getTime() };
   });
   const paused = switches.filter((k) => k.active).length;
-  const rejectionRate = rate(h.rejected, h.decisions);
-  const stpRate = rate(h.straightThrough, h.approvals);
   const lineSegments = x.byLine.map((l) => ({ label: LINE_LABELS[l.line] ?? l.line, value: l.count }));
   const registered = x.intakeWeekly.reduce((n, v) => n + v, 0);
   const closed = x.closedWeekly.reduce((n, v) => n + v, 0);
@@ -47,7 +43,8 @@ export default async function OpsDashboardsPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Manager dashboards" subtitle="Where claims pile up, what is about to breach, and how the work is spread." />
+      <PageHeader title="Manager dashboards" subtitle="Where claims pile up, what is about to breach, and how the work is spread."
+        actions={<ButtonLink href="/ops/analytics" variant="secondary" icon="chart">Claims analytics</ButtonLink>} />
       <div className="ops-kpis">
         <StatTile label="Open claims" value={d.openClaims} href="/ops/claims" icon="file-text" trend={x.intakeWeekly} trendLabel="Claims registered per week, last 8 weeks" />
         <StatTile label="Breaching now" value={d.breaching} tone={d.breaching ? 'critical' : 'good'} icon="alert" />
@@ -55,12 +52,6 @@ export default async function OpsDashboardsPage() {
         <StatTile label="Payments pending" value={d.pendingPayments} tone={d.pendingPayments ? 'info' : 'neutral'} href="/ops/payments" icon="bank" />
         <StatTile label="Open fraud alerts" value={d.openFraud} tone={d.openFraud ? 'warning' : 'neutral'} href="/ops/fraud" icon="shield-check" />
         <StatTile label="Claimed, open claims" value={<Amount paise={x.openClaimedPaise} />} icon="rupee" />
-        <StatTile label="Median registered to paid" value={formatHours(h.medianRegToPaidH)} href="/ops/analytics" icon="clock"
-          hint={h.paidCount ? `Last 90 days · ${h.paidCount} paid` : 'No claims paid in the last 90 days'} />
-        <StatTile label="Rejection rate" value={percentText(rejectionRate)} href="/ops/analytics" icon="x-circle"
-          hint={h.decisions ? `Last 90 days · ${h.rejected} of ${h.decisions} decisions` : 'No decisions in the last 90 days'} />
-        <StatTile label="Straight-through rate" value={percentText(stpRate)} href="/ops/analytics" icon="zap"
-          hint={h.approvals ? `Last 90 days · ${h.straightThrough} of ${h.approvals} approvals` : 'No approvals in the last 90 days'} />
       </div>
 
       <div className="ops-split ops-split--wide-side">

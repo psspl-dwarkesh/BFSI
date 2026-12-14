@@ -362,40 +362,6 @@ export async function claimsAnalytics(db: Db, at: Date, f: ClaimsAnalyticsFilter
   return { turnaround, trend, rates, reasons, leakage, stages };
 }
 
-export type ClaimsHeadline = {
-  period: Period;
-  medianRegToPaidH: number | null;
-  paidCount: number;
-  decisions: number;
-  rejected: number;
-  approvals: number;
-  straightThrough: number;
-};
-
-/** The three headline figures for the manager dashboards: one turnaround and two rates over all lines. */
-export async function claimsHeadline(db: Db, at: Date, period: Period = 90): Promise<ClaimsHeadline> {
-  const f: ClaimsAnalyticsFilter = { period, line: 'all' };
-  const [paid, rates] = await Promise.all([
-    db.one<{ n: number; med: number | null }>(
-      `${CLAIM_TIMES}
-       select count(*)::int as n, (percentile_cont(0.5) within group (order by t.reg_paid_h))::float8 as med
-         from t where t.reg_paid_h is not null and ${IN_PERIOD('t.paid_at')}`,
-      params(at, f),
-    ),
-    claimDecisionRates(db, at, f),
-  ]);
-  const all = rates.find((r) => r.line === null);
-  return {
-    period,
-    medianRegToPaidH: paid.med,
-    paidCount: paid.n,
-    decisions: all?.decisions ?? 0,
-    rejected: all?.rejected ?? 0,
-    approvals: all?.approvals ?? 0,
-    straightThrough: all?.straightThrough ?? 0,
-  };
-}
-
 export type PublicSettlementFigures = {
   /** Median hours from registration to payment, for claims paid in the last 12 months. */
   medianSettlementH: number | null;

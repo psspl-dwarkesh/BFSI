@@ -60,7 +60,7 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | Status, line and type side charts | `/ops/claims` and `/ops/adjudication` | One page |
 | **Done 14 Dec:** `/ops` keeps only your own work; fraud and retention lead with their queues at full width; `/c/claims` and `/c/notifications` lead with their lists (tiles, donut and channel chart gone); payments and approvals had none left. Donut charts that repeat a tile next to them | `/ops`, retention, fraud, payments, approvals, `/c/claims`, `/c/notifications` | Remove the donut |
 | Headline tile row that repeats its own table | `/ops/scorecard` | Remove the tiles. Keep the page (the client asked for it, and a test reads it) |
-| Three 90-day tiles | `/ops/dashboards` | Remove (they copy `/ops/analytics`) |
+| **Done 15 Dec:** a "Claims analytics" button in the header leads there instead. Three 90-day tiles | `/ops/dashboards` | Remove (they copy `/ops/analytics`) |
 
 ## Pages that overlap
 
