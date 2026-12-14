@@ -1,5 +1,6 @@
 // Admin changes that wait for the operations manager: configuration the admin wrote and tested, roles the admin
 // granted, and policyholder files the admin uploaded. The manager is the second person (maker-checker), so nothing the manager wrote or proposed shows here.
+// Configuration written by operations staff (the claim assignment rules) goes the other way: the administrator approves it.
 import 'server-only';
 import type { Role, UserActor } from '../core/types.ts';
 import type { ConfigKind } from '../config.ts';
@@ -27,7 +28,7 @@ export async function adminApprovalsFor(db: Db, actor: UserActor): Promise<Admin
       `select ci.id, ci.kind, ci.key, ci.version, ci.reason, coalesce(u.display_name, ci.author) as author, ci.created_at::text as created_at,
               ci.test_report->>'summary' as test_summary, ci.emergency
          from insure.config_items ci left join insure.users u on u.id::text = ci.author
-        where ci.state = 'tested' and ci.author <> $1::text
+        where ci.state = 'tested' and ci.author <> $1::text and u.kind is distinct from 'staff'
         order by ci.created_at`, [actor.id]),
     db.query<{ id: string; role: Role; person: string; person_title: string | null; proposed_by: string; granted_at: string; expires_at: string | null }>(
       `select ra.id, ra.role, u.display_name as person, u.title as person_title, g.display_name as proposed_by,

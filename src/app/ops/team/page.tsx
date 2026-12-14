@@ -1,5 +1,5 @@
 // O · Team & access (claims manager): the claims that need a person, with assign in place; the claims team the manager
-// can add to, their roles and open claims; and the role requests the manager raised that are waiting for the administrator. Adding someone creates their operations account and
+// can add to, their roles and open claims; the assignment rules the manager drafts for the administrator to approve; and the role requests the manager raised that are waiting for the administrator. Adding someone creates their operations account and
 // requests one role below the manager's own (role-ladder.ts); nothing becomes active without a second person.
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -11,8 +11,10 @@ import { requirePageRole } from '@/server/portal';
 import { proposableRoles } from '@/server/domain/role-ladder';
 import { authorityCaps } from '@/server/domain/people';
 import { claimsToAssign, teamForManager, type ClaimToAssign, type PendingProposal, type TeamMember } from '@/server/read/people';
-import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
+import { Alert, Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
+import { assignmentRulesFor, type AssignmentRuleView, type AssignmentRulesView } from '@/server/read/assignment-rules';
 import { AssignClaimForm } from './AssignClaimForm';
+import { AssignmentRulesForm, WithdrawRulesForm } from './AssignmentRulesForm';
 import { AddPersonForm } from '@/app/admin/users/AddPersonForm';
 import { addTeamMember } from './actions';
 import '@/app/admin/users/people.css';
@@ -29,10 +31,11 @@ export const dynamic = 'force-dynamic';
 export default async function TeamPage() {
   const actor = await requirePageRole('ops', 'claims_manager');
   const roles = proposableRoles(actor.roles);
-  const [{ members, proposals }, caps, queue] = await Promise.all([
+  const [{ members, proposals }, caps, queue, rules] = await Promise.all([
     read((db) => teamForManager(db, actor)),
     read((db) => authorityCaps(db, actor, roles)),
     read((db, at) => claimsToAssign(db, actor, at)),
+    read((db) => assignmentRulesFor(db, actor)),
   ]);
   const lines = actor.lines.filter((l): l is 'health' | 'motor' => l === 'health' || l === 'motor');
 
@@ -106,6 +109,8 @@ export default async function TeamPage() {
             </CardBody>
           </Card>
 
+          <AssignmentRules view={rules} />
+
           <Card>
             <CardHeader title="Your role requests" subtitle="Waiting for the administrator." icon="clock" />
             <CardBody>
@@ -143,5 +148,96 @@ export default async function TeamPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+const PENDING: Record<string, { label: string; tone: 'info' | 'good' | 'neutral'; next: string }> = {
+  draft: { label: 'Waiting for a test', tone: 'neutral', next: 'The administrator tests it against recent claims next.' },
+  tested: { label: 'Tested', tone: 'info', next: 'The administrator approves it or sends it back.' },
+  approved: { label: 'Approved', tone: 'good', next: 'The administrator sets the date it starts.' },
+  scheduled: { label: 'Scheduled', tone: 'good', next: 'It starts' },
+};
+
+/** One rule in plain words, with anything that stops it working as written. */
+function RuleLine({ rule, mark }: { rule: AssignmentRuleView; mark?: 'new' | 'out' }) {
+  const off = rule.people.filter((p) => !p.active).map((p) => p.name);
+  return (
+    <div className="pg-stack pg-stack--tight">
+      <span className="pg-cluster">
+        {mark ? <Badge tone={mark === 'new' ? 'brand' : 'outline'}>{mark === 'new' ? 'New' : 'Taken out'}</Badge> : null}
+        <span className={mark === 'out' ? 'pg-muted' : undefined}>{rule.words}</span>
+      </span>
+      {off.length ? <span className="pg-small pg-muted">{`${off.join(', ')} ${off.length === 1 ? 'is' : 'are'} switched off, so the rest of the team is used for them.`}</span> : null}
+      {!rule.yours ? <span className="pg-small pg-muted">Outside your lines or regions. Another manager looks after it.</span> : null}
+    </div>
+  );
+}
+
+/** "Assignment rules": the live rules, the change on its way to the administrator, and the form to draft one. */
+function AssignmentRules({ view }: { view: AssignmentRulesView }) {
+  const { live, pending, sentBack, options } = view;
+  const liveRules = live?.rules ?? [];
+  const step = pending ? PENDING[pending.state] : null;
+  const pendingIds = new Set(pending?.rules.map((r) => r.id) ?? []);
+  const liveIds = new Set(liveRules.map((r) => r.id));
+  return (
+    <Card>
+      <CardHeader
+        title="Assignment rules"
+        subtitle="Who new claims go to first. The narrowest rule that fits a claim applies. When nobody it names can take the claim, the whole team is considered, least busy first."
+        icon="sliders"
+      />
+      <CardBody className="pg-stack">
+        <section className="pg-stack pg-stack--tight" aria-labelledby="rules-live">
+          <h3 id="rules-live" className="pg-section-title">Live now</h3>
+          {liveRules.length ? (
+            <ul className="pg-list pg-list--divided" role="list" aria-label="Live assignment rules">
+              {liveRules.map((r) => <li key={r.id}><RuleLine rule={r} /></li>)}
+            </ul>
+          ) : <p className="pg-small pg-muted">No rules are live. New claims go to whoever on the team can take them, least busy first.</p>}
+          {live ? <p className="pg-small pg-muted">{`Version ${live.version}${live.liveAt ? `, live since ${formatDate(live.liveAt)}` : ''}${live.approver ? `, approved by ${live.approver}` : ''}.`}</p> : null}
+        </section>
+
+        {pending && step ? (
+          <section className="pg-stack pg-stack--tight ops-rules__pending" aria-labelledby="rules-pending">
+            <span className="pg-cluster">
+              <h3 id="rules-pending" className="pg-section-title">{`Version ${pending.version}`}</h3>
+              <StatusChip tone={step.tone} size="sm">{step.label}</StatusChip>
+            </span>
+            <p className="pg-small pg-muted">
+              {`By ${pending.author}, ${formatDateTime(pending.createdAt)}. `}
+              {pending.state === 'scheduled' && pending.effectiveFrom ? `It starts ${formatDateTime(pending.effectiveFrom)}.` : step.next}
+            </p>
+            <p className="pg-small">{pending.reason}</p>
+            {pending.testSummary ? <p className="pg-small pg-muted">{`Test: ${pending.testSummary}`}</p> : null}
+            <ul className="pg-list pg-list--divided" role="list" aria-label={`Rules in version ${pending.version}`}>
+              {pending.rules.map((r) => <li key={r.id}><RuleLine rule={r} mark={liveIds.has(r.id) ? undefined : 'new'} /></li>)}
+              {liveRules.filter((r) => !pendingIds.has(r.id)).map((r) => <li key={r.id}><RuleLine rule={r} mark="out" /></li>)}
+            </ul>
+            {!pending.rules.length ? <p className="pg-small pg-muted">With no rules, every claim goes to the whole team.</p> : null}
+            {pending.mine && (pending.state === 'draft' || pending.state === 'tested') ? <WithdrawRulesForm id={pending.id} /> : null}
+            {!pending.mine ? <p className="pg-small pg-muted">Another manager wrote this change. You can draft yours once it is decided.</p> : null}
+          </section>
+        ) : null}
+
+        {sentBack && !pending ? (
+          <Alert tone={sentBack.withdrawn ? 'info' : 'warning'} compact>
+            {sentBack.withdrawn
+              ? `Version ${sentBack.version} was withdrawn${sentBack.by ? ` by ${sentBack.by}` : ''}.`
+              : `${sentBack.by ?? 'The administrator'} sent back version ${sentBack.version}${sentBack.note ? `: ${sentBack.note}` : '.'}`}
+          </Alert>
+        ) : null}
+
+        {!pending ? (
+          <AssignmentRulesForm
+            rules={liveRules.filter((r) => r.yours).map((r) => ({ id: r.id, words: r.words }))}
+            lines={options.lines}
+            regions={options.regions}
+            anyRegion={options.anyRegion}
+            people={options.people}
+          />
+        ) : null}
+      </CardBody>
+    </Card>
   );
 }

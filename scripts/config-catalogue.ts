@@ -8,6 +8,7 @@ import { CORE_TEMPLATES } from '../src/server/domain/templates.ts';
 import { RENEWAL_TEMPLATES } from '../src/server/domain/renewals/templates.ts';
 import { SALES_TEMPLATES } from '../src/server/domain/sales/templates.ts';
 import { DEFAULT_PLAN_CATALOGUE, PLAN_CATALOGUE_KEY } from '../src/server/domain/sales/catalogue.ts';
+import { CLAIM_ASSIGNMENT_KEY, DEFAULT_ASSIGNMENT_RULES } from '../src/server/domain/claims/assignment.ts';
 
 export type CatalogueEntry = { kind: string; key: string; body: unknown; authorPersona: string; approverPersona: string; reason: string };
 
@@ -21,6 +22,8 @@ export function configCatalogue(): CatalogueEntry[] {
     out.push({ kind: 'template', key, body, authorPersona: 'admin', approverPersona: 'ops-manager', reason: 'Approved message template' });
   }
   out.push({ kind: 'rule_set', key: PLAN_CATALOGUE_KEY, body: DEFAULT_PLAN_CATALOGUE, authorPersona: 'admin', approverPersona: 'ops-manager', reason: 'Plans offered to new customers' });
+  // The claims manager writes the assignment rules and the administrator approves them. None to start with.
+  out.push({ kind: 'rule_set', key: CLAIM_ASSIGNMENT_KEY, body: DEFAULT_ASSIGNMENT_RULES, authorPersona: 'ops-manager', approverPersona: 'admin', reason: 'No assignment rules yet: new claims go to whoever on the team can take them' });
   return out;
 }
 
