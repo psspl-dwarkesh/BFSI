@@ -10,7 +10,7 @@ import { customerPolicyBenefits } from '@/server/read/plans';
 import { availableDocuments, loadPolicyDocumentData } from '@/server/documents/policy-documents';
 import { PolicyDocuments } from '../../_components/PolicyDocuments';
 import { BenefitDetail } from '../../plans/_components/Benefits';
-import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, KeyValue, Meter, PageHeader, PrintButton, StatTile, StatusChip, type StatusTone } from '@/ui';
+import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, KeyValue, Meter, PageHeader, PrintButton, StatusChip, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 import { JumpToHash } from '@/app/c/_components/JumpToHash';
 import '../../plans/plans.css';
@@ -55,15 +55,6 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
         }
       />
 
-      <section className="cp-kpis" aria-label={hi ? 'मुख्य आँकड़े' : 'Key figures'}>
-        <StatTile icon="shield-check" label={hi ? 'बीमा राशि' : 'Sum insured'} value={<Amount paise={policy.sumInsuredPaise} locale={locale} size="lg" />} />
-        <StatTile icon="rupee" label={hi ? 'प्रीमियम' : 'Premium'} value={<Amount paise={policy.premiumPaise} locale={locale} size="lg" />} />
-        {policy.line === 'health'
-          ? <StatTile icon="trend-up" label={hi ? 'संचित बोनस' : 'Cumulative bonus'} value={<Amount paise={policy.bonusPaise} locale={locale} size="lg" />} />
-          : <StatTile icon="trend-up" label={hi ? 'नो-क्लेम बोनस' : 'No-claim bonus'} value={`${policy.ncbPercent}%`} />}
-        <StatTile icon="calendar" label={hi ? 'कवर समाप्त' : 'Cover ends'} value={formatDate(policy.periodEnd, locale)} hint={`${hi ? 'शुरू' : 'Started'} ${formatDate(policy.firstInception, locale)}`} />
-      </section>
-
       <div className="cp-cols">
         <div className="pg-stack pg-stack--loose">
           <Card>
@@ -72,6 +63,7 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
               <KeyValue columns={2} items={[
                 { label: hi ? 'कवर की अवधि' : 'Coverage period', value: `${formatDate(policy.periodStart, locale)} – ${formatDate(policy.periodEnd, locale)}` },
                 { label: hi ? 'प्रीमियम' : 'Premium', value: money(policy.premiumPaise) },
+                { label: hi ? 'हमारे साथ' : 'With us since', value: formatDate(policy.firstInception, locale) },
                 ...(policy.eCardNo ? [{ label: hi ? 'ई-कार्ड नंबर' : 'E-card number', value: policy.eCardNo }] : []),
                 ...(policy.financier ? [{ label: hi ? 'फाइनेंसर' : 'Financier', value: policy.financier }] : []),
                 { label: hi ? 'शर्तों का संस्करण' : 'Wording version', value: policy.wordingVersion },

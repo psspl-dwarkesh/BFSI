@@ -197,10 +197,19 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   add-ons, what is not covered) now sit on the policy page under "Policy details", with Print. The old benefits address
   sends people to that section, and the shorter "Covered members" card and repeated cover rows are gone. Say if you
   would rather keep the two pages apart: it is one commit to undo.
+- [x] The policy page's four tiles (sum insured, premium, bonus, cover ends) repeated the cards right under them, so
+  they are gone; "With us since", which only the tile hint carried, is now a row in Policy details (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
 role switcher and clock chip, and the two "Questions for you" at the end of the list.
+
+On the hero counts (15 Dec): the landing and sign-in pages count the software (4 portals, 2 product lines, 32 roles,
+8 core screens). The insurer's own figures would read better, but the live book is small: 2 network hospitals,
+2 garages, 30 live policies, 20 claims, none paid yet. Shown on the front page, those look thin, and we only show real
+numbers. Options: keep the counts for presenting; swap them for plain promises with no numbers ("cashless at network
+hospitals and garages", "report a claim any time, no account needed"); or swap them for network and claim figures once
+the book is larger. Your call.
 
 Candidates seen so far:
 
