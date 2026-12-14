@@ -36,7 +36,21 @@ export function configChanges(live: unknown, proposed: unknown): Array<{ path: s
   const b = flatten(proposed);
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter((k) => a[k] !== b[k])
-    .map((k) => ({ path: k, before: a[k] ?? '(not set)', after: b[k] ?? '(removed)' }));
+    .map((k) => ({ path: fieldLabel(k), before: a[k] ?? '(not set)', after: b[k] ?? '(removed)' }));
+}
+
+/** "stpCap.ownDamagePaise" becomes "STP cap: own damage"; "samplingRatePercent" becomes "Sampling rate percent". */
+export function fieldLabel(path: string): string {
+  const words = (part: string) => part
+    .replace(/Paise$/, '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b(stp|idv|ifsc|ocr|sla|otp|ncb|tpa|upi)\b/g, (m) => m.toUpperCase())
+    .replace(/\ben\b/, 'English').replace(/\bhi\b/, 'Hindi')
+    .trim();
+  const label = path.split('.').map(words).join(': ');
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export type AdminRoleApproval = {

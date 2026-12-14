@@ -174,6 +174,7 @@ export function CashlessDenialForm({ requestNo }: { requestNo: string }) {
 /** Approve, or send back with a reason, an admin change that needs a second person. */
 const ADMIN_ACTIONS = { config: adminConfigDecisionAction, role: adminRoleDecisionAction, import: adminImportDecisionAction } as const;
 const SEND_BACK = { config: 'Send back', role: 'Refuse', import: 'Reject' } as const;
+const NOTE_HINT = { config: 'Needed if you send it back.', role: 'Needed if you refuse it.', import: 'Needed if you reject it.' } as const;
 
 export function AdminDecisionForm({ id, kind }: { id: string; kind: keyof typeof ADMIN_ACTIONS }) {
   const [error, submit] = useActionState(ADMIN_ACTIONS[kind], null);
@@ -181,7 +182,7 @@ export function AdminDecisionForm({ id, kind }: { id: string; kind: keyof typeof
     <form action={submit} className="pg-stack pg-stack--tight">
       <input type="hidden" name="id" value={id} />
       {error ? <Alert tone="critical" role="alert" compact>{error}</Alert> : null}
-      <Textarea name="note" label="Note" hint={`Needed if you ${SEND_BACK[kind].toLowerCase()} it.`} rows={2} maxLength={500} />
+      <Textarea name="note" label="Note" hint={NOTE_HINT[kind]} rows={2} maxLength={500} />
       <div className="pg-actions">
         <SubmitButton name="decision" value="approve" variant="primary" pendingLabel="Saving…">Approve</SubmitButton>
         <SubmitButton name="decision" value="reject" variant="secondary" pendingLabel="Saving…">{SEND_BACK[kind]}</SubmitButton>
