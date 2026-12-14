@@ -18,6 +18,9 @@ import { DischargeForm } from './DischargeForm';
 export const metadata: Metadata = { title: 'Discharge & billing' };
 export const dynamic = 'force-dynamic';
 
+// A recommended denial reads as under review until a claims manager confirms it ('not_approved', from hospitalPreauth).
+const DECIDED_LABEL: Record<string, string> = { approved: 'Authorised', not_approved: 'Not approved', withdrawn: 'Withdrawn' };
+
 export default async function DischargePage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'hospital_desk', 'tpa'), getLocale()]);
   const { data, offsetMs } = await read(async (db, at) => ({ data: await hospitalDischarge(db, actor, at), offsetMs: await clockOffsetMs() }));
@@ -42,7 +45,9 @@ export default async function DischargePage() {
       key: 'clock', header: '3-hour clock',
       render: (r) => (r.status === 'requested' || r.status === 'referred' || r.status === 'queried'
         ? <PromiseClock startedAt={r.requestedAt} dueAt={r.dueAt} label="3-hour discharge decision" compact serverNowOffsetMs={offsetMs} locale={locale} />
-        : <span className="pg-small pg-muted">{r.status === 'approved' ? 'Authorised' : r.status === 'denial_recommended' ? 'With a manager' : r.status.replace(/_/g, ' ')}{r.decidedAt ? ` · ${formatDate(r.decidedAt, locale)}` : ''}</span>),
+        : r.status === 'denial_recommended'
+          ? <span className="pg-small pg-muted">Under review</span>
+          : <span className="pg-small pg-muted">{DECIDED_LABEL[r.status] ?? 'Closed'}{r.decidedAt ? ` · ${formatDate(r.decidedAt, locale)}` : ''}</span>),
     },
   ];
 
@@ -64,9 +69,8 @@ export default async function DischargePage() {
       <Card>
         <CardHeader title="Raise a discharge request" subtitle="Submit the itemised final bill for the 3-hour discharge authorisation" icon="receipt" />
         <CardBody>
-          {dischargeOptions.length
-            ? <DischargeForm cases={dischargeOptions} />
-            : <EmptyState title="No admissions ready for discharge" body="An admission appears here once its cashless request is authorised. Raise new requests on the pre-authorisation desk." icon="receipt" compact />}
+          <DischargeForm cases={dischargeOptions}
+            empty={<EmptyState title="No admissions ready for discharge" body="An admission appears here once its cashless request is authorised. Raise new requests on the pre-authorisation desk." icon="receipt" compact />} />
         </CardBody>
       </Card>
 
@@ -79,7 +83,7 @@ export default async function DischargePage() {
               title={<span className="pg-num">{c.claimNo ?? '—'}</span>}
               subtitle={c.patient}
               level={3}
-              actions={<ClaimStatusChip status={c.status} audience="staff" size="sm" />}
+              actions={<ClaimStatusChip status={c.status} audience="customer" locale={locale} size="sm" />}
             />
             <CardBody className="pg-stack">
               {c.reportedAt ? <p className="pg-small pg-muted">Reported {formatDate(c.reportedAt, locale)}</p> : null}

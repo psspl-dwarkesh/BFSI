@@ -71,39 +71,56 @@ export async function requestPreauthAction(_previous: NewPreauthState, form: For
 }
 
 
-export async function answerPreauthQueryAction(_previous: string | null, form: FormData): Promise<string | null> {
+export type AnswerQueryState = { error: string | null; answered: string | null };
+
+export async function answerPreauthQueryAction(_previous: AnswerQueryState, form: FormData): Promise<AnswerQueryState> {
   const actor = await requirePageRole('partner', 'hospital_desk', 'tpa');
   const parsed = z.object({
     requestNo: z.string().trim().min(1, 'Choose the request to answer.'),
     note: z.string().trim().min(5, 'Write your answer to the query.').max(2000),
   }).safeParse(Object.fromEntries(form));
-  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check your answer.';
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check your answer.', answered: null };
   const { requestNo, note } = parsed.data;
   const result = await command('partner.preauth.answer_query', async (ctx) => {
     const req = await ctx.db.maybe<{ id: string }>('select id from insure.preauth_requests where request_no = $1 and hospital_id = $2', [requestNo, actor.partnerId]);
     if (!req) throw new DomainError('not_found', 'That request is not on your desk.');
     return answerPreauthQuery(ctx, req.id, note);
   });
-  if (!result.ok) return result.error;
+  if (!result.ok) return { error: result.error, answered: null };
   revalidatePath('/p/preauth');
-  return null;
+  revalidatePath('/p/discharge');
+  revalidatePath('/p');
+  return { error: null, answered: requestNo };
 }
 
-export async function requestEnhancementAction(_previous: string | null, form: FormData): Promise<string | null> {
+export type EnhancementState = {
+  error: string | null;
+  done: { requestNo: string; status: 'approved' | 'referred'; approvedPaise: number | null; reasons: string[] } | null;
+};
+
+export async function requestEnhancementAction(_previous: EnhancementState, form: FormData): Promise<EnhancementState> {
   await requirePageRole('partner', 'hospital_desk', 'tpa');
   const parsed = z.object({
     claimNo: z.string().trim().min(1, 'Choose the admission.'),
-    amountRupees: z.coerce.number().positive('Enter the extra amount in rupees.'),
+    amountRupees: z.coerce.number().int('Enter whole rupees.').positive('Enter the extra amount in rupees.'),
     reason: z.string().trim().min(10, 'Give the clinical reason (at least 10 characters).').max(2000),
     expectedDays: optionalInt,
   }).safeParse(Object.fromEntries(form));
-  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the enhancement details.';
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the enhancement details.', done: null };
   const { claimNo, amountRupees, reason, expectedDays } = parsed.data;
   const result = await command('partner.preauth.enhancement', async (ctx) => {
     const claim = await loadClaimByNo(ctx, claimNo);
-    return requestEnhancement(ctx, claim.id, { estimatePaise: Math.round(amountRupees * 100), reason, expectedDays: expectedDays as number | undefined });
+    return requestEnhancement(ctx, claim.id, { estimatePaise: amountRupees * 100, reason, expectedDays: expectedDays as number | undefined });
   });
-  if (!result.ok) return result.error;
+  if (!result.ok) return { error: result.error, done: null };
   revalidatePath('/p/preauth');
-  return null;
+  const r = result.data;
+  return {
+    error: null,
+    done: {
+      requestNo: r.requestNo, status: r.status,
+      approvedPaise: r.status === 'approved' ? r.approvedPaise : null,
+      reasons: r.status === 'referred' ? r.reasons.map((x) => x.text) : [],
+    },
+  };
 }

@@ -193,13 +193,27 @@ export async function motorOfferView(db: Db, now: Date, claimNo: string, opts: {
 
 export type MotorOfferView = NonNullable<Awaited<ReturnType<typeof motorOfferView>>>;
 
+/** Claim statuses in which a garage may still send an estimate. */
+export const ESTIMATE_OPEN_STATUSES: readonly string[] = ['under_validation', 'under_assessment', 'documents_pending', 'registered'];
+/** Repair stages in which a garage may still send an estimate (null: no stage yet, treated as awaiting an estimate). */
+export const ESTIMATE_OPEN_STAGES: readonly (string | null)[] = [null, 'awaiting_estimate', 'estimate_submitted'];
+
+/**
+ * Whether a garage may (re)submit an estimate: the claim is open and the repair is not yet authorised. Once a repair
+ * is authorised, an estimate would set the stage back to 'estimate_submitted' and undo the assessor's authorisation.
+ */
+export function estimateOpen(claim: { status: string; repairStage: string | null }): boolean {
+  return ESTIMATE_OPEN_STATUSES.includes(claim.status) && ESTIMATE_OPEN_STAGES.includes(claim.repairStage ?? null);
+}
+
 /** P5: the garage enters its estimate (or a supplementary one). Compared with the guided estimate line by line. */
 export async function submitGarageEstimate(ctx: Ctx, claimId: string, input: { lines: MotorEstimateLine[]; supplementary?: boolean; note?: string }) {
   const actor = requireRole(ctx.actor, 'garage');
   const claim = await loadClaim(ctx, claimId, { lock: true });
   if (claim.garage_id !== actor.partnerId) throw new ForbiddenError('This job is not assigned to your garage');
   if (!input.lines.length || input.lines.some((l) => l.claimedPaise <= 0 || !l.description.trim())) throw new DomainError('invalid', 'Every estimate line needs a description and an amount');
-  if (!['under_validation', 'under_assessment', 'documents_pending', 'registered'].includes(claim.status)) throw new DomainError('state', 'Estimates can only be submitted while the claim is open');
+  if (!ESTIMATE_OPEN_STATUSES.includes(claim.status)) throw new DomainError('state', 'Estimates can only be submitted while the claim is open');
+  if (!estimateOpen({ status: claim.status, repairStage: claim.repair_stage ?? null })) throw new DomainError('state', 'This repair is already authorised. Ask the assessor if the work has changed.');
   const t = await liveConfig<ClaimThresholds>('threshold', 'claims', ctx.db);
   const { v, rules, addOns, voluntaryDeductiblePaise } = await vehicleOf(ctx, claim);
   let ai = await ctx.db.maybe<{ id: string }>("select id from insure.assessments where claim_id = $1 and kind = 'ai_estimate' order by version desc limit 1", [claimId]);

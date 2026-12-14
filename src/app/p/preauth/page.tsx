@@ -1,6 +1,8 @@
 // P2 Pre-authorisation desk (hospital_desk, tpa): raise a cashless request for a patient by the number on their
 // card, then follow each request with its 1-hour decision clock, diagnosis / procedure / estimate and approved
-// amount. Tabs for enhancement and discharge requests. Queries and enhancements are answered from here too.
+// amount. A tab for enhancement requests; discharge requests live on /p/discharge. Queries (on any request kind) and
+// enhancements are answered from here. A denial the medical officer only recommended reads as under review; the
+// hospital sees "Not approved" once a claims manager has confirmed it (hospitalPreauth derives 'not_approved').
 import type { Metadata } from 'next';
 import { formatDateTime, getLocale } from '@/i18n';
 import { clockOffsetMs } from '@/server/clock';
@@ -18,16 +20,15 @@ export const metadata: Metadata = { title: 'Pre-authorisation' };
 export const dynamic = 'force-dynamic';
 
 const TONE: Record<string, StatusTone> = {
-  approved: 'good', requested: 'info', referred: 'warning', queried: 'warning', denial_recommended: 'critical', withdrawn: 'neutral',
+  approved: 'good', requested: 'info', referred: 'warning', queried: 'warning', denial_recommended: 'info', not_approved: 'warning', withdrawn: 'neutral',
 };
 const STATUS_LABEL: Record<string, string> = {
   approved: 'Approved', requested: 'Awaiting decision', referred: 'With a medical officer', queried: 'Query raised',
-  denial_recommended: 'Denial recommended', withdrawn: 'Withdrawn',
+  denial_recommended: 'Under review', not_approved: 'Not approved', withdrawn: 'Withdrawn',
 };
 const TABS = [
   { id: 'initial', label: 'Initial requests' },
   { id: 'enhancement', label: 'Enhancement' },
-  { id: 'discharge', label: 'Discharge' },
 ] as const;
 
 export default async function PreauthPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -36,12 +37,12 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
     const [data, offsetMs] = await Promise.all([hospitalPreauth(db, actor), clockOffsetMs()]);
     return { data, offsetMs };
   });
-  const current = TABS.some((t) => t.id === tab) ? (tab as 'initial' | 'enhancement' | 'discharge') : 'initial';
+  const current = TABS.some((t) => t.id === tab) ? (tab as 'initial' | 'enhancement') : 'initial';
   const rows = data[current];
   const pending = (status: string) => status === 'requested' || status === 'referred';
   const openQueries = [...data.initial, ...data.enhancement, ...data.discharge]
     .filter((r) => r.status === 'queried')
-    .map((r) => ({ requestNo: r.requestNo, patient: r.patient, claimNo: r.claimNo }));
+    .map((r) => ({ requestNo: r.requestNo, patient: r.patient, claimNo: r.claimNo, question: r.note }));
   const approvedAdmissions = data.initial
     .filter((r) => r.status === 'approved' && r.claimNo)
     .map((r) => ({ claimNo: r.claimNo as string, patient: r.patient }));
@@ -65,7 +66,9 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
       key: 'clock', header: 'Decision clock',
       render: (r) => (pending(r.status)
         ? <PromiseClock startedAt={r.requestedAt} dueAt={r.dueAt} label="1-hour pre-auth decision" compact serverNowOffsetMs={offsetMs} locale={locale} />
-        : <span className="pg-small pg-muted">{r.decidedAt ? formatDateTime(r.decidedAt, locale) : '—'}</span>),
+        : r.status === 'denial_recommended' || r.status === 'queried'
+          ? <span className="pg-small pg-muted">{r.status === 'queried' ? 'Waiting for your answer' : 'With the insurer'}</span>
+          : <span className="pg-small pg-muted">{r.decidedAt ? formatDateTime(r.decidedAt, locale) : '—'}</span>),
     },
   ];
 
@@ -89,16 +92,15 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
           rowKey={(r) => r.requestNo} rows={rows} columns={columns}
           empty={current === 'initial'
             ? <EmptyState title="No pre-authorisation requests" body="Cashless requests from your desk will appear here with their 1-hour clock." icon="heart-pulse" compact />
-            : <EmptyState title={`No ${current} requests`} body="Requests from your desk will appear here." icon="inbox" compact />} />
+            : <EmptyState title="No enhancement requests" body="Enhancement requests from your desk will appear here." icon="inbox" compact />} />
       </CardBody></Card>
 
       <div className="pp-insights">
-        {openQueries.length ? (
-          <Card>
-            <CardHeader title="Answer a query" subtitle="A medical officer asked for more on these requests. Reply to restart the clock." icon="message" level={3} />
-            <CardBody><AnswerQueryForm queries={openQueries} /></CardBody>
-          </Card>
-        ) : null}
+        {/* Always rendered, so the confirmation stays on screen after the last open query is answered. */}
+        <Card>
+          <CardHeader title="Answer a query" subtitle="When a medical officer asks for more on a request, reply here to restart the clock." icon="message" level={3} />
+          <CardBody><AnswerQueryForm queries={openQueries} /></CardBody>
+        </Card>
         {approvedAdmissions.length ? (
           <Card>
             <CardHeader title="Request an enhancement" subtitle="If treatment changed on an approved admission, ask for extra authorisation." icon="plus" level={3} />

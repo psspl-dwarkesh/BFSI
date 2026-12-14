@@ -1,15 +1,44 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 import { rupeesToPaise } from '@/server/domain/claims/bill-lines';
 import { Alert, Input, Select, SubmitButton, Textarea } from '@/ui';
 import { BillLinesEditor, type BillEditorStatus } from '@/app/c/claims/[claimNo]/bill/BillLinesEditor';
-import { requestDischargeAction } from './actions';
+import { requestDischargeAction, type DischargeState } from './actions';
 
 type CaseOption = { claimNo: string; patient: string };
 
-export function DischargeForm({ cases }: { cases: CaseOption[] }) {
-  const [error, submit] = useActionState(requestDischargeAction, null);
+const NOT_SENT: DischargeState = { error: null, sent: null };
+
+function DischargeSent({ sent }: { sent: NonNullable<DischargeState['sent']> }) {
+  return sent.status === 'approved' ? (
+    <Alert tone="success" title="Discharge authorised" role="status">
+      Request {sent.requestNo} on claim {sent.claimNo} is authorised. You can discharge the patient.
+    </Alert>
+  ) : (
+    <Alert tone="info" title="Final bill sent" role="status">
+      Request {sent.requestNo} on claim {sent.claimNo} is with a medical officer. We decide within 3 hours. You can follow it under discharge requests.
+    </Alert>
+  );
+}
+
+/**
+ * Rendered whether or not an admission is ready, so the confirmation stays on screen after the last admission
+ * leaves the list. `empty` is shown when there is nothing to discharge.
+ */
+export function DischargeForm({ cases, empty }: { cases: CaseOption[]; empty: ReactNode }) {
+  const [state, submit] = useActionState(requestDischargeAction, NOT_SENT);
+  return (
+    <div className="pg-stack">
+      {state.sent ? <DischargeSent sent={state.sent} /> : null}
+      {cases.length
+        ? <DischargeFields key={state.sent?.requestNo ?? 'new'} cases={cases} error={state.error} submit={submit} />
+        : state.sent ? null : empty}
+    </div>
+  );
+}
+
+function DischargeFields({ cases, error, submit }: { cases: CaseOption[]; error: string | null; submit: (form: FormData) => void }) {
   const [finalBill, setFinalBill] = useState('');
   const [status, setStatus] = useState<BillEditorStatus>({ totalPaise: 0, complete: false, matches: false });
   const target = rupeesToPaise(finalBill);
@@ -34,7 +63,7 @@ export function DischargeForm({ cases }: { cases: CaseOption[] }) {
       <Textarea name="note" label="Note to the adjudicator" optional maxLength={2000} rows={2} placeholder="Anything the assessor should know about the final bill." />
       <details className="pg-stack pg-stack--tight">
         <summary>Confirm and submit the final bill</summary>
-        <p className="pg-small pg-muted">This starts the 3-hour discharge clock and sends the itemised bill for line-level adjudication. The authorisation here is the claim decision of record.</p>
+        <p className="pg-small pg-muted">We check each line of the bill against the policy and tell you within 3 hours what we will pay. The amount we approve here is the amount we settle with you.</p>
         {!ready ? <p className="pg-small pg-muted" role="note">Complete every line so the lines match the final bill total. Then you can submit.</p> : null}
         <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Submitting…" disabled={!ready}>Request discharge authorisation</SubmitButton></div>
       </details>

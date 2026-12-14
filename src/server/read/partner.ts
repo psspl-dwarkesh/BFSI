@@ -19,15 +19,27 @@ export type PreauthRequest = {
   requestNo: string; claimNo: string | null; patient: string | null; kind: 'initial' | 'enhancement' | 'discharge';
   diagnosis: string; diagnosisCode: string | null; procedureName: string | null; roomCategory: string | null;
   expectedDays: number | null; estimatePaise: number; approvedPaise: number | null; customerSharePaise: number | null;
+  /** Stored status, except a confirmed refusal reads 'not_approved' (see hospitalPreauth). */
   status: string; requestedAt: string; dueAt: string; escalateAt: string; escalated: boolean; decidedAt: string | null; note: string | null;
 };
 
+/**
+ * Request status as the hospital may see it. A denial the medical officer only recommended stays
+ * 'denial_recommended' (shown as under review); one a claims manager confirmed (confirmCashlessDenial, audited as
+ * preauth.denial_confirmed) reads 'not_approved'. The stored status does not change on confirmation, so the
+ * confirmation is read from the audit trail.
+ */
 export async function hospitalPreauth(db: Db, actor: UserActor): Promise<{ initial: PreauthRequest[]; enhancement: PreauthRequest[]; discharge: PreauthRequest[] }> {
   const rows = await db.query<PreauthRequest>(
     `select pr.request_no as "requestNo", c.claim_no as "claimNo", coalesce(m.name, py.name) as patient, pr.kind,
             pr.diagnosis, pr.diagnosis_code as "diagnosisCode", pr.procedure_name as "procedureName",
             pr.room_category as "roomCategory", pr.expected_days as "expectedDays", pr.estimate_paise as "estimatePaise",
-            pr.approved_paise as "approvedPaise", pr.customer_share_paise as "customerSharePaise", pr.status,
+            pr.approved_paise as "approvedPaise", pr.customer_share_paise as "customerSharePaise",
+            case when pr.status = 'denial_recommended' and exists (
+                   select 1 from insure.audit_events ae
+                    where ae.action = 'preauth.denial_confirmed' and ae.record_type = 'claim'
+                      and ae.record_ref = c.claim_no and ae.detail->>'requestNo' = pr.request_no)
+                 then 'not_approved' else pr.status end as status,
             pr.requested_at::text as "requestedAt", pr.due_at::text as "dueAt", pr.escalate_at::text as "escalateAt",
             pr.escalated, pr.decided_at::text as "decidedAt", pr.note
        from insure.preauth_requests pr
@@ -99,20 +111,28 @@ export async function hospitalDischarge(db: Db, actor: UserActor, at: Date): Pro
 // ================================================================ P5 garage estimate desk (garage)
 export type EstimateCase = {
   claimNo: string | null; customer: string; status: ClaimStatus; claimedPaise: number | null;
-  assessedPaise: number | null; reportedAt: string | null; repairStage: string | null; kind: string | null; lines: BillLine[];
+  /** Payable on the latest garage estimate as the policy terms calculate it (depreciation, deductibles). Not an approval. */
+  assessedPaise: number | null;
+  /** The amount of record from the latest repair authorisation decision (rules or assessor), if any. */
+  authorisedPaise: number | null;
+  reportedAt: string | null; repairStage: string | null; kind: string | null; lines: BillLine[];
 };
 
 export async function garageEstimates(db: Db, actor: UserActor, at: Date): Promise<EstimateCase[]> {
   const scope = claimScope(actor, 1, at.toISOString());
   const cases = await db.query<Omit<EstimateCase, 'lines'> & { assessmentId: string | null }>(
     `select c.claim_no as "claimNo", py.name as customer, c.status, c.claimed_paise as "claimedPaise",
-            a.total_payable_paise as "assessedPaise", c.reported_at::text as "reportedAt", c.repair_stage as "repairStage",
+            a.total_payable_paise as "assessedPaise", d.amount_paise as "authorisedPaise",
+            c.reported_at::text as "reportedAt", c.repair_stage as "repairStage",
             a.kind, a.id as "assessmentId"
        from insure.claims c
        join insure.policies p on p.id = c.policy_id
        join insure.parties py on py.id = p.party_id
        left join lateral (select id, kind, total_payable_paise from insure.assessments a
           where a.claim_id = c.id and a.kind in ('garage_estimate', 'garage_supplementary') order by version desc limit 1) a on true
+       left join lateral (select amount_paise from insure.decisions d
+          where d.claim_id = c.id and d.subject = 'repair_authorisation' and d.outcome = 'authorised'
+          order by d.decided_at desc limit 1) d on true
       where ${scope.sql} and c.line = 'motor' and c.status not in ('draft', 'withdrawn')
       order by c.reported_at desc nulls last, c.claim_no desc`,
     [...scope.params],
@@ -133,13 +153,16 @@ export async function garageEstimates(db: Db, actor: UserActor, at: Date): Promi
 export type RepairCase = {
   claimNo: string | null; customer: string; status: ClaimStatus; repairStage: string | null;
   readyDate: string | null; deliveryConfirmedAt: string | null; claimedPaise: number | null;
+  /** Final invoice number, once the garage has submitted it (submitFinalInvoice keeps it on the claim). */
+  invoiceNo: string | null;
 };
 
 export function garageRepairs(db: Db, actor: UserActor, at: Date): Promise<RepairCase[]> {
   const scope = claimScope(actor, 1, at.toISOString());
   return db.query<RepairCase>(
     `select c.claim_no as "claimNo", py.name as customer, c.status, c.repair_stage as "repairStage",
-            c.ready_date::text as "readyDate", c.delivery_confirmed_at::text as "deliveryConfirmedAt", c.claimed_paise as "claimedPaise"
+            c.ready_date::text as "readyDate", c.delivery_confirmed_at::text as "deliveryConfirmedAt", c.claimed_paise as "claimedPaise",
+            nullif(c.draft_data->>'invoiceNo', '') as "invoiceNo"
        from insure.claims c
        join insure.policies p on p.id = c.policy_id
        join insure.parties py on py.id = p.party_id
@@ -154,7 +177,7 @@ export function garageRepairs(db: Db, actor: UserActor, at: Date): Promise<Repai
 export type SurveyAssignment = {
   claimNo: string | null; customer: string; status: string; inspectionMode: string | null;
   allocatedAt: string; allocationDueAt: string | null; inspectionAt: string | null; reportDueAt: string | null;
-  reportedAt: string | null; decisionDueAt: string | null; assessedPaise: number | null; damage: string | null;
+  reportedAt: string | null; decisionDueAt: string | null; assessedPaise: number | null;
 };
 
 export function surveyorSurveys(db: Db, actor: UserActor): Promise<SurveyAssignment[]> {
@@ -163,7 +186,7 @@ export function surveyorSurveys(db: Db, actor: UserActor): Promise<SurveyAssignm
             s.allocated_at::text as "allocatedAt", s.allocation_due_at::text as "allocationDueAt",
             s.inspection_at::text as "inspectionAt", s.report_due_at::text as "reportDueAt",
             s.reported_at::text as "reportedAt", s.decision_due_at::text as "decisionDueAt",
-            s.assessed_paise as "assessedPaise", s.report->>'damage' as damage
+            s.assessed_paise as "assessedPaise"
        from insure.surveys s
        join insure.claims c on c.id = s.claim_id
        join insure.policies p on p.id = c.policy_id
@@ -175,9 +198,11 @@ export function surveyorSurveys(db: Db, actor: UserActor): Promise<SurveyAssignm
 }
 
 // ================================================================ P10 investigation casefiles (investigator)
+export type InvestigationTask = { id: string | null; text: string; done: boolean };
 export type InvestigationCase = {
-  caseNo: string; claimNo: string | null; brief: string; tasks: Array<{ text: string; done: boolean }>;
+  caseNo: string; claimNo: string | null; brief: string; tasks: InvestigationTask[];
   findings: string[]; openedAt: string; deadlineAt: string; closedAt: string | null;
+  /** Outcome, category and note stay with the insurer's fraud unit until the case is closed (null while open). */
   outcome: string | null; fraudCategory: string | null; outcomeNote: string | null; extensionCount: number;
 };
 
@@ -185,7 +210,10 @@ export async function investigatorCases(db: Db, actor: UserActor): Promise<Inves
   const rows = await db.query<Omit<InvestigationCase, 'tasks' | 'findings'> & { tasks: unknown; findings: unknown }>(
     `select i.case_no as "caseNo", c.claim_no as "claimNo", i.brief, i.tasks, i.findings,
             i.opened_at::text as "openedAt", i.deadline_at::text as "deadlineAt", i.closed_at::text as "closedAt",
-            i.outcome, i.fraud_category as "fraudCategory", i.outcome_note as "outcomeNote", i.extension_count as "extensionCount"
+            case when i.closed_at is not null then i.outcome end as outcome,
+            case when i.closed_at is not null then i.fraud_category end as "fraudCategory",
+            case when i.closed_at is not null then i.outcome_note end as "outcomeNote",
+            i.extension_count as "extensionCount"
        from insure.investigations i
        join insure.claims c on c.id = i.claim_id
       where i.field_partner_id = $1::uuid or i.investigator_id = $2::uuid
@@ -194,7 +222,9 @@ export async function investigatorCases(db: Db, actor: UserActor): Promise<Inves
   );
   return rows.map((r) => ({
     ...r,
-    tasks: Array.isArray(r.tasks) ? (r.tasks as Array<Record<string, unknown>>).map((t) => ({ text: String(t.text ?? t.task ?? ''), done: Boolean(t.done) })) : [],
+    tasks: Array.isArray(r.tasks)
+      ? (r.tasks as Array<Record<string, unknown>>).map((t) => ({ id: typeof t.id === 'string' && t.id ? t.id : null, text: String(t.text ?? t.task ?? ''), done: Boolean(t.done) }))
+      : [],
     findings: Array.isArray(r.findings) ? (r.findings as Array<Record<string, unknown> | string>).map((f) => (typeof f === 'string' ? f : String(f.text ?? f.finding ?? f.note ?? ''))) : [],
   }));
 }
@@ -329,28 +359,25 @@ export async function partnerPayments(db: Db, actor: UserActor): Promise<{ payme
 // ================================================================ P11 partner profile (any partner)
 export type PartnerDetail = {
   name: string; partnerNo: string; type: string; city: string; region: string; category: string | null;
-  empanelmentStatus: string; cashlessStatus: string; riskScore: number; scorecard: Record<string, unknown>;
+  empanelmentStatus: string; cashlessStatus: string; scorecard: Record<string, unknown>;
   phoneMasked: string | null; gstin: string | null; agreementAcceptedAt: string | null;
   address: string | null; lat: number | null; lng: number | null; details: Record<string, unknown>;
 };
-export type RateCard = { version: number; state: string; effectiveFrom: string; rates: Record<string, unknown> };
 export type BankAccount = { holderName: string; bankName: string; ifsc: string; accountLast4: string; status: string; verifiedAt: string | null };
 
-export async function partnerProfile(db: Db, actor: UserActor): Promise<{ partner: PartnerDetail | null; rateCards: RateCard[]; accounts: BankAccount[] }> {
-  const [partner, rateCards, accounts] = await Promise.all([
+/** P11. The partner's internal risk score and rate cards are not read: neither is shown to the partner. */
+export async function partnerProfile(db: Db, actor: UserActor): Promise<{ partner: PartnerDetail | null; accounts: BankAccount[] }> {
+  const [partner, accounts] = await Promise.all([
     db.maybe<PartnerDetail>(
       `select name, partner_no as "partnerNo", type, city, region, category,
-              empanelment_status as "empanelmentStatus", cashless_status as "cashlessStatus", risk_score as "riskScore",
+              empanelment_status as "empanelmentStatus", cashless_status as "cashlessStatus",
               scorecard, phone_masked as "phoneMasked", gstin, agreement_accepted_at::text as "agreementAcceptedAt",
               address, lat::float8 as lat, lng::float8 as lng, details
          from insure.partners where id = $1::uuid`, [actor.partnerId]),
-    db.query<RateCard>(
-      `select version, state, effective_from::text as "effectiveFrom", rates
-         from insure.partner_rate_cards where partner_id = $1::uuid order by version desc`, [actor.partnerId]),
     db.query<BankAccount>(
       `select holder_name as "holderName", bank_name as "bankName", ifsc, account_last4 as "accountLast4",
               status, verified_at::text as "verifiedAt"
          from insure.payee_accounts where owner_partner_id = $1::uuid and status <> 'deactivated' order by created_at desc`, [actor.partnerId]),
   ]);
-  return { partner, rateCards, accounts };
+  return { partner, accounts };
 }

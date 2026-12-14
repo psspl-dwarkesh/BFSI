@@ -34,14 +34,21 @@ export default async function PaymentsPage() {
   });
   const t = copyFor(locale);
   const confirmed = payments.filter((p) => p.status === 'confirmed');
-  const confirmedTotal = confirmed.reduce((s, p) => s + Number(p.amountPaise), 0);
+  // Every money figure on this page includes interest paid with the settlement, as 'Paid this month' does.
+  const received = (p: PartnerPayment) => Number(p.amountPaise) + Number(p.interestPaise ?? 0);
+  const confirmedTotal = confirmed.reduce((s, p) => s + received(p), 0);
   const commissionPaid = commissions.filter((c) => c.status === 'paid').reduce((s, c) => s + Number(c.amountPaise), 0);
 
   const columns: DataTableColumn<PartnerPayment>[] = [
     { key: 'paymentNo', header: 'Payment', rowHeader: true, render: (p) => <span className="pg-num">{p.paymentNo}</span> },
     { key: 'ref', header: 'For', render: (p) => <span className="pg-stack pg-stack--tight"><span>{p.claimNo ?? PURPOSE[p.purpose] ?? p.purpose}</span>{p.failureReason ? <span className="pg-small pg-muted">{p.failureReason}</span> : null}</span> },
     { key: 'rail', header: 'Rail', hideBelow: 'md', render: (p) => <Badge tone="outline">{p.rail.toUpperCase()}</Badge> },
-    { key: 'amount', header: 'Amount', align: 'end', render: (p) => <Amount paise={Number(p.amountPaise)} locale={locale} strong /> },
+    {
+      key: 'amount', header: 'Amount', align: 'end',
+      render: (p) => (Number(p.interestPaise ?? 0) > 0
+        ? <span className="pg-stack pg-stack--tight"><Amount paise={received(p)} locale={locale} strong /><span className="pg-small pg-muted">Includes interest <Amount paise={Number(p.interestPaise)} locale={locale} /></span></span>
+        : <Amount paise={received(p)} locale={locale} strong />),
+    },
     { key: 'status', header: 'Status', render: (p) => <StatusChip tone={TONE[p.status] ?? 'neutral'} size="sm">{LABEL[p.status] ?? p.status}</StatusChip> },
     { key: 'ref2', header: 'Bank ref', hideBelow: 'md', render: (p) => <span className="pg-num pg-small">{p.bankRef ?? '—'}</span> },
     { key: 'date', header: 'Date', render: (p) => formatDate(p.atDate, locale) },
@@ -61,7 +68,7 @@ export default async function PaymentsPage() {
 
       <div className="pp-kpis">
         <StatTile label="Payments" value={String(payments.length)} icon="bank" />
-        <StatTile label="Confirmed received" value={<Amount paise={confirmedTotal} locale={locale} />} icon="check-circle" tone="good" />
+        <StatTile label="Confirmed received" value={<Amount paise={confirmedTotal} locale={locale} />} icon="check-circle" tone="good" hint="Including interest" />
         {isAgent ? <StatTile label="Commission paid" value={<Amount paise={commissionPaid} locale={locale} />} icon="percent" tone="info" /> : null}
         <StatTile label={t.paidThisMonth} value={<Amount paise={overview.paidThisMonthPaise} locale={locale} />} icon="calendar" tone="good" />
         <StatTile label={t.pendingPayout} value={<Amount paise={overview.pendingPaise} locale={locale} />} icon="clock" tone={overview.pendingPaise ? 'info' : 'neutral'} />

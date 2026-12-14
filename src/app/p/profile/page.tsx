@@ -1,14 +1,14 @@
-// P11 Partner profile (any partner): empanelment and cashless status, category, scorecard, rate cards and the
-// masked settlement bank account. Hospitals and garages also set their pin on the customer network map (approved by
-// the network team) and the services they offer.
+// P11 Partner profile (any partner): empanelment and cashless status, category, scorecard (turnaround and dispute
+// rate; the internal risk score stays with the insurer) and the masked settlement bank account. Hospitals and
+// garages also set their pin on the customer network map (approved by the network team) and the services they offer.
 import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
-import { partnerProfile, type RateCard } from '@/server/read/partner';
+import { partnerProfile } from '@/server/read/partner';
 import {
-  Badge, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, PageHeader, StatusChip,
-  type DataTableColumn, type KeyValueItem, type StatusTone,
+  Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, StatusChip,
+  type KeyValueItem, type StatusTone,
 } from '@/ui';
 import { choiceFromServices, partnerServices, type LocationRequest } from '@/server/domain/network';
 import { LocationCard } from './LocationCard';
@@ -30,7 +30,7 @@ function scorecardItems(scorecard: Record<string, unknown>): KeyValueItem[] {
 export default async function ProfilePage() {
   const [actor, locale] = await Promise.all([requirePortal('partner'), getLocale()]);
   // Headline figures and recent activity live on the partner home (/p), not here.
-  const { partner, rateCards, accounts } = await read((db) => partnerProfile(db, actor));
+  const { partner, accounts } = await read((db) => partnerProfile(db, actor));
 
   const details: KeyValueItem[] = partner ? [
     { label: 'Name', value: partner.name },
@@ -45,13 +45,6 @@ export default async function ProfilePage() {
 
   const mapped = partner && (partner.type === 'hospital' || partner.type === 'garage') && actor.roles.some((r) => r === 'hospital_desk' || r === 'garage');
   const request = partner?.details?.location_request as LocationRequest | undefined;
-
-  const rateColumns: DataTableColumn<RateCard>[] = [
-    { key: 'version', header: 'Version', rowHeader: true, render: (r) => `v${r.version}` },
-    { key: 'state', header: 'State', render: (r) => <Badge tone="outline">{labelize(r.state)}</Badge> },
-    { key: 'items', header: 'Lines', hideBelow: 'md', render: (r) => String(Object.keys(r.rates ?? {}).length) },
-    { key: 'effectiveFrom', header: 'Effective from', render: (r) => formatDate(r.effectiveFrom, locale) },
-  ];
 
   return (
     <div className="pg">
@@ -80,21 +73,13 @@ export default async function ProfilePage() {
           />
         ) : null}
 
-      <Card>
-        <CardHeader title="Rate cards" icon="file-text" />
-        <CardBody>
-          <DataTable caption="Rate cards" captionHidden rowKey={(r) => `v${r.version}`} rows={rateCards} columns={rateColumns}
-            empty={<EmptyState title="No rate cards" body="Your empanelment rate cards will be listed here." icon="file-text" compact />} />
-        </CardBody>
-      </Card>
-
         </div>
         <aside className="pp-side">
         <Card>
           <CardHeader title="Scorecard" icon="chart" />
           <CardBody>
             {partner && scorecardItems(partner.scorecard).length
-              ? <KeyValueList items={[...scorecardItems(partner.scorecard), { label: 'Risk score', value: `${partner.riskScore} / 100` }]} />
+              ? <KeyValueList items={scorecardItems(partner.scorecard)} />
               : <EmptyState title="No scorecard yet" compact icon="chart" />}
           </CardBody>
         </Card>

@@ -1,7 +1,8 @@
 // P9 Survey assignments (surveyor): allocated motor surveys with the 15-day report tracker (allocation →
-// report due), inspection details and assessed amount. Read-only.
+// report due), inspection details and assessed amount. Accept or decline offers, schedule the inspection (entered
+// in India time) and file the report from the cards below the table.
 import type { Metadata } from 'next';
-import { formatDate, getLocale } from '@/i18n';
+import { formatDate, formatDateTime, getLocale } from '@/i18n';
 import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: 'Survey assignments' };
 export const dynamic = 'force-dynamic';
 
 const TONE: Record<string, StatusTone> = {
-  reported: 'good', accepted: 'info', inspection_scheduled: 'info', offered: 'warning', declined: 'critical', withdrawn: 'neutral',
+  reported: 'good', accepted: 'info', inspection_scheduled: 'info', offered: 'warning', declined: 'neutral', withdrawn: 'neutral',
 };
 const LABEL: Record<string, string> = {
   offered: 'Offered', accepted: 'Accepted', inspection_scheduled: 'Inspection scheduled', reported: 'Reported', declined: 'Declined', withdrawn: 'Withdrawn',
@@ -34,7 +35,7 @@ export default async function SurveysPage() {
     { key: 'claimNo', header: 'Claim', rowHeader: true, render: (r) => <span className="pg-num">{r.claimNo ?? '—'}</span> },
     { key: 'customer', header: 'Insured', render: (r) => r.customer },
     { key: 'status', header: 'Status', render: (r) => <StatusChip tone={TONE[r.status] ?? 'neutral'} size="sm">{LABEL[r.status] ?? r.status}</StatusChip> },
-    { key: 'inspection', header: 'Inspection', hideBelow: 'md', render: (r) => (r.inspectionAt ? <span>{formatDate(r.inspectionAt, locale)}{r.inspectionMode ? ` · ${r.inspectionMode === 'video' ? 'Video' : 'In person'}` : ''}</span> : '—') },
+    { key: 'inspection', header: 'Inspection', hideBelow: 'md', render: (r) => (r.inspectionAt ? <span>{formatDateTime(r.inspectionAt, locale)}{r.inspectionMode ? ` · ${r.inspectionMode === 'video' ? 'Video' : 'In person'}` : ''}</span> : '—') },
     {
       key: 'tracker', header: 'Report tracker (15 days)',
       render: (r) => (r.reportedAt

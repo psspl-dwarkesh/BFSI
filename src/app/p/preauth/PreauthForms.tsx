@@ -5,21 +5,47 @@ import { formatINR } from '@/server/core/money';
 import { Alert, Button, ButtonLink, Checkbox, Input, KeyValueList, RadioGroup, Select, SubmitButton, Textarea } from '@/ui';
 import {
   answerPreauthQueryAction, findInsuredAction, requestEnhancementAction, requestPreauthAction,
-  type LookupState, type NewPreauthState,
+  type AnswerQueryState, type EnhancementState, type LookupState, type NewPreauthState,
 } from './actions';
 import { ROOM_CATEGORIES } from './rooms';
 
-type QueryOption = { requestNo: string; patient: string | null; claimNo: string | null };
+type QueryOption = { requestNo: string; patient: string | null; claimNo: string | null; question: string | null };
 type AdmissionOption = { claimNo: string; patient: string | null };
 
+const NOT_ANSWERED: AnswerQueryState = { error: null, answered: null };
+const NO_ENHANCEMENT: EnhancementState = { error: null, done: null };
+
 export function AnswerQueryForm({ queries }: { queries: QueryOption[] }) {
-  const [error, submit] = useActionState(answerPreauthQueryAction, null);
+  const [state, submit] = useActionState(answerPreauthQueryAction, NOT_ANSWERED);
+  const [picked, setPicked] = useState(queries[0]?.requestNo ?? '');
+  // After an answer the list shrinks: fall back to the first query still open.
+  const selected = queries.find((q) => q.requestNo === picked) ?? queries[0];
+  const done = state.answered ? (
+    <Alert tone="success" title="Answer sent" role="status">
+      Your answer on {state.answered} is with the medical officer. The decision clock restarts from your answer.
+    </Alert>
+  ) : null;
+  if (!selected) {
+    return (
+      <div className="pg-stack">
+        {done}
+        <p className="pg-small pg-muted">No open queries. A query from a medical officer appears here with their question.</p>
+      </div>
+    );
+  }
   return (
-    <form action={submit} className="pg-stack">
-      {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
-      <Select name="requestNo" label="Open query" required defaultValue={queries[0]?.requestNo}>
+    <form action={submit} className="pg-stack" key={state.answered ?? 'open'}>
+      {done}
+      {state.error ? <Alert tone="critical" role="alert">{state.error}</Alert> : null}
+      <Select name="requestNo" label="Open query" required value={selected.requestNo} onChange={(e) => setPicked(e.target.value)}>
         {queries.map((q) => <option key={q.requestNo} value={q.requestNo}>{q.requestNo}{q.patient ? ` · ${q.patient}` : ''}{q.claimNo ? ` · ${q.claimNo}` : ''}</option>)}
       </Select>
+      <div className="pg-stack pg-stack--tight">
+        <p className="pg-small pg-muted" id="preauth-query-label">The medical officer asked</p>
+        <blockquote className="pp-quote" aria-labelledby="preauth-query-label">
+          {selected.question?.trim() || 'The question was not recorded. Call the claims desk for the details.'}
+        </blockquote>
+      </div>
       <Textarea name="note" label="Your answer to the medical officer" required minLength={5} maxLength={2000} rows={3}
         placeholder="e.g. Revised discharge summary attached; stay extended for post-op observation." />
       <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Sending…">Send answer</SubmitButton></div>
@@ -28,10 +54,23 @@ export function AnswerQueryForm({ queries }: { queries: QueryOption[] }) {
 }
 
 export function EnhancementForm({ admissions }: { admissions: AdmissionOption[] }) {
-  const [error, submit] = useActionState(requestEnhancementAction, null);
+  const [state, submit] = useActionState(requestEnhancementAction, NO_ENHANCEMENT);
+  const d = state.done;
   return (
-    <form action={submit} className="pg-stack">
-      {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
+    <form action={submit} className="pg-stack" key={d?.requestNo ?? 'new'}>
+      {d ? (
+        d.status === 'approved' ? (
+          <Alert tone="success" title="Enhancement authorised" role="status">
+            Request {d.requestNo} is authorised for a further {formatINR(d.approvedPaise ?? 0)}.
+          </Alert>
+        ) : (
+          <Alert tone="info" title="Sent to a medical officer" role="status">
+            Request {d.requestNo} needs a medical officer&apos;s review. You can follow it on the Enhancement tab.
+            {d.reasons.length ? <ul className="pg-small">{d.reasons.map((r) => <li key={r}>{r}</li>)}</ul> : null}
+          </Alert>
+        )
+      ) : null}
+      {state.error ? <Alert tone="critical" role="alert">{state.error}</Alert> : null}
       <Select name="claimNo" label="Approved admission" required defaultValue={admissions[0]?.claimNo}>
         {admissions.map((a) => <option key={a.claimNo} value={a.claimNo}>{a.claimNo}{a.patient ? ` · ${a.patient}` : ''}</option>)}
       </Select>

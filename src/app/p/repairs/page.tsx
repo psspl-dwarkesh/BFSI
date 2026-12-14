@@ -1,14 +1,14 @@
-// P6 Repairs & delivery (garage): repair-stage milestones, ready date and delivery confirmation. Read-only.
+// P6 Repairs & delivery (garage): repair-stage milestones, ready date and delivery confirmation; start the repair,
+// mark it ready and send the final invoice (once per job).
 import type { Metadata } from 'next';
 import { formatDate, formatDateTime, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { garageRepairs, type RepairCase } from '@/server/read/partner';
 import {
-  Amount, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Input, PageHeader, ProgressSteps, StatusChip, SubmitButton,
+  Amount, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, PageHeader, ProgressSteps, StatusChip,
 } from '@/ui';
-import { markReadyAction, startRepairAction } from './actions';
-import { InvoiceForm } from './InvoiceForm';
+import { InvoiceForm, MarkReadyForm, StartRepairForm } from './InvoiceForm';
 
 export const metadata: Metadata = { title: 'Repairs & delivery' };
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export default async function RepairsPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'garage'), getLocale()]);
   const cases = await read((db, at) => garageRepairs(db, actor, at));
   const invoiceOptions = cases
-    .filter((c) => c.claimNo && ['authorised', 'in_repair', 'ready'].includes(c.repairStage ?? ''))
+    .filter((c) => c.claimNo && !c.invoiceNo && ['authorised', 'in_repair', 'ready'].includes(c.repairStage ?? ''))
     .map((c) => ({ claimNo: c.claimNo as string, customer: c.customer }));
 
   return (
@@ -40,7 +40,7 @@ export default async function RepairsPage() {
               title={<span className="pg-num">{c.claimNo ?? '—'}</span>}
               subtitle={c.customer}
               level={3}
-              actions={<ClaimStatusChip status={c.status} audience="staff" size="sm" />}
+              actions={<ClaimStatusChip status={c.status} audience="customer" locale={locale} size="sm" />}
             />
             <CardBody className="pg-stack">
               <ProgressSteps current={idx < 0 ? 0 : idx} locale={locale} label={`Repair progress for ${c.claimNo ?? 'claim'}`}
@@ -52,19 +52,9 @@ export default async function RepairsPage() {
                   ? <StatusChip tone="good" size="sm" icon="check-circle">Delivered {formatDateTime(c.deliveryConfirmedAt, locale)}</StatusChip>
                   : <span className="pg-muted">Delivery not confirmed</span>}
               </div>
-              {c.claimNo && c.repairStage === 'authorised' ? (
-                <form action={startRepairAction} className="pg-actions">
-                  <input type="hidden" name="claimNo" value={c.claimNo} />
-                  <SubmitButton icon="wrench" pendingLabel="Starting repair">Start repair</SubmitButton>
-                </form>
-              ) : null}
-              {c.claimNo && c.repairStage === 'in_repair' ? (
-                <form action={markReadyAction} className="pg-cluster" style={{ alignItems: 'flex-end' }}>
-                  <input type="hidden" name="claimNo" value={c.claimNo} />
-                  <Input name="readyDate" type="date" label="Ready date" optional />
-                  <SubmitButton icon="check-circle" pendingLabel="Marking ready">Mark ready for delivery</SubmitButton>
-                </form>
-              ) : null}
+              {c.invoiceNo ? <p className="pg-small pg-muted">Final invoice {c.invoiceNo} sent</p> : null}
+              {c.claimNo && c.repairStage === 'authorised' ? <StartRepairForm claimNo={c.claimNo} /> : null}
+              {c.claimNo && c.repairStage === 'in_repair' ? <MarkReadyForm claimNo={c.claimNo} /> : null}
             </CardBody>
           </Card>
         );
@@ -72,12 +62,13 @@ export default async function RepairsPage() {
         <Card><CardBody><EmptyState title="No vehicles in repair" body="Authorised repairs will show their milestones here." icon="car" compact /></CardBody></Card>
       )}
 
-      {invoiceOptions.length ? (
-        <Card>
-          <CardHeader title="Submit a final invoice" subtitle="The invoice follows an authorised repair and unlocks payment to the garage" icon="receipt" />
-          <CardBody><InvoiceForm claims={invoiceOptions} /></CardBody>
-        </Card>
-      ) : null}
+      <Card>
+        <CardHeader title="Submit a final invoice" subtitle="The invoice follows an authorised repair and unlocks payment to the garage" icon="receipt" />
+        <CardBody>
+          <InvoiceForm claims={invoiceOptions}
+            empty={<EmptyState title="No invoices due" body="An authorised repair without a final invoice appears here." icon="receipt" compact />} />
+        </CardBody>
+      </Card>
         </div>
       </div>
     </div>

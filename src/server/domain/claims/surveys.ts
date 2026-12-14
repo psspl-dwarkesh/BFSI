@@ -10,6 +10,23 @@ import { completeTasks, createTask } from '../tasks.ts';
 import { loadClaim } from './common.ts';
 import type { MotorEstimateLine } from '../../engines/index.ts';
 
+const IST_OFFSET_MS = 330 * 60_000;
+
+/**
+ * Reads a `datetime-local` value ('YYYY-MM-DDTHH:mm', optional ':ss') as India time and returns the UTC ISO instant,
+ * or null when it is not a real calendar date and time. The server's own timezone plays no part.
+ */
+export function parseIstDateTime(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi, s] = [m[1], m[2], m[3], m[4], m[5], m[6] ?? '0'].map(Number);
+  const utc = Date.UTC(y, mo - 1, d, h, mi, s);
+  const back = new Date(utc);
+  // Reject values Date.UTC silently rolls over (31 February, 24:00, minute 60).
+  if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d || back.getUTCHours() !== h || back.getUTCMinutes() !== mi || back.getUTCSeconds() !== s) return null;
+  return new Date(utc - IST_OFFSET_MS).toISOString();
+}
+
 async function surveyorUsers(ctx: Ctx, partnerId: string) {
   return ctx.db.query<{ id: string }>('select id from insure.users where partner_id = $1 and active', [partnerId]);
 }
@@ -62,6 +79,7 @@ export async function scheduleInspection(ctx: Ctx, surveyId: string, input: { at
   const s = await ctx.db.one<{ claim_id: string; surveyor_id: string; status: string }>('select claim_id, surveyor_id, status from insure.surveys where id = $1 for update', [surveyId]);
   if (s.surveyor_id !== actor.partnerId) throw new ForbiddenError();
   if (!['accepted', 'inspection_scheduled'].includes(s.status)) throw new DomainError('state', 'Accept the assignment first');
+  if (!Number.isFinite(Date.parse(input.at))) throw new DomainError('invalid', 'Choose the inspection date and time');
   if (Date.parse(input.at) < ctx.now.getTime() - 3600_000) throw new DomainError('invalid', 'Choose a time in the future');
   await ctx.db.query("update insure.surveys set status = 'inspection_scheduled', inspection_at = $2, inspection_mode = $3 where id = $1", [surveyId, input.at, input.mode]);
   const claim = await loadClaim(ctx, s.claim_id);

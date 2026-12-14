@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { DomainError, type Ctx } from '@/server/db';
-import { respondToSurvey, scheduleInspection, submitSurveyReport } from '@/server/domain/claims/surveys';
+import { parseIstDateTime, respondToSurvey, scheduleInspection, submitSurveyReport } from '@/server/domain/claims/surveys';
 
 async function surveyIdFor(ctx: Ctx, claimNo: string, partnerId: string | null): Promise<string> {
   const row = await ctx.db.maybe<{ id: string }>(
@@ -23,13 +23,16 @@ async function surveyIdFor(ctx: Ctx, claimNo: string, partnerId: string | null):
   return row.id;
 }
 
-/** One-click: accept an offered allocation (no conflict). */
-export async function acceptSurveyAction(form: FormData): Promise<void> {
+/** One-click: accept an offered allocation (no conflict). A refusal (already answered, not yours) is returned. */
+export async function acceptSurveyAction(_previous: string | null, form: FormData): Promise<string | null> {
   const actor = await requirePageRole('partner', 'surveyor');
   const claimNo = z.string().trim().min(1).safeParse(form.get('claimNo'));
-  if (!claimNo.success) return;
-  await command('partner.survey.accept', async (ctx) => respondToSurvey(ctx, await surveyIdFor(ctx, claimNo.data, actor.partnerId), { accept: true, conflict: false }));
+  if (!claimNo.success) return 'Choose the allocation to accept.';
+  const result = await command('partner.survey.accept', async (ctx) => respondToSurvey(ctx, await surveyIdFor(ctx, claimNo.data, actor.partnerId), { accept: true, conflict: false }));
+  if (!result.ok) return result.error;
   revalidatePath('/p/surveys');
+  revalidatePath('/p');
+  return null;
 }
 
 export async function declineSurveyAction(_previous: string | null, form: FormData): Promise<string | null> {
@@ -58,7 +61,9 @@ export async function scheduleInspectionAction(_previous: string | null, form: F
   }).safeParse(Object.fromEntries(form));
   if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the inspection details.';
   const { claimNo, at, mode } = parsed.data;
-  const atIso = new Date(at).toISOString();
+  // The field holds India time with no zone; read it as IST whatever the server's timezone.
+  const atIso = parseIstDateTime(at);
+  if (!atIso) return 'Enter a real date and time for the inspection.';
   const result = await command('partner.survey.schedule', async (ctx) => scheduleInspection(ctx, await surveyIdFor(ctx, claimNo, actor.partnerId), { at: atIso, mode }));
   if (!result.ok) return result.error;
   revalidatePath('/p/surveys');

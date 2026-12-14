@@ -24,7 +24,7 @@ export default async function AssistPage() {
     { key: 'claimNo', header: 'Claim', rowHeader: true, render: (r) => <span className="pg-num">{r.claimNo ?? '—'}</span> },
     { key: 'customer', header: 'Customer' },
     { key: 'line', header: 'Line', render: (r) => <Badge tone="outline" icon={r.line === 'health' ? 'heart-pulse' : 'car'}>{r.line === 'health' ? 'Health' : 'Motor'}</Badge> },
-    { key: 'status', header: 'Status', render: (r) => <ClaimStatusChip status={r.status} audience="staff" size="sm" /> },
+    { key: 'status', header: 'Status', render: (r) => <ClaimStatusChip status={r.status} audience="customer" locale={locale} size="sm" /> },
     { key: 'reported', header: 'Reported', render: (r) => (r.reportedAt ? formatDate(r.reportedAt, locale) : '—') },
   ];
 

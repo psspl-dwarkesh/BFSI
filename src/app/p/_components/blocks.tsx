@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { formatDate, formatInteger, getDictionary, intlLocale, type Locale } from '@/i18n/shared';
 import type { ClaimStatus } from '@/server/core/types';
 import type {
-  AgentStats, InvestigatorStats, MonthPoint, PartnerOverview,
+  AgentStats, InvestigatorStats, MonthPoint, PartnerDesk, PartnerOverview,
 } from '@/server/read/partner-overview';
 import {
   Amount, BarChart, ButtonLink, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, Meter, StatTile, Timeline,
@@ -39,15 +39,16 @@ export function openClaimCount(o: PartnerOverview): number {
   return b[0].count + b[1].count;
 }
 
-/** The four headline tiles shared by the partner home. */
-export function OverviewKpis({ overview, locale }: P & { overview: PartnerOverview }) {
+/** The four headline tiles on the partner home. 'Awaiting action' counts work waiting on this partner's own desk. */
+export function OverviewKpis({ overview, awaiting: work, locale }: P & { overview: PartnerOverview; awaiting: { desk: PartnerDesk | null; count: number } }) {
   const c = copyFor(locale);
-  const awaiting = overview.statusCounts.filter((s) => s.status === 'documents_pending' || s.status === 'payment_failed').reduce((t, s) => t + s.count, 0);
+  const awaiting = work.count;
+  const awaitingHint = work.desk ? c[`await_${work.desk}` as const] : undefined;
   const open = openClaimCount(overview);
   return (
     <>
       <StatTile label={c.openClaims} value={num(open, locale)} icon="clipboard" hint={c.openClaimsHint} />
-      <StatTile label={c.awaitingAction} value={num(awaiting, locale)} icon="alert-circle" tone={awaiting ? 'warning' : 'neutral'} hint={c.awaitingActionHint} />
+      <StatTile label={c.awaitingAction} value={num(awaiting, locale)} icon="alert-circle" tone={awaiting ? 'warning' : 'neutral'} hint={awaitingHint} />
       <StatTile label={c.paidThisMonth} value={<Amount paise={overview.paidThisMonthPaise} locale={locale} />} icon="rupee" tone="good"
         hint={overview.pendingPaise ? <span>{c.pendingPayout}: <Amount paise={overview.pendingPaise} locale={locale} /></span> : undefined} />
       <StatTile label={c.avgTurnaround} value={overview.avgTurnaroundDays != null ? `${formatChartValue(overview.avgTurnaroundDays, 'number', locale)} ${c.days}` : '-'}
@@ -154,19 +155,8 @@ export function AnnouncementsCard({ overview, locale }: P & { overview: PartnerO
   );
 }
 
-export type GuideRole = 'hospital' | 'garage' | 'surveyor' | 'investigator' | 'agent';
-
-export function guideRole(roles: readonly string[]): GuideRole | null {
-  if (roles.includes('hospital_desk') || roles.includes('tpa')) return 'hospital';
-  if (roles.includes('garage')) return 'garage';
-  if (roles.includes('surveyor')) return 'surveyor';
-  if (roles.includes('investigator')) return 'investigator';
-  if (roles.includes('agent')) return 'agent';
-  return null;
-}
-
 /** Static guidance for the desk, with links to payments and profile. No figures. */
-export function HelpCard({ role, locale }: P & { role: GuideRole | null }) {
+export function HelpCard({ role, locale }: P & { role: PartnerDesk | null }) {
   const c = copyFor(locale);
   const tips = [...(role ? c[`g_${role}` as keyof PartnerCopy] as string[] : []), ...c.g_any];
   return (
@@ -180,22 +170,6 @@ export function HelpCard({ role, locale }: P & { role: GuideRole | null }) {
           <ButtonLink href="/p/profile" variant="secondary" size="sm" icon="briefcase">{c.helpProfile}</ButtonLink>
         </div>
       </CardBody>
-    </Card>
-  );
-}
-
-export function ScorecardCard({ overview, locale }: P & { overview: PartnerOverview }) {
-  const c = copyFor(locale);
-  const s = overview.scorecard;
-  const items = [
-    ...(s.tatHours != null ? [{ label: c.tat, value: `${formatChartValue(s.tatHours, 'number', locale)} ${c.hours}` }] : []),
-    ...(s.disputeRate != null ? [{ label: c.dispute, value: formatChartValue(Math.round(s.disputeRate * 100), 'percent', locale) }] : []),
-    ...(s.riskScore != null ? [{ label: c.risk, value: `${num(s.riskScore, locale)} / 100` }] : []),
-  ];
-  return (
-    <Card>
-      <CardHeader title={c.perfTitle} subtitle={c.perfSub} icon="activity" level={3} />
-      <CardBody>{items.length ? <KeyValueList items={items} /> : <EmptyState title={c.noData} icon="activity" compact headingLevel={4} />}</CardBody>
     </Card>
   );
 }

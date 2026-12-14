@@ -1,5 +1,5 @@
 import 'server-only';
-import type { ClaimStatus, Line, RenewalStatus, UserActor } from '../core/types.ts';
+import type { ClaimStatus, Line, UserActor } from '../core/types.ts';
 import type { Db } from '../db.ts';
 import { claimScope } from '../policy.ts';
 
@@ -34,25 +34,12 @@ export function homeClaims(db: Db, actor: UserActor, at: Date) {
   );
 }
 
+/**
+ * The partner home's claim queue. Announcements come from partnerOverview (one query, shown in the side rail) and
+ * an agent's upcoming renewals live on /p/worklist, so neither is read here.
+ */
 export async function partnerHome(db: Db, actor: UserActor, at: Date) {
-  const [claims, announcements, renewals] = await Promise.all([
-    homeClaims(db, actor, at),
-    db.query<{ id: string; title: string; body: string }>(
-      `select id, title, body from insure.announcements
-        where published_at <= $1::timestamptz and (audience = 'all_partners' or audience = (
-          select type from insure.partners where id = $2::uuid
-        ))
-        order by published_at desc, id limit 5`, [at.toISOString(), actor.partnerId],
-    ),
-    actor.roles.includes('agent') ? db.query<{ number: string; dueDate: string; status: RenewalStatus }>(
-      `select r.renewal_no as number, r.due_date::text as "dueDate", r.status
-         from insure.renewals r join insure.policies p on p.id = r.policy_id
-        where p.agent_user_id = $1::uuid
-          and r.status not in ('declined', 'issued', 'lapsed', 'lost', 'ported_out', 'cancelled')
-        order by r.due_date, r.renewal_no limit 10`, [actor.id],
-    ) : null,
-  ]);
-  return { claims, announcements, renewals };
+  return { claims: await homeClaims(db, actor, at) };
 }
 
 export function adminHomeTasks(db: Db, actor: UserActor) {

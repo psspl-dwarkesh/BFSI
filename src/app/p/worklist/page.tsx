@@ -1,5 +1,6 @@
-// P7 Renewal worklist (agent): the agent's open renewals ranked by premium at risk, with propensity band,
-// top churn reasons and the model's next-best-action as a suggested script. Read-only.
+// P7 Renewal worklist (agent): the agent's open renewals ranked by propensity band (highest risk first), then
+// premium, with top churn reasons and the model's next-best-action as a suggested script. Read-only. Only the
+// at-risk and very-high-risk bands count as premium at risk.
 import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
@@ -47,9 +48,9 @@ export default async function WorklistPage() {
   const columns: DataTableColumn<WorklistRenewal>[] = [
     { key: 'renewalNo', header: 'Renewal', rowHeader: true, render: (r) => <span className="pg-stack pg-stack--tight"><span className="pg-num">{r.renewalNo}</span><span className="pg-small pg-muted">{r.customer}</span></span> },
     { key: 'due', header: 'Due', render: (r) => formatDate(r.dueDate, locale) },
-    { key: 'premium', header: 'Premium at risk', align: 'end', render: (r) => <Amount paise={Number(r.premiumPaise)} locale={locale} strong /> },
+    { key: 'premium', header: 'Premium', align: 'end', render: (r) => <Amount paise={Number(r.premiumPaise)} locale={locale} strong /> },
     { key: 'band', header: 'Propensity', render: (r) => (r.band ? <Badge tone="outline">{BAND_LABEL[r.band] ?? r.band}</Badge> : '—') },
-    { key: 'status', header: 'Stage', render: (r) => <RenewalStatusChip status={r.status} size="sm" /> },
+    { key: 'status', header: 'Stage', render: (r) => <RenewalStatusChip status={r.status} size="sm" locale={locale} /> },
     {
       key: 'nba', header: 'Next best action',
       render: (r) => (
@@ -69,14 +70,14 @@ export default async function WorklistPage() {
       <div className="pp-kpis">
         <StatTile label="Renewals to work" value={String(rows.length)} icon="list" />
         <StatTile label="At risk" value={String(atRisk.length)} icon="alert-circle" tone={atRisk.length ? 'warning' : 'neutral'} />
-        <StatTile label="Premium at risk" value={<Amount paise={premiumAtRisk} locale={locale} />} icon="rupee" tone={premiumAtRisk ? 'critical' : 'neutral'} />
+        <StatTile label="Premium at risk" value={<Amount paise={premiumAtRisk} locale={locale} />} icon="rupee" tone={premiumAtRisk ? 'warning' : 'neutral'} hint="At risk and very high risk renewals" />
         <StatTile label={t.aDue30} value={String(stats.dueIn30)} icon="calendar" tone={stats.overdue ? 'warning' : 'neutral'} hint={stats.overdue ? `${t.aOverdue}: ${stats.overdue}` : t.aDue30Hint} />
       </div>
 
       <div className="pp-layout">
         <div className="pp-main">
       <Card><CardBody>
-        <DataTable caption="Renewals ranked by premium at risk" captionHidden rowKey={(r) => r.renewalNo} rows={rows} columns={columns}
+        <DataTable caption="Renewals ranked by risk, then premium" captionHidden rowKey={(r) => r.renewalNo} rows={rows} columns={columns}
           empty={<EmptyState title="No renewals to work" body="Upcoming renewals in your book will be ranked here." icon="list" compact />} />
       </CardBody></Card>
         </div>

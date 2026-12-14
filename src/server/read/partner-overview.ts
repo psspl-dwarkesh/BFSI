@@ -23,7 +23,6 @@ export type PartnerOverview = {
   commissionAccruedPaise: number;
   recent: Array<{ claimNo: string; status: ClaimStatus; at: string }>;
   announcements: Array<{ id: string; title: string; body: string; publishedAt: string }>;
-  scorecard: { tatHours: number | null; disputeRate: number | null; riskScore: number | null; empanelment: string | null; cashless: string | null };
 };
 
 /** The last `MONTHS` calendar months ending at `at` as 'YYYY-MM' keys, oldest first. */
@@ -46,7 +45,7 @@ export async function partnerOverview(db: Db, actor: UserActor, at: Date): Promi
   const s3 = claimScope(actor, 1, nowIso);
   const s4 = claimScope(actor, 1, nowIso);
 
-  const [statusRows, claimMonths, turnaround, payRows, recent, announcements, partner, commissions] = await Promise.all([
+  const [statusRows, claimMonths, turnaround, payRows, recent, announcements, commissions] = await Promise.all([
     db.query<{ status: ClaimStatus; count: number }>(
       `select c.status, count(*)::int as count
          from insure.claims c
@@ -94,9 +93,6 @@ export async function partnerOverview(db: Db, actor: UserActor, at: Date): Promi
           select type from insure.partners where id = $2::uuid
         ))
         order by published_at desc, id limit 3`, [nowIso, actor.partnerId]),
-    db.maybe<{ scorecard: Record<string, unknown> | null; riskScore: number | null; empanelment: string | null; cashless: string | null }>(
-      `select scorecard, risk_score as "riskScore", empanelment_status as empanelment, cashless_status as cashless
-         from insure.partners where id = $1::uuid`, [actor.partnerId]),
     isAgent
       ? db.query<{ status: string; total: string }>(
           `select status, sum(amount_paise)::text as total from insure.commission_entries
@@ -110,7 +106,6 @@ export async function partnerOverview(db: Db, actor: UserActor, at: Date): Promi
     value: payRows.filter((r) => r.month === m && r.status === 'confirmed').reduce((s, r) => s + Number(r.total), 0),
   }));
   const pendingPaise = payRows.filter((r) => r.status === 'instructed' || r.status === 'awaiting_release').reduce((s, r) => s + Number(r.total), 0);
-  const sc = partner?.scorecard ?? {};
 
   return {
     statusCounts: statusRows,
@@ -125,14 +120,55 @@ export async function partnerOverview(db: Db, actor: UserActor, at: Date): Promi
     commissionAccruedPaise: commissions.filter((c) => c.status === 'accrued').reduce((s, c) => s + Number(c.total), 0),
     recent,
     announcements,
-    scorecard: {
-      tatHours: typeof sc.tat_hours === 'number' ? sc.tat_hours : null,
-      disputeRate: typeof sc.dispute_rate === 'number' ? sc.dispute_rate : null,
-      riskScore: partner?.riskScore ?? null,
-      empanelment: partner?.empanelment ?? null,
-      cashless: partner?.cashless ?? null,
-    },
   };
+}
+
+// ---------------------------------------------------------------- work waiting on the partner
+
+export type PartnerDesk = 'hospital' | 'garage' | 'surveyor' | 'investigator' | 'agent';
+
+/** The desk a partner login works, by role (a login with several roles takes the first match). */
+export function partnerDesk(roles: readonly string[]): PartnerDesk | null {
+  if (roles.includes('hospital_desk') || roles.includes('tpa')) return 'hospital';
+  if (roles.includes('garage')) return 'garage';
+  if (roles.includes('surveyor')) return 'surveyor';
+  if (roles.includes('investigator')) return 'investigator';
+  if (roles.includes('agent')) return 'agent';
+  return null;
+}
+
+/**
+ * Items waiting on the partner's own desk: medical queries to answer (hospital), repairs waiting for an estimate
+ * (garage), survey offers to answer (surveyor), open casefiles (investigator) and open renewals due within 30 days
+ * (agent). Scoped like every other partner read: partner-owned rows by partnerId, the agent's book by user id.
+ */
+export async function partnerAwaiting(db: Db, actor: UserActor, at: Date): Promise<{ desk: PartnerDesk | null; count: number }> {
+  const desk = partnerDesk(actor.roles);
+  const count = async (sql: string, params: unknown[]) => Number((await db.maybe<{ n: number }>(sql, params))?.n ?? 0);
+  switch (desk) {
+    case 'hospital':
+      return { desk, count: await count(
+        "select count(*)::int as n from insure.preauth_requests where hospital_id = $1::uuid and status = 'queried'", [actor.partnerId]) };
+    case 'garage':
+      return { desk, count: await count(
+        `select count(*)::int as n from insure.claims c
+          where c.garage_id = $1::uuid and c.line = 'motor' and c.repair_stage = 'awaiting_estimate'
+            and c.status in ('registered', 'documents_pending', 'under_validation', 'under_assessment')`, [actor.partnerId]) };
+    case 'surveyor':
+      return { desk, count: await count(
+        "select count(*)::int as n from insure.surveys where surveyor_id = $1::uuid and status = 'offered'", [actor.partnerId]) };
+    case 'investigator':
+      return { desk, count: await count(
+        'select count(*)::int as n from insure.investigations where field_partner_id = $1::uuid and closed_at is null', [actor.partnerId]) };
+    case 'agent':
+      return { desk, count: await count(
+        `select count(*)::int as n from insure.renewals r join insure.policies p on p.id = r.policy_id
+          where p.agent_user_id = $1::uuid
+            and r.status not in ('issued', 'lost', 'ported_out', 'cancelled', 'declined', 'lapsed')
+            and r.due_date <= ($2::timestamptz at time zone 'Asia/Kolkata')::date + 30`, [actor.id, at.toISOString()]) };
+    default:
+      return { desk, count: 0 };
+  }
 }
 
 // ---------------------------------------------------------------- role-specific stats
@@ -153,7 +189,7 @@ export async function investigatorStats(db: Db, actor: UserActor, at: Date): Pro
       [actor.partnerId, actor.id, at.toISOString()]),
     db.query<{ outcome: string; count: number }>(
       `select outcome, count(*)::int as count from insure.investigations
-        where (field_partner_id = $1::uuid or investigator_id = $2::uuid) and outcome is not null group by outcome`,
+        where (field_partner_id = $1::uuid or investigator_id = $2::uuid) and outcome is not null and closed_at is not null group by outcome`,
       [actor.partnerId, actor.id]),
     db.query<{ tasks: unknown }>(
       `select tasks from insure.investigations where (field_partner_id = $1::uuid or investigator_id = $2::uuid) and closed_at is null`,

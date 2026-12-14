@@ -1,6 +1,6 @@
 import { now as clockNow } from '@/server/clock';
-// P10 Investigation casefiles (investigator): the field partner's investigations — brief, task checklist,
-// findings, deadline and outcome. Read-only.
+// P10 Investigation casefiles (investigator): the field partner's investigations: brief, task checklist, findings
+// and deadline. The agency adds findings and ticks tasks; the outcome is shown only once the insurer closes the case.
 import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
@@ -52,7 +52,9 @@ export default async function CasesPage() {
               level={3}
               actions={c.outcome
                 ? <StatusChip tone={OUTCOME_TONE[c.outcome] ?? 'neutral'} size="sm">{OUTCOME_LABEL[c.outcome] ?? c.outcome}</StatusChip>
-                : <StatusChip tone={overdue ? 'critical' : 'info'} size="sm" icon="clock">{overdue ? 'Deadline passed' : `Due ${formatDate(c.deadlineAt, locale)}`}</StatusChip>}
+                : c.closedAt
+                  ? <StatusChip tone="neutral" size="sm">Closed {formatDate(c.closedAt, locale)}</StatusChip>
+                  : <StatusChip tone={overdue ? 'critical' : 'info'} size="sm" icon="clock">{overdue ? 'Deadline passed' : `Due ${formatDate(c.deadlineAt, locale)}`}</StatusChip>}
             />
             <CardBody className="pg-stack">
               <p>{c.brief}</p>
@@ -68,7 +70,7 @@ export default async function CasesPage() {
                   <p className="pg-small pg-muted">Tasks ({doneTasks}/{c.tasks.length})</p>
                   <ul className="pg-list" role="list">
                     {c.tasks.map((t, i) => (
-                      <li key={i} className="pg-cluster"><Icon name={t.done ? 'check-circle' : 'clock'} size={16} label={t.done ? 'Done' : 'Pending'} /><span className={t.done ? 'pg-muted' : undefined}>{t.text}</span></li>
+                      <li key={t.id ?? i} className="pg-cluster"><Icon name={t.done ? 'check-circle' : 'clock'} size={16} label={t.done ? 'Done' : 'Pending'} /><span className={t.done ? 'pg-muted' : undefined}>{t.text}</span></li>
                     ))}
                   </ul>
                 </div>
@@ -83,7 +85,7 @@ export default async function CasesPage() {
 
               {c.outcomeNote ? <Alert tone={c.outcome === 'genuine' ? 'success' : 'warning'} title="Outcome" compact>{c.outcomeNote}</Alert> : null}
 
-              {!c.closedAt ? <CaseActions caseNo={c.caseNo} /> : null}
+              {!c.closedAt ? <CaseActions caseNo={c.caseNo} openTasks={c.tasks.flatMap((t) => (t.id && !t.done ? [{ id: t.id, text: t.text }] : []))} /> : null}
             </CardBody>
           </Card>
         );

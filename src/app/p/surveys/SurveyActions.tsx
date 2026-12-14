@@ -6,11 +6,13 @@ import { acceptSurveyAction, declineSurveyAction, scheduleInspectionAction, subm
 
 export function OfferedActions({ claimNo }: { claimNo: string }) {
   const [error, submit] = useActionState(declineSurveyAction, null);
+  const [acceptError, accept] = useActionState(acceptSurveyAction, null);
   return (
     <div className="pg-stack">
-      <form action={acceptSurveyAction} className="pg-actions">
+      <form action={accept} className="pg-stack pg-stack--tight">
+        {acceptError ? <Alert tone="critical" role="alert">{acceptError}</Alert> : null}
         <input type="hidden" name="claimNo" value={claimNo} />
-        <SubmitButton variant="primary" icon="check-circle" pendingLabel="Accepting…">Accept allocation</SubmitButton>
+        <div className="pg-actions"><SubmitButton variant="primary" icon="check-circle" pendingLabel="Accepting…">Accept allocation</SubmitButton></div>
       </form>
       <details className="pg-stack pg-stack--tight">
         <summary>Decline this allocation</summary>
@@ -40,7 +42,7 @@ export function OpenActions({ claimNo }: { claimNo: string }) {
           {scheduleError ? <Alert tone="critical" role="alert">{scheduleError}</Alert> : null}
           <input type="hidden" name="claimNo" value={claimNo} />
           <div className="pg-grid">
-            <Input name="at" label="Date &amp; time" type="datetime-local" required />
+            <Input name="at" label="Date &amp; time (India time)" type="datetime-local" required />
             <Select name="mode" label="Mode" required defaultValue="in_person">
               <option value="in_person">In person</option>
               <option value="video">Video call</option>
