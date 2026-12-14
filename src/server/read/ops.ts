@@ -432,14 +432,12 @@ export type DashWorkload = { queueRole: string | null; assignee: string | null; 
 export type DashSlaRow = { bucket: string; onTrack: number; atRisk: number; breached: number };
 
 export async function opsDashboards(db: Db, at: Date): Promise<{
-  openClaims: number; breaching: number; openGrievances: number; pendingPayments: number; openFraud: number;
+  openClaims: number; pendingPayments: number; openFraud: number;
   byStatus: DashStatusCount[]; byLane: Array<{ lane: string; count: number }>; workload: DashWorkload[]; slaByStage: DashSlaRow[];
 }> {
   const nowIso = at.toISOString();
-  const [openClaims, breaching, openGrievances, pendingPayments, openFraud, byStatus, byLane, workload, slaByStage] = await Promise.all([
+  const [openClaims, pendingPayments, openFraud, byStatus, byLane, workload, slaByStage] = await Promise.all([
     db.one<{ n: number }>(`select count(*)::int as n from insure.claims where status not in ('draft','closed','closed_awaiting_documents','paid','rejected','withdrawn')`),
-    db.one<{ n: number }>(`select count(*)::int as n from insure.claims where sla_due_at is not null and sla_paused_at is null and sla_due_at < $1::timestamptz and status not in ('paid','closed','rejected','withdrawn')`, [nowIso]),
-    db.one<{ n: number }>(`select count(*)::int as n from insure.grievances where status not in ('resolved','closed')`),
     db.one<{ n: number }>(`select count(*)::int as n from insure.payments where status in ('awaiting_release','instructed','failed','returned')`),
     db.one<{ n: number }>(`select count(*)::int as n from insure.fraud_alerts where status = 'open'`),
     db.query<DashStatusCount>(`select status, count(*)::int as count from insure.claims where status <> 'draft' group by status order by count desc`),
@@ -463,7 +461,7 @@ export async function opsDashboards(db: Db, at: Date): Promise<{
         group by 1 order by 1`, [nowIso]),
   ]);
   return {
-    openClaims: openClaims.n, breaching: breaching.n, openGrievances: openGrievances.n, pendingPayments: pendingPayments.n, openFraud: openFraud.n,
+    openClaims: openClaims.n, pendingPayments: pendingPayments.n, openFraud: openFraud.n,
     byStatus, byLane, workload, slaByStage,
   };
 }

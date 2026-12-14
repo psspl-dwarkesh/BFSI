@@ -43,6 +43,9 @@ const rateLabel = (key: string, hi: boolean) => RATE_LABELS[key]?.[hi ? 1 : 0] ?
 
 const directionsUrl = (p: MapPartner) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// Partners without recorded services offer cashless, as the map showed before services were recorded.
+const offersCashless = (p: MapPartner) => !p.services || p.services.includes('cashless');
+const offersReimbursement = (p: MapPartner) => Boolean(p.services?.includes('reimbursement'));
 
 // `claimLines`: the policy lines the customer holds. "Start a claim here" shows only where a claim could start.
 export function NetworkFinder({ partners, claimLines, locale }: { partners: MapPartner[]; claimLines: Array<'health' | 'motor'>; locale: 'en' | 'hi' }) {
@@ -139,7 +142,12 @@ export function NetworkFinder({ partners, claimLines, locale }: { partners: MapP
               </span>
               {distance ? <span className="cp-partner__distance">{distance}</span> : null}
             </div>
-            {cashless ? <div><StatusChip tone={p.cashless === 'live' ? 'good' : 'warning'} size="sm">{cashless}</StatusChip></div> : null}
+            {(cashless && offersCashless(p)) || offersReimbursement(p) ? (
+              <div className="pg-cluster">
+                {cashless && offersCashless(p) ? <StatusChip tone={p.cashless === 'live' ? 'good' : 'warning'} size="sm">{cashless}</StatusChip> : null}
+                {offersReimbursement(p) ? <StatusChip tone="info" size="sm">{hi ? 'रीइम्बर्समेंट उपलब्ध' : 'Reimbursement available'}</StatusChip> : null}
+              </div>
+            ) : null}
             {rooms.length || packages.length ? (
               <dl className="cp-rates">
                 {rooms.length ? <div><dt>{hi ? 'कमरे का किराया, प्रति दिन' : 'Room rent a day'}</dt><dd>{rooms.map(([k, v]) => `${rateLabel(k, hi)} ${formatINR(v, { locale })}`).join(' · ')}</dd></div> : null}

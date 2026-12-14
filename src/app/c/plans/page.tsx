@@ -1,4 +1,4 @@
-// Plans: the customer's current plans and benefits in plain words, their applications, and the plans we sell.
+// Plans: the customer's applications and the plans we sell. Their own cover is on Policies (/c/policies).
 import Link from 'next/link';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
@@ -24,7 +24,7 @@ export default async function PlansPage() {
     <div className="pg">
       <PageHeader
         title={hi ? 'प्लान' : 'Plans'}
-        subtitle={hi ? 'हमारे प्लान, उनकी कीमत और आपके आवेदन। आपकी मौजूदा पॉलिसियाँ "पॉलिसी" में हैं।' : 'The plans we offer, what they cost, and your applications. Your current policies are under Policies.'}
+        subtitle={hi ? 'हमारे प्लान और आपके आवेदन। आपका अपना कवर पॉलिसी में है।' : 'The plans we offer and your applications. Your own cover is under Policies.'}
         actions={<ButtonLink href="/c/plans/compare" icon="scale">{hi ? 'प्लान की तुलना करें' : 'Compare plans'}</ButtonLink>}
       />
 

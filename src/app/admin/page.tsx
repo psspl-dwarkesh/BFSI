@@ -37,7 +37,6 @@ export default async function AdminHome() {
       <PageHeader title="Control console overview" subtitle={actor.roles.map((role) => ROLE_LABELS[role]).join(' · ')} />
 
       <section aria-label="Console summary" className="pg-grid pg-grid--tiles">
-        <StatTile label="People with access" value={overview.people.active} icon="users" hint={`${overview.people.total} accounts in total`} />
         <StatTile
           label="Changes awaiting approval"
           value={approvals}
@@ -59,13 +58,6 @@ export default async function AdminHome() {
           icon="history"
           trend={overview.auditPerDay.slice(-12).map((d) => d.count)}
           trendLabel="Audit events per day, last 12 days"
-        />
-        <StatTile
-          label="Kill switches paused"
-          value={overview.killSwitches.paused}
-          icon="power"
-          tone={overview.killSwitches.paused ? 'critical' : 'good'}
-          hint={`${overview.killSwitches.total} decision points`}
         />
       </section>
 

@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { CLAIM_STATUS_LABELS } from '@/server/core/types';
+import { REASON_CODES } from '@/server/engines/reason-codes';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import {
@@ -27,9 +28,11 @@ export const dynamic = 'force-dynamic';
 const PATH = '/ops/analytics';
 const lineName = (line: string | null) => (line ? LINE_LABELS[line] ?? titleCase(line) : 'All lines');
 
-/** "NON_PAYABLE_ITEMS" to "Non payable items". */
+/** The settlement-sheet label for a known code ("ROOM_RENT_EXCESS" to "Room rent above eligible limit"), else the code in words. */
 function reasonLabel(code: string): string {
-  if (code === 'UNSTATED') return 'No reason code recorded';
+  if (code === 'UNSTATED') return 'No reason recorded';
+  const known = REASON_CODES[code];
+  if (known) return known.label;
   const s = code.replace(/[_-]+/g, ' ').toLowerCase().trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -118,7 +121,7 @@ export default async function ClaimsAnalyticsPage({ searchParams }: { searchPara
     { key: 'rate', header: 'Rejection rate', align: 'end', render: (r) => <span className="pg-num">{percentText(rate(r.rejected, r.decisions))}</span> },
   ];
   const reasonCols: DataTableColumn<RejectionReasonRow>[] = [
-    { key: 'code', header: 'Reason', rowHeader: true, render: (r) => <span>{reasonLabel(r.reasonCode)}{r.reasonCode !== 'UNSTATED' ? <><br /><span className="pg-small pg-muted pg-num">{r.reasonCode}</span></> : null}</span> },
+    { key: 'code', header: 'Reason', rowHeader: true, render: (r) => reasonLabel(r.reasonCode) },
     { key: 'clause', header: 'Clause', render: (r) => (r.clause ? <span className="pg-num">{r.clause}</span> : <span className="pg-muted">Not cited</span>) },
     { key: 'count', header: 'Rejections', align: 'end', render: (r) => <span className="pg-num">{r.count}</span> },
     { key: 'claimed', header: 'Claimed', align: 'end', hideBelow: 'sm', render: (r) => <Amount paise={r.claimedPaise} /> },
@@ -142,7 +145,7 @@ export default async function ClaimsAnalyticsPage({ searchParams }: { searchPara
     { key: 'deducted', header: 'Deductions', align: 'end', hideBelow: 'md', render: (r) => <Amount paise={r.deductionPaise} variant="deduction" /> },
   ];
   const dedCols: DataTableColumn<DeductionReasonRow>[] = [
-    { key: 'code', header: 'Reason', rowHeader: true, render: (r) => <span>{reasonLabel(r.reasonCode)}{r.reasonCode !== 'UNSTATED' ? <><br /><span className="pg-small pg-muted pg-num">{r.reasonCode}</span></> : null}</span> },
+    { key: 'code', header: 'Reason', rowHeader: true, render: (r) => reasonLabel(r.reasonCode) },
     { key: 'clauses', header: 'Clauses', hideBelow: 'sm', render: (r) => (r.clauses ? <span className="pg-num">{r.clauses}</span> : <span className="pg-muted">Not cited</span>) },
     { key: 'lines', header: 'Bill lines', align: 'end', hideBelow: 'md', render: (r) => <span className="pg-num">{r.lines}</span> },
     { key: 'claims', header: 'Claims', align: 'end', render: (r) => <span className="pg-num">{r.claims}</span> },
@@ -248,7 +251,7 @@ export default async function ClaimsAnalyticsPage({ searchParams }: { searchPara
           </Card>
         </div>
         <Card>
-          <CardHeader title="Top rejection reasons" icon="gavel" level={3} subtitle="Reason codes and policy clauses on rejections in this period."
+          <CardHeader title="Top rejection reasons" icon="gavel" level={3} subtitle="Reasons and policy clauses on rejections in this period."
             actions={<CsvExportButton filename={`claims-rejection-reasons-${tag}`} disabled={a.reasons.length === 0}
               headers={['Reason code', 'Reason', 'Clause', 'Rejections', 'Claimed (INR)']}
               rows={a.reasons.map((r) => [r.reasonCode, reasonLabel(r.reasonCode), r.clause ?? '', r.count, rupees(r.claimedPaise)])} />} />

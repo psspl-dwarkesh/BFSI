@@ -1,5 +1,5 @@
 // Policy benefits in plain words, from the policy and its product rules (src/server/domain/sales/benefits.ts).
-// Server components: the overview shows the short summary, the benefits page the full view.
+// Server components for the benefits page.
 import type { ReactNode } from 'react';
 import { formatDate } from '@/i18n';
 import type { Locale } from '@/i18n/shared';
@@ -86,40 +86,6 @@ function Facts({ items }: { items: Array<{ label: string; value: ReactNode; note
         </div>
       ))}
     </dl>
-  );
-}
-
-/** The few facts that matter most, for the plans overview. */
-export function BenefitSummary({ b, locale }: { b: PolicyBenefits; locale: Locale }) {
-  const hi = locale === 'hi';
-  const dates = { label: hi ? 'कवर' : 'Cover dates', value: `${formatDate(b.period.start, locale)} ${hi ? 'से' : 'to'} ${formatDate(b.period.end, locale)}` };
-  const renewal = { label: hi ? 'रिन्यूअल की तारीख' : 'Renewal date', value: formatDate(b.period.renewalDue, locale) };
-  if (b.health) {
-    const h = b.health;
-    return (
-      <Facts items={[
-        { label: hi ? 'बीमा राशि' : 'Sum insured', value: <Amount paise={b.cover.sumInsuredPaise} locale={locale} />, note: b.cover.bonusPaise ? (hi ? `बोनस सहित ${inr(b.cover.totalPaise, locale)}` : `${inr(b.cover.totalPaise, locale)} with bonus`) : null },
-        { label: hi ? 'कौन कवर है' : 'Who is covered', value: h.members.map((m) => `${m.name} (${relationText(m.relation, hi)})`).join(', ') || (hi ? 'कोई सदस्य दर्ज नहीं' : 'No members recorded') },
-        { label: hi ? 'कमरे का किराया' : 'Room rent', value: roomRentText(h, locale) },
-        { label: hi ? 'सह-भुगतान' : 'Co-pay', value: copayText(h, locale) },
-        { label: hi ? 'कटौती योग्य राशि' : 'Deductible', value: deductibleText(h.deductiblePaise, locale, 'health') },
-        dates,
-        renewal,
-      ]} />
-    );
-  }
-  const m = b.motor as Motor;
-  return (
-    <Facts items={[
-      m.thirdPartyOnly
-        ? { label: hi ? 'कवर' : 'Cover', value: hi ? 'केवल थर्ड-पार्टी' : 'Third party only' }
-        : { label: hi ? 'बीमित मूल्य (IDV)' : 'Insured value (IDV)', value: <Amount paise={m.idvPaise} locale={locale} /> },
-      { label: hi ? 'वाहन' : 'Vehicle', value: [m.vehicle.regNo, m.vehicle.makeModel].filter(Boolean).join(' · ') || (hi ? 'विवरण पॉलिसी शेड्यूल में' : 'Details on your policy schedule') },
-      ...(m.thirdPartyOnly ? [] : [{ label: hi ? 'नो-क्लेम बोनस' : 'No-claim bonus', value: `${m.ncbPercent}%` }]),
-      { label: hi ? 'कटौती योग्य राशि' : 'Deductible', value: deductibleText(m.voluntaryDeductiblePaise, locale, 'motor') },
-      dates,
-      renewal,
-    ]} />
   );
 }
 

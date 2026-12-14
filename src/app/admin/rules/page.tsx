@@ -10,6 +10,8 @@ import { ownerCandidates } from '@/server/domain/ownership';
 import { ChangeFeed, configTitle } from '../AdminWidgets';
 import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
+import { CLAIM_ASSIGNMENT_KEY, describeAssignmentRule, parseAssignmentRules } from '@/server/domain/claims/assignment';
+import { assignmentRulesTestSummaries } from '@/server/read/assignment-rules';
 
 export const metadata: Metadata = { title: 'Rules studio' };
 export const dynamic = 'force-dynamic';
@@ -18,10 +20,11 @@ const LIFECYCLE = ['draft', 'tested', 'approved', 'scheduled', 'live', 'retired'
 
 export default async function AdminRulesPage() {
   await requirePageRole('admin', 'rules_configurator');
-  const [groups, activity, people] = await Promise.all([
+  const [groups, activity, people, assignmentTests] = await Promise.all([
     read((db) => adminRules(db)),
     read((db) => adminConfigActivity(db, 'rule_set')),
     read((db) => ownerCandidates(db)),
+    read((db) => assignmentRulesTestSummaries(db)),
   ]);
 
   return (
@@ -48,7 +51,7 @@ export default async function AdminRulesPage() {
                   {g.live ? <LiveBody live={g.live} /> : null}
                   <OwnerLine version={g.live ?? g.versions[0]} />
                   <OwnerChange kind="rule_set" configKey={g.key} currentId={(g.live ?? g.versions[0])?.businessOwnerId ?? null} options={people} />
-                  <InFlight group={g} kind="rule_set" />
+                  <InFlight group={g} kind="rule_set" testSummaries={assignmentTests} />
                 </div>
                 <div className="pg-stack ad-rule__history">
                   <h3 className="pg-section-title">Version history</h3>
@@ -95,7 +98,7 @@ export default async function AdminRulesPage() {
 const ACTIONABLE = new Set(['draft', 'tested', 'approved']);
 
 /** In-flight versions (draft/tested/approved) with their lifecycle controls; the four-eyes gate is enforced server-side. */
-function InFlight({ group, kind }: { group: AdminRuleGroup; kind: 'rule_set' | 'threshold' | 'template' }) {
+function InFlight({ group, kind, testSummaries = {} }: { group: AdminRuleGroup; kind: 'rule_set' | 'threshold' | 'template'; testSummaries?: Record<string, string> }) {
   const pending = group.versions.filter((v) => ACTIONABLE.has(v.state));
   if (!pending.length) return null;
   return (
@@ -109,6 +112,13 @@ function InFlight({ group, kind }: { group: AdminRuleGroup; kind: 'rule_set' | '
             <span className="pg-small pg-muted">{v.reason}</span>
           </span>
           <span className="pg-small pg-muted">Business owner: {v.businessOwnerName ?? 'not named'}</span>
+          {group.key === CLAIM_ASSIGNMENT_KEY ? (
+            <>
+              <span className="pg-small pg-muted">{`Written by ${v.authorName ?? 'a claims manager'}. You test and approve it, then set the date it starts.`}</span>
+              <AssignmentRuleWords body={v.body} label={`Rules in version ${v.version}`} />
+              {testSummaries[v.id] ? <span className="pg-small">{`Test: ${testSummaries[v.id]}`}</span> : null}
+            </>
+          ) : null}
           <ConfigLifecycle id={v.id} kind={kind} state={v.state} />
         </div>
       ))}
@@ -118,6 +128,14 @@ function InFlight({ group, kind }: { group: AdminRuleGroup; kind: 'rule_set' | '
 
 /** What the live version holds, in words: "Plans: 6", "Quote validity days: 30". */
 function LiveBody({ live }: { live: AdminConfigVersion }) {
+  if (live.key === CLAIM_ASSIGNMENT_KEY) {
+    return (
+      <div className="pg-stack pg-stack--tight">
+        <h3 className="pg-section-title">Live version {live.version} holds</h3>
+        <AssignmentRuleWords body={live.body} label={`Rules in live version ${live.version}`} />
+      </div>
+    );
+  }
   const items = Object.entries(live.body)
     .filter(([k]) => k !== 'version')
     .map(([k, v]) => ({
@@ -131,6 +149,17 @@ function LiveBody({ live }: { live: AdminConfigVersion }) {
       <h3 className="pg-section-title">Live version {live.version} holds</h3>
       {items.length ? <KeyValueList columns={2} items={items} /> : <span className="pg-muted">Nothing yet</span>}
     </div>
+  );
+}
+
+/** The claims manager's assignment rules in plain words: "Motor claims, in the west region, go to Asha Rao." */
+function AssignmentRuleWords({ body, label }: { body: unknown; label: string }) {
+  const rules = parseAssignmentRules(body);
+  if (!rules.length) return <span className="pg-small pg-muted">No rules: every new claim goes to whoever on the team can take it, least busy first.</span>;
+  return (
+    <ul className="pg-list" role="list" aria-label={label}>
+      {rules.map((r) => <li key={r.id} className="pg-small">{describeAssignmentRule(r)}</li>)}
+    </ul>
   );
 }
 

@@ -7,7 +7,7 @@ import { AREA_LABELS, areasFor, openers, type AssistantAnswer } from '@/server/r
 import { AdminAssistant } from './AdminAssistant';
 import '@/app/_shell/ai-chat.css';
 
-export const metadata: Metadata = { title: 'AI insights' };
+export const metadata: Metadata = { title: 'Ask the console' };
 export const dynamic = 'force-dynamic';
 
 function initialsOf(name: string): string {

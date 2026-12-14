@@ -18,7 +18,7 @@
     {
       "id": "A01",
       "type": "app",
-      "narration": "We'll start as a rules configurator. The overview shows the console at a glance: thirty-five people with access, one configuration change waiting for approval, and no kill switches paused.",
+      "narration": "We'll start as a rules configurator. The overview shows the console at a glance: one configuration change waiting for approval, the access reviews still open, and how much was recorded in the audit log this week.",
       "chapter": "Dashboard",
       "tab": {
         "label": "Dashboard",
@@ -36,13 +36,6 @@
         {
           "do": "hover",
           "target": {
-            "text": "People with access"
-          },
-          "hold": 1400
-        },
-        {
-          "do": "hover",
-          "target": {
             "text": "Changes awaiting approval"
           },
           "hold": 1600
@@ -50,7 +43,7 @@
         {
           "do": "hover",
           "target": {
-            "text": "Kill switches paused"
+            "text": "Access reviews open"
           },
           "hold": 1400
         }
@@ -102,10 +95,10 @@
     {
       "id": "A03",
       "type": "app",
-      "narration": "The AI Analyst answers questions in plain English, straight from live records. It only covers what this person's role can see, so every suggestion here is about rule sets.",
-      "chapter": "AI insights",
+      "narration": "Ask the console answers questions in plain English, straight from live records. It only covers what this person's role can see, so every suggestion here is about rule sets.",
+      "chapter": "Ask the console",
       "tab": {
-        "label": "AI insights",
+        "label": "Ask the console",
         "href": "/admin/assistant",
         "summary": "Plain-English questions answered from live records, limited to what your role can see."
       },
@@ -940,14 +933,14 @@
     {
       "id": "A22",
       "type": "slide",
-      "narration": "That's the Control Console: the dashboard, the AI Analyst, users and roles, access reviews, the rules studio, thresholds, templates, the model registry, the partner network, the audit explorer and system health.",
+      "narration": "That's the Control Console: the dashboard, Ask the console, users and roles, access reviews, the rules studio, thresholds, templates, the model registry, the partner network, the audit explorer and system health.",
       "chapter": "Summary",
       "slide": {
         "kind": "summary",
         "heading": "Everything under control",
         "items": [
           "Dashboard",
-          "AI Analyst",
+          "Ask the console",
           "Users & roles",
           "Access reviews",
           "Rules studio",

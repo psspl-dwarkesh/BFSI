@@ -14,6 +14,7 @@ import { KILL_SWITCH_ROLES, isDecisionPoint } from './kill-switches.ts';
 import { notifyUser } from './notify.ts';
 import { assertCanPropose, assertRoleFitsAccount } from './role-ladder.ts';
 import { resolveBusinessOwner } from './ownership.ts';
+import { assertAssignmentRulesApprover, isAssignmentRules, replayAssignmentRules } from './claims/assignment-rules.ts';
 
 // ---------------------------------------------------------------- users, roles, segregation of duties (A1)
 /**
@@ -215,6 +216,8 @@ export async function testConfig(ctx: Ctx, id: string) {
     const lostStp = rows.filter((r) => r.by_rule && r.amount > (b.stpCapPaise[r.claim_type] ?? 0)).map((r) => r.claim_no);
     const newlyEligible = rows.filter((r) => !r.by_rule && r.lane === 'fast' && r.amount <= (b.stpCapPaise[r.claim_type] ?? 0)).map((r) => r.claim_no);
     report = { ...report, replayed: rows.length, wouldLeaveStp: lostStp, couldBecomeStp: newlyEligible, samplingRatePercent: b.samplingRatePercent, summary: `${rows.length} decisions replayed: ${lostStp.length} would no longer be automatic, ${newlyEligible.length} more could be.` };
+  } else if (isAssignmentRules(c.kind, c.key)) {
+    report = { ...report, ...(await replayAssignmentRules(ctx, c.body)) };
   } else if (c.kind === 'template') {
     const t = c.body as MessageTemplate;
     const sample = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => `[${k}]`);
@@ -234,6 +237,7 @@ export async function approveConfig(ctx: Ctx, id: string, note: string) {
   requireRole(ctx.actor, ...APPROVER_ROLES[c.kind]);
   if (c.state !== 'tested') throw new DomainError('state', 'Test the change before approval');
   if (c.author === ctx.actor.id) throw new DomainError('four_eyes', 'You wrote this change. Someone else must approve it', 403);
+  if (isAssignmentRules(c.kind, c.key)) await assertAssignmentRulesApprover(ctx, ctx.actor, c.author);
   await ctx.db.query("update insure.config_items set state = 'approved', approver = $2, approved_at = $3 where id = $1", [id, ctx.actor.id, ctx.now.toISOString()]);
   audit(ctx, 'config.approved', 'config', `${c.kind}/${c.key}@${c.version}`, {}, note);
 }

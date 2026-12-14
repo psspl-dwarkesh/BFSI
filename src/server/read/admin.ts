@@ -282,13 +282,19 @@ export type AdminPartnerRow = {
   riskScore: number;
   rateCardVersion: number | null;
   rateCardState: string | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  /** Services offered and any map location change waiting for approval (see domain/network.ts). */
+  details: Record<string, unknown>;
 };
 
 export function adminPartners(db: Db): Promise<AdminPartnerRow[]> {
   return db.query<AdminPartnerRow>(
     `select p.id, p.partner_no as "partnerNo", p.name, p.type, p.city, p.region,
             p.empanelment_status as "empanelmentStatus", p.cashless_status as "cashlessStatus", p.risk_score as "riskScore",
-            rc.version as "rateCardVersion", rc.state as "rateCardState"
+            rc.version as "rateCardVersion", rc.state as "rateCardState",
+            p.address, p.lat::float8 as lat, p.lng::float8 as lng, p.details
        from insure.partners p
        left join lateral (
          select version, state from insure.partner_rate_cards rc

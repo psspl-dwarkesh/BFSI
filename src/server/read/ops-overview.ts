@@ -13,7 +13,6 @@ const WEEK_COUNT = 8;
 // ================================================================ Claims in scope
 export type OpsClaimMix = {
   open: number;
-  openClaimedPaise: number;
   onTrack: number;
   atRisk: number;
   breached: number;
@@ -26,7 +25,7 @@ export type OpsClaimMix = {
   intakeWeekly: number[];
 };
 
-type MixRow = { status: ClaimStatus; line: string; type: ClaimType; lane: string; bucket: string; count: number; claimed: number };
+type MixRow = { status: ClaimStatus; line: string; type: ClaimType; lane: string; bucket: string; count: number };
 
 export async function opsClaimMix(db: Db, actor: UserActor, at: Date): Promise<OpsClaimMix> {
   const nowIso = at.toISOString();
@@ -38,7 +37,7 @@ export async function opsClaimMix(db: Db, actor: UserActor, at: Date): Promise<O
                    when c.sla_due_at is null or c.sla_paused_at is not null or c.sla_due_at >= $1::timestamptz + interval '12 hours' then 'onTrack'
                    when c.sla_due_at >= $1::timestamptz then 'atRisk'
                    else 'breached' end as bucket,
-              count(*)::int as count, coalesce(sum(c.claimed_paise), 0)::float8 as claimed
+              count(*)::int as count
          from insure.claims c
          join insure.policies p on p.id = c.policy_id
          join insure.parties py on py.id = p.party_id
@@ -69,7 +68,6 @@ export async function opsClaimMix(db: Db, actor: UserActor, at: Date): Promise<O
 
   return {
     open: sum(isOpen),
-    openClaimedPaise: rows.filter(isOpen).reduce((n, r) => n + r.claimed, 0),
     onTrack: sum((r) => r.bucket === 'onTrack'),
     atRisk: sum((r) => r.bucket === 'atRisk'),
     breached: sum((r) => r.bucket === 'breached'),

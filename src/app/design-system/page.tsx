@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
+import { notFound } from 'next/navigation';
 import { requirePortal } from '@/server/portal';
 import { CLAIM_STATUSES, RENEWAL_STATUSES, type ClaimStatus, type Portal } from '@/server/core/types';
 import { getDictionary, getLocale, getTheme, LOCALE_NAMES } from '@/i18n';
@@ -210,7 +211,8 @@ function Swatch({ token, use }: { token: string; use: string }) {
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function DesignSystemPage({ searchParams }: { searchParams: SearchParams }) {
-  // A developer catalogue of the UI kit, not a product page: signed-in admins only.
+  // A developer catalogue of the UI kit, not a product page: signed-in admins only, and never in production.
+  if (process.env.NODE_ENV === 'production') notFound();
   await requirePortal('admin');
   const sp = await searchParams;
   const portalParam = typeof sp.portal === 'string' ? sp.portal : 'customer';

@@ -6,7 +6,7 @@ import type { Ctx } from '../../db.ts';
 import { asActor, audit, emit } from '../../db.ts';
 import { systemActor, type Lane, type Line } from '../../core/types.ts';
 import { withDefaultRules } from '../../engines/product-rules.ts';
-import { liveConfig, type ClaimThresholds } from '../../config.ts';
+import { liveConfig, maybeLiveConfig, type ClaimThresholds } from '../../config.ts';
 import { ageOn } from '../../clock.ts';
 import {
   evaluateCoverage, scoreFraud, triageClaim, evaluateStp, adjudicateHealthBill, resolveCopayPercent,
@@ -20,7 +20,9 @@ import { loadClaim, moveClaim, pauseClock, resumeClock, shortRef, type ClaimRow 
 import { missingMandatory } from './documents.ts';
 import { recordApproval } from './decisions.ts';
 import { billLineFacts } from './bill-entry.ts';
-import { AUTO_ASSIGN_RULE, CLOSED_CLAIM_STATUSES, pickAutoAssignee, type AutoCandidate } from './assignment.ts';
+import {
+  AUTO_ASSIGN_RULE, CLAIM_ASSIGNMENT_KEY, CLOSED_CLAIM_STATUSES, autoAssign, describeAssignmentRule, parseAssignmentRules, type AutoCandidate,
+} from './assignment.ts';
 import { toEngineLines } from './bill-lines.ts';
 
 export const VALIDATION_ACTOR = systemActor('rule:VALIDATION@2026.11', 'Validation rules');
@@ -228,7 +230,8 @@ export async function runFraud(ctx: Ctx, claim: ClaimRow) {
 
 /**
  * Skill, authority, region and workload-aware assignment (§6.5), under the same rule the claims manager works with
- * (assignment.ts). When nobody fits, the claim is left unassigned: it then waits in the manager's "Claims waiting for a
+ * (assignment.ts), first among the people the manager's live assignment rule names for this kind of claim (rule set
+ * claim_assignment). When nobody fits, the claim is left unassigned: it then waits in the manager's "Claims waiting for a
  * person" queue instead of going to someone outside the region or with a conflict.
  */
 export async function assignClaim(ctx: Ctx, claim: ClaimRow, lane: Lane, amountPaise: number): Promise<string | null> {
@@ -243,14 +246,24 @@ export async function assignClaim(ctx: Ctx, claim: ClaimRow, lane: Lane, amountP
         and u.id is distinct from $3::uuid
       group by u.id`,
     [claim.line, claim.party_id, claim.filed_by, amountPaise, CLOSED_CLAIM_STATUSES]);
-  const picked = pickAutoAssignee(people, claim, lane);
+  // The claims manager's live rules (configuration the administrator approved) narrow who is considered first.
+  const ruleSet = await maybeLiveConfig<unknown>('rule_set', CLAIM_ASSIGNMENT_KEY, ctx.db);
+  const { picked, rule, via, inGroup } = autoAssign(people, { ...claim, claimType: claim.claim_type }, lane, parseAssignmentRules(ruleSet?.body));
+  const who = picked ? `${picked.name} (${picked.openClaims} open claims)` : null;
+  const outcome = via === 'rule'
+    ? `Assigned to ${who} under the manager's rule`
+    : via === 'fallback'
+      ? (who ? `Nobody the manager's rule names could take it; assigned to ${who} from the whole team` : "Nobody the manager's rule names, or anyone else on the team, fits; left for the claims manager")
+      : (who ? `Assigned to ${who}` : 'Nobody on the team fits; left for the claims manager');
+  // Rule 5: the assignment rule's version, the version of the manager's rule set it ran with, and its inputs.
   audit(ctx, 'decision.assignment', 'claim', claim.claim_no, {
-    ruleRef: AUTO_ASSIGN_RULE, lane, amountPaise, region: claim.region, considered: people.length, to: picked?.id ?? null,
-    outcome: picked ? `Assigned to ${picked.name} (${picked.openClaims} open claims)` : 'Nobody on the team fits; left for the claims manager',
+    ruleRef: AUTO_ASSIGN_RULE, configRef: ruleSet?.ref ?? null, configVersion: ruleSet?.version ?? null,
+    matchedRule: rule ? { id: rule.id, words: describeAssignmentRule(rule), people: rule.people.map((p) => p.id) } : null, via, inGroup,
+    lane, claimType: claim.claim_type, amountPaise, region: claim.region, considered: people.length, to: picked?.id ?? null, outcome,
   });
   if (!picked) return null;
   await ctx.db.query('update insure.claims set assigned_to = $2 where id = $1', [claim.id, picked.id]);
-  emit(ctx, 'claim.assigned', { claimId: claim.id, recordRef: claim.claim_no }, { to: picked.id, lane, ruleRef: AUTO_ASSIGN_RULE });
+  emit(ctx, 'claim.assigned', { claimId: claim.id, recordRef: claim.claim_no }, { to: picked.id, lane, ruleRef: AUTO_ASSIGN_RULE, configRef: ruleSet?.ref ?? null, via });
   return picked.id;
 }
 

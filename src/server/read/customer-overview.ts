@@ -19,14 +19,13 @@ export type CustomerOverview = {
     claimsTotal: number; claimsOpen: number; claimsSettled: number; paidOutPaise: number;
   };
   nextRenewal: { renewalNo: string; policyNo: string; plan: string; dueDate: string; daysToRenewal: number; status: string } | null;
-  usage: Array<{ policyNo: string; plan: string; line: 'health' | 'motor'; sumInsuredPaise: number; paidPaise: number; claimCount: number }>;
   activity: ActivityItem[];
 };
 
 export async function customerOverview(db: Db, actor: UserActor, at: Date): Promise<CustomerOverview> {
   const partyId = actor.partyId;
   const nowIso = at.toISOString();
-  const [policyAgg, claimAgg, paid, renewal, usage, history, messages] = await Promise.all([
+  const [policyAgg, claimAgg, paid, renewal, history, messages] = await Promise.all([
     db.maybe<{ active: number; total: number; sum: string | null; premium: string | null }>(
       `select count(*) filter (where status = 'active')::int as active, count(*)::int as total,
               coalesce(sum(sum_insured_paise) filter (where status = 'active'), 0)::text as sum,
@@ -46,11 +45,6 @@ export async function customerOverview(db: Db, actor: UserActor, at: Date): Prom
               (r.due_date - ($2::timestamptz at time zone 'Asia/Kolkata')::date)::int as days
          from insure.renewals r join insure.policies p on p.id = r.policy_id
         where p.party_id = $1 and r.status not in ('issued','lost','ported_out','cancelled') order by r.due_date limit 1`, [partyId, nowIso]),
-    db.query<{ policyNo: string; plan: string; line: 'health' | 'motor'; sum: string; paid: string; claims: number }>(
-      `select p.policy_no as "policyNo", p.plan_name as plan, p.line, p.sum_insured_paise::text as sum,
-              coalesce((select sum(pm.amount_paise) from insure.payments pm where pm.policy_id = p.id and pm.status = 'confirmed'), 0)::text as paid,
-              (select count(*)::int from insure.claims c where c.policy_id = p.id and c.status <> 'draft') as claims
-         from insure.policies p where p.party_id = $1 and p.status in ('active','grace') order by p.period_end`, [partyId]),
     db.query<{ id: string; status: string; claimNo: string; at: string }>(
       `select h.id::text, h.to_status as status, c.claim_no as "claimNo", h.at::text as at
          from insure.claim_status_history h join insure.claims c on c.id = h.claim_id join insure.policies p on p.id = c.policy_id
@@ -80,7 +74,6 @@ export async function customerOverview(db: Db, actor: UserActor, at: Date): Prom
       paidOutPaise: Number(paid?.paid ?? 0),
     },
     nextRenewal: renewal ? { renewalNo: renewal.renewalNo, policyNo: renewal.policyNo, plan: renewal.plan, dueDate: renewal.dueDate, daysToRenewal: renewal.days, status: renewal.status } : null,
-    usage: usage.map((u) => ({ policyNo: u.policyNo, plan: u.plan, line: u.line, sumInsuredPaise: Number(u.sum), paidPaise: Number(u.paid), claimCount: u.claims })),
     activity,
   };
 }

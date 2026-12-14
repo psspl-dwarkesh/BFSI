@@ -30,8 +30,8 @@ export type ClaimRow = {
 
 const CLOSED = ['paid', 'closed', 'rejected', 'withdrawn', 'closed_awaiting_documents'];
 
-export function ClaimsBrowser({ rows, offsetMs }: { rows: ClaimRow[]; offsetMs: number }) {
-  const [query, setQuery] = useState('');
+export function ClaimsBrowser({ rows, offsetMs, initialQuery = '' }: { rows: ClaimRow[]; offsetMs: number; initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
   const [status, setStatus] = useState('all');
 
   const statuses = useMemo(() => Array.from(new Set(rows.map((r) => r.status))).sort(), [rows]);

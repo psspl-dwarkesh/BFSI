@@ -6,14 +6,11 @@ import { clockOffsetMs } from '@/server/clock';
 import { billCategoryLabel } from '@/server/domain/claims/bill-lines';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
-import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { opsAdjudication } from '@/server/read/ops';
-import { opsClaimMix } from '@/server/read/ops-overview';
 import {
-  Amount, BarChart, Badge, Card, CardBody, CardHeader, ClaimStatusChip, Donut, EmptyState, LineItemTable, PageHeader, PromiseClock, StatTile, StatusChip,
+  Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, LineItemTable, PageHeader, PromiseClock, StatTile, StatusChip,
 } from '@/ui';
 import { CLAIM_TYPE_LABELS, LANE_LABELS, slaLabel, titleCase } from '../labels';
-import { MixRows, tally } from '../parts';
 import { AdjudicateForm } from './AdjudicateForm';
 import { billView, type BillView } from '@/server/domain/claims/bill-entry';
 import { BillLinesBody, BillLinesStatus } from '../claims/[claimNo]/ClaimExtras';
@@ -24,19 +21,16 @@ export const dynamic = 'force-dynamic';
 export default async function OpsAdjudicationPage() {
   const actor = await requirePageRole('ops', 'claims_processor', 'senior_processor', 'claims_manager', 'medical_officer', 'motor_assessor');
   const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
-  const { claims, offsetMs, mix, bills } = await read(async (db, at) => {
-    const [claims, offsetMs, mix] = await Promise.all([opsAdjudication(db, actor, at), clockOffsetMs(), opsClaimMix(db, actor, at)]);
+  const { claims, offsetMs, bills } = await read(async (db, at) => {
+    const [claims, offsetMs] = await Promise.all([opsAdjudication(db, actor, at), clockOffsetMs()]);
     const views = await Promise.all(claims.filter((c) => c.line === 'health').map((c) => billView(db, c.claimNo)));
     const bills = new Map<string, BillView>(views.filter((v): v is BillView => Boolean(v?.claimNo)).map((v) => [v.claimNo as string, v]));
-    return { claims, offsetMs, mix, bills };
+    return { claims, offsetMs, bills };
   });
   const missingLines = [...bills.values()].filter((b) => !b.breakup?.lines.length).length;
   const flagged = claims.reduce((n, c) => n + c.flaggedLines, 0);
   const awaitingAssessment = claims.filter((c) => !c.lines.length).length;
   const queuePaise = claims.reduce((n, c) => n + (c.claimedPaise ?? 0), 0);
-  const statusData = tally(claims, (c) => c.status).map((s) => ({ label: CLAIM_STATUS_LABELS[s.key as keyof typeof CLAIM_STATUS_LABELS] ?? titleCase(s.key), value: s.count }));
-  const laneSegments = tally(claims, (c) => c.lane ?? 'unassigned').map((l) => ({ label: LANE_LABELS[l.key] ?? titleCase(l.key), value: l.count }));
-  const typeRows = tally(claims, (c) => c.type).map((t) => ({ label: CLAIM_TYPE_LABELS[t.key as keyof typeof CLAIM_TYPE_LABELS] ?? titleCase(t.key), figure: t.count }));
 
   return (
     <div className="pg">
@@ -51,9 +45,7 @@ export default async function OpsAdjudicationPage() {
         <StatTile label="Lines flagged" value={flagged} tone={flagged ? 'warning' : 'neutral'} icon="flag" />
         <StatTile label="Health bills without lines" value={missingLines} tone={missingLines ? 'warning' : 'neutral'} icon="receipt" />
         <StatTile label="Claimed in queue" value={<Amount paise={queuePaise} />} icon="bank" />
-        <StatTile label="Breached across scope" value={mix.breached} tone={mix.breached ? 'critical' : 'good'} icon="alert" hint={`${mix.atRisk} at risk`} />
       </div>
-      <div className="ops-split">
       {claims.length ? (
         <div className="pg-stack">
           {claims.map((c) => (
@@ -110,25 +102,6 @@ export default async function OpsAdjudicationPage() {
       ) : (
         <Card><CardBody><EmptyState title="Nothing awaiting assessment" body="Claims move here once they reach validation or assessment." icon="check-circle" compact /></CardBody></Card>
       )}
-        <div className="ops-side">
-          <Card><CardBody>
-            {statusData.length
-              ? <BarChart title="Queue by status" data={statusData} categoryLabel="Status" valueLabel="Claims" />
-              : <EmptyState title="Queue is clear" compact icon="check-circle" />}
-          </CardBody></Card>
-          <Card><CardBody>
-            {laneSegments.length
-              ? <Donut title="Queue by lane" segments={laneSegments} centerLabel="Claims" />
-              : <EmptyState title="No lanes assigned" compact icon="chart" />}
-          </CardBody></Card>
-          <Card>
-            <CardHeader title="Claim types in queue" icon="list" />
-            <CardBody>
-              {typeRows.length ? <MixRows items={typeRows} label="Claim types in queue" /> : <EmptyState title="Nothing in queue" compact icon="list" />}
-            </CardBody>
-          </Card>
-        </div>
-      </div>
     </div>
   );
 }

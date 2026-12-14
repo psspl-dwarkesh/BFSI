@@ -74,6 +74,7 @@ export function ChangeFeed({ rows, label }: { rows: ChangeRow[]; label: string }
 
 const CONFIG_NAMES: Record<string, string> = {
   'rule_set/plan_catalogue': 'Plan catalogue',
+  'rule_set/claim_assignment': 'Claim assignment rules',
   'rule_set/renewal_addons': 'Renewal add-ons',
   'threshold/claims': 'Claim thresholds',
   'threshold/renewals': 'Renewal thresholds',

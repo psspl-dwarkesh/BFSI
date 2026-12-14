@@ -89,3 +89,12 @@
 .ops-assign { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: start; }
 .ops-assign > :is(.ui-alert, p) { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 40rem) { .ops-assign { grid-template-columns: minmax(0, 1fr); } }
+
+/* Team & access: the assignment rules card. The four rule fields sit two or four to a row and stack on a phone; the
+   change on its way to the administrator is set off with a rule above it. */
+.ops-rules__set { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.ops-rules__set > legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; color: var(--text-primary); }
+.ops-rules__grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); }
+.ops-rules__people { margin-top: var(--space-2); }
+.ops-rules__pending { border-top: var(--border-width) solid var(--border-subtle); padding-top: var(--space-4); }
+.ops-rules__pending p, .ops-rules__form p { margin: 0; }

@@ -10,7 +10,6 @@ import {
   Amount, Badge, Card, CardBody, DataTable, EmptyState, PageHeader, RenewalStatusChip, StatTile, StatusChip,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
-import { AgentInsights } from '../_components/blocks';
 import { copyFor } from '../_components/copy';
 
 export const metadata: Metadata = { title: 'Customer book' };
@@ -51,17 +50,10 @@ export default async function BookPage() {
         <StatTile label={t.aPremium30} value={<Amount paise={stats.premiumDue30Paise} locale={locale} />} icon="calendar" hint={`${t.aDue30}: ${stats.dueIn30}`} />
       </div>
 
-      <div className="pp-layout">
-        <div className="pp-main">
       <Card><CardBody>
         <DataTable caption="Policies in my book" captionHidden rowKey={(r) => r.policyNo} rows={rows} columns={columns}
           empty={<EmptyState title="No policies in your book" body="Policies you have sourced will appear here." icon="users" compact />} />
       </CardBody></Card>
-        </div>
-        <aside className="pp-side">
-          <AgentInsights stats={stats} locale={locale} />
-        </aside>
-      </div>
     </div>
   );
 }
