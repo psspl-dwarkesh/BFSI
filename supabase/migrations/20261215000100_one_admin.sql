@@ -1,8 +1,6 @@
 begin;
 
--- One administrator (TODO.md item 5c). HELD FOR THE OWNER'S APPROVAL: this file is outside supabase/migrations on
--- purpose, so `npm run db:migrate` does not apply it. To apply it once approved, move it into supabase/migrations and
--- run `npm run db:migrate`.
+-- One administrator (TODO.md item 5c). Approved by the owner on 15 Dec 2026.
 --
 -- What it does, on the live database:
 --   1. The user admin account becomes "Administrator" (admin@abhaya.example, persona "admin"), with every admin role.
