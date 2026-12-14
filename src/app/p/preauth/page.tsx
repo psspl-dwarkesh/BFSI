@@ -3,16 +3,15 @@
 // amount. Tabs for enhancement and discharge requests. Queries and enhancements are answered from here too.
 import type { Metadata } from 'next';
 import { formatDateTime, getLocale } from '@/i18n';
-import { clockOffsetMs, isoDate } from '@/server/clock';
+import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { hospitalPreauth, type PreauthRequest } from '@/server/read/partner';
-import { hospitalStats } from '@/server/read/partner-overview';
 import {
-  Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, PromiseClock, StatTile, StatusChip, Tabs,
+  Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, PromiseClock, StatusChip, Tabs,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
-import { HelpCard, HospitalInsights, HospitalKpis } from '../_components/blocks';
+import { HelpCard } from '../_components/blocks';
 import { AnswerQueryForm, EnhancementForm, NewPreauthCard } from './PreauthForms';
 import { roomLabel } from './rooms';
 
@@ -34,15 +33,13 @@ const TABS = [
 
 export default async function PreauthPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const [{ tab }, actor, locale] = await Promise.all([searchParams, requirePageRole('partner', 'hospital_desk', 'tpa'), getLocale()]);
-  const { data, offsetMs, stats, today } = await read(async (db, at) => {
-    const [data, offsetMs, stats] = await Promise.all([hospitalPreauth(db, actor), clockOffsetMs(), hospitalStats(db, actor)]);
-    return { data, offsetMs, stats, today: isoDate(at) };
+  const { data, offsetMs } = await read(async (db) => {
+    const [data, offsetMs] = await Promise.all([hospitalPreauth(db, actor), clockOffsetMs()]);
+    return { data, offsetMs };
   });
   const current = TABS.some((t) => t.id === tab) ? (tab as 'initial' | 'enhancement' | 'discharge') : 'initial';
   const rows = data[current];
   const pending = (status: string) => status === 'requested' || status === 'referred';
-  const awaiting = data.initial.filter((r) => pending(r.status)).length;
-  const approvedToday = data.initial.filter((r) => r.status === 'approved' && r.decidedAt && isoDate(new Date(r.decidedAt)) === today).length;
   const openQueries = [...data.initial, ...data.enhancement, ...data.discharge]
     .filter((r) => r.status === 'queried')
     .map((r) => ({ requestNo: r.requestNo, patient: r.patient, claimNo: r.claimNo }));
@@ -76,13 +73,6 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
   return (
     <div className="pg">
       <PageHeader title="Pre-authorisation desk" subtitle={actor.partnerName ?? undefined} />
-
-      <div className="pp-kpis">
-        <StatTile label="Awaiting decision" value={String(awaiting)} tone={awaiting ? 'warning' : 'neutral'} icon="clock" hint="Initial requests inside the 1-hour promise" />
-        <StatTile label="Approved today" value={String(approvedToday)} tone="good" icon="check-circle" />
-        <StatTile label="Total initial requests" value={String(data.initial.length)} icon="heart-pulse" />
-        <HospitalKpis stats={stats} locale={locale} />
-      </div>
 
       <div className="pp-layout pg-flow">
         <div className="pp-main">
@@ -119,7 +109,6 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
       </div>
         </div>
         <aside className="pp-side">
-          <HospitalInsights stats={stats} locale={locale} />
           <HelpCard role="hospital" locale={locale} />
         </aside>
       </div>

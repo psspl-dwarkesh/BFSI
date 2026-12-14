@@ -137,29 +137,6 @@ export async function partnerOverview(db: Db, actor: UserActor, at: Date): Promi
 
 // ---------------------------------------------------------------- role-specific stats
 
-/** Hospital desk: pre-authorisation promise performance. */
-export type HospitalStats = {
-  decided: number; withinPromise: number; avgDecisionMinutes: number | null;
-  byStatus: Array<{ status: string; count: number }>; approvedPaise: number; estimatePaise: number;
-};
-export async function hospitalStats(db: Db, actor: UserActor): Promise<HospitalStats> {
-  const [byStatus, perf] = await Promise.all([
-    db.query<{ status: string; count: number }>(
-      `select status, count(*)::int as count from insure.preauth_requests where hospital_id = $1::uuid group by status`, [actor.partnerId]),
-    db.maybe<{ decided: number; within: number; avgMin: string | null; approved: string | null; estimate: string | null }>(
-      `select count(*) filter (where decided_at is not null)::int as decided,
-              count(*) filter (where decided_at is not null and decided_at <= due_at)::int as within,
-              (avg(extract(epoch from (decided_at - requested_at)) / 60) filter (where decided_at is not null))::numeric(10,0)::text as "avgMin",
-              sum(approved_paise)::text as approved, sum(estimate_paise)::text as estimate
-         from insure.preauth_requests where hospital_id = $1::uuid`, [actor.partnerId]),
-  ]);
-  return {
-    decided: perf?.decided ?? 0, withinPromise: perf?.within ?? 0,
-    avgDecisionMinutes: perf?.avgMin != null ? Number(perf.avgMin) : null,
-    byStatus, approvedPaise: Number(perf?.approved ?? 0), estimatePaise: Number(perf?.estimate ?? 0),
-  };
-}
-
 /** Garage: repair stage mix and estimate-versus-approved totals. */
 export type GarageStats = { byStage: Array<{ stage: string; count: number }>; estimatedPaise: number; approvedPaise: number; avgRepairDays: number | null };
 export async function garageStats(db: Db, actor: UserActor, at: Date): Promise<GarageStats> {

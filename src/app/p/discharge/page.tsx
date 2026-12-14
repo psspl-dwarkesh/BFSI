@@ -9,8 +9,8 @@ import { requirePageRole } from '@/server/portal';
 import { billCategoryLabel } from '@/server/domain/claims/bill-lines';
 import { hospitalDischarge, type PreauthRequest } from '@/server/read/partner';
 import {
-  Amount, BarChart, Card, KeyValueList, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, LineItemTable, PageHeader, PromiseClock,
-  StatTile, formatChartValue, type DataTableColumn,
+  Amount, Card, KeyValueList, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, LineItemTable, PageHeader, PromiseClock,
+  type DataTableColumn,
 } from '@/ui';
 import { HelpCard } from '../_components/blocks';
 import { copyFor } from '../_components/copy';
@@ -28,12 +28,6 @@ export default async function DischargePage() {
   const allLines = adjudicated.flatMap((x) => x.lines);
   const claimedTotal = allLines.reduce((s, l) => s + Number(l.claimedPaise), 0);
   const payableTotal = allLines.reduce((s, l) => s + Number(l.payablePaise), 0);
-  const byCategory = new Map<string, number>();
-  for (const l of allLines) {
-    const label = billCategoryLabel(l.category, locale);
-    if (Number(l.deductionPaise) > 0) byCategory.set(label, (byCategory.get(label) ?? 0) + Number(l.deductionPaise));
-  }
-  const topCategories = [...byCategory.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([label, value]) => ({ label, value }));
   const ready = new Set(data.readyForDischarge);
   // The patient is still admitted: the claim is in assessment and its admission was authorised with no discharge raised yet.
   const dischargeOptions = data.cases
@@ -56,13 +50,6 @@ export default async function DischargePage() {
   return (
     <div className="pg">
       <PageHeader title="Discharge & billing" subtitle={actor.partnerName ?? undefined} />
-
-      <div className="pp-kpis">
-        <StatTile label="Cashless claims" value={String(data.cases.length)} icon="hospital" />
-        <StatTile label="Bills adjudicated" value={String(adjudicated.length)} icon="receipt" tone="info" />
-        <StatTile label="Deducted (non-payable)" value={<Amount paise={totalDeducted} locale={locale} variant="deduction" />} icon="percent" tone={totalDeducted ? 'warning' : 'neutral'} />
-        <StatTile label={c.dShare} value={claimedTotal ? formatChartValue(Math.round((payableTotal / claimedTotal) * 100), 'percent', locale) : '-'} icon="check-circle" tone="good" />
-      </div>
 
       <div className="pp-layout pg-flow">
         <div className="pp-main">
@@ -118,14 +105,6 @@ export default async function DischargePage() {
                 { label: c.dPayable, value: <Amount paise={payableTotal} locale={locale} variant="payable" /> },
                 { label: c.dDeducted, value: <Amount paise={totalDeducted} locale={locale} variant="deduction" /> },
               ]} />
-            </CardBody>
-          </Card>
-          <Card>
-            <CardHeader title={c.dTopTitle} subtitle={c.dTopSub} icon="percent" level={3} />
-            <CardBody>
-              {topCategories.length
-                ? <BarChart title={c.dTopTitle} data={topCategories} format="inr" locale={locale} categoryLabel={c.dTopCat} valueLabel={c.dTopValue} headingLevel={4} />
-                : <EmptyState title={c.noData} icon="percent" compact headingLevel={4} />}
             </CardBody>
           </Card>
           <HelpCard role="hospital" locale={locale} />

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { formatDate, formatInteger, getDictionary, intlLocale, type Locale } from '@/i18n/shared';
 import type { ClaimStatus } from '@/server/core/types';
 import type {
-  AgentStats, GarageStats, HospitalStats, InvestigatorStats, MonthPoint, PartnerOverview, SurveyorStats,
+  AgentStats, GarageStats, InvestigatorStats, MonthPoint, PartnerOverview, SurveyorStats,
 } from '@/server/read/partner-overview';
 import {
   Amount, BarChart, ButtonLink, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, Meter, StatTile, Timeline,
@@ -198,51 +198,6 @@ export function ScorecardCard({ overview, locale }: P & { overview: PartnerOverv
       <CardHeader title={c.perfTitle} subtitle={c.perfSub} icon="activity" level={3} />
       <CardBody>{items.length ? <KeyValueList items={items} /> : <EmptyState title={c.noData} icon="activity" compact headingLevel={4} />}</CardBody>
     </Card>
-  );
-}
-
-// ---------------------------------------------------------------- hospital
-
-export function HospitalKpis({ stats, locale }: P & { stats: HospitalStats }) {
-  const c = copyFor(locale);
-  return (
-    <>
-      <StatTile label={c.hWithin} value={stats.decided ? formatChartValue(pct(stats.withinPromise, stats.decided), 'percent', locale) : '-'}
-        icon="check-circle" tone={stats.decided && stats.withinPromise < stats.decided ? 'warning' : 'good'} />
-      <StatTile label={c.hAvg} value={stats.avgDecisionMinutes != null ? formatChartValue(stats.avgDecisionMinutes, 'minutes', locale) : '-'} icon="clock" hint={c.hAvgHint} />
-    </>
-  );
-}
-
-const PREAUTH_LABEL: Record<string, string> = {
-  approved: 'Approved', requested: 'Awaiting decision', referred: 'Referred', queried: 'Query raised', denial_recommended: 'Denial recommended', withdrawn: 'Withdrawn',
-};
-const PREAUTH_LABEL_HI: Record<string, string> = {
-  approved: 'मंज़ूर', requested: 'निर्णय बाकी', referred: 'रेफ़र किया', queried: 'प्रश्न उठाया', denial_recommended: 'अस्वीकृति की सिफ़ारिश', withdrawn: 'वापस',
-};
-
-export function HospitalInsights({ stats, locale }: P & { stats: HospitalStats }) {
-  const c = copyFor(locale);
-  const labels = locale === 'hi' ? PREAUTH_LABEL_HI : PREAUTH_LABEL;
-  return (
-    <>
-      <Card>
-        <CardHeader title={c.hPromiseTitle} subtitle={c.hPromiseSub} icon="clock" level={3} />
-        <CardBody className="pg-stack">
-          {stats.decided ? <Meter value={pct(stats.withinPromise, stats.decided)} label={c.hPromiseLabel} locale={locale}
-            bands={PCT_BANDS} /> : <EmptyState title={c.noData} icon="clock" compact headingLevel={4} />}
-          {stats.estimatePaise > 0 ? (
-            <KeyValueList dense items={[
-              { label: c.hEstimate, value: <Amount paise={stats.estimatePaise} locale={locale} /> },
-              { label: c.hApproved, value: <Amount paise={stats.approvedPaise} locale={locale} variant="payable" /> },
-              { label: c.hApprovedShare, value: formatChartValue(pct(stats.approvedPaise, stats.estimatePaise), 'percent', locale) },
-            ]} />
-          ) : null}
-        </CardBody>
-      </Card>
-      <SegmentsDonut title={c.hStatusTitle} center={c.hStatusCenter} locale={locale} icon="heart-pulse"
-        segments={stats.byStatus.map((s) => ({ label: labels[s.status] ?? s.status, value: s.count }))} />
-    </>
   );
 }
 
