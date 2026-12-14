@@ -6,8 +6,8 @@ import './frame.css';
 import './page.css';
 import { PortalShell, ComplianceFooter, LanguageSwitch, ThemeToggle, Icon, HeaderPopover, PopoverSubmit, WalkthroughPlayer, type ShellNavSection } from '@/ui';
 import { getLocale, getTheme } from '@/i18n';
-import { formatDuration } from '@/i18n/shared';
-import { ROLE_LABELS, type Portal, type UserActor } from '@/server/core/types';
+import { formatDuration, type Locale } from '@/i18n/shared';
+import { ROLE_LABELS, type Portal, type Role, type UserActor } from '@/server/core/types';
 import { demoState } from '@/server/portal';
 import { signOut, switchPersona } from '@/server/actions/auth';
 import { QUICK_ROLES } from '@/server/auth/quick-roles';
@@ -28,9 +28,18 @@ const PORTAL_LABEL: Record<Portal, { en: string; hi: string }> = {
 
 const TONES = ['teal', 'blue', 'violet', 'amber', 'slate', 'green'] as const;
 
-export function roleLabel(actor: UserActor): string {
+// Customer pages read in Hindi too, so the customer roles have Hindi names. Staff and partner roles stay in English.
+const ROLE_LABELS_HI: Partial<Record<Role, string>> = {
+  policyholder: 'पॉलिसीधारक', member_delegate: 'परिवार के प्रतिनिधि', nominee: 'नॉमिनी', corporate_hr: 'कॉर्पोरेट HR एडमिन',
+};
+
+function nameOfRole(role: Role, locale: Locale): string {
+  return (locale === 'hi' && ROLE_LABELS_HI[role]) || ROLE_LABELS[role];
+}
+
+export function roleLabel(actor: UserActor, locale: Locale = 'en'): string {
   const first = actor.roles[0];
-  const label = first ? ROLE_LABELS[first] : 'Signed in';
+  const label = first ? nameOfRole(first, locale) : (locale === 'hi' ? 'साइन इन' : 'Signed in');
   return actor.partnerName ? `${label} · ${actor.partnerName}` : label;
 }
 
@@ -45,7 +54,7 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
   const [locale, theme, demo] = await Promise.all([getLocale(), getTheme(), demoState()]);
   const hi = locale === 'hi';
   const first = actor.roles[0];
-  const role = first ? ROLE_LABELS[first] : (hi ? 'साइन इन' : 'Signed in');
+  const role = first ? nameOfRole(first, locale) : (hi ? 'साइन इन' : 'Signed in');
 
   // The switcher offers the same five people as the sign-in cards, in the same order.
   const quickPeople = QUICK_ROLES.flatMap((key) => demo.personas.filter((x) => x.persona === key));
@@ -94,14 +103,14 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
         <span className="ui-avatar ui-avatar--lg" aria-hidden="true">{initials(actor.name)}</span>
         <span className="ui-profile__who">
           <b>{actor.name}</b>
-          <span>{roleLabel(actor)}</span>
+          <span>{roleLabel(actor, locale)}</span>
         </span>
       </div>
       <dl className="ui-profile__facts">
         <div><dt>{hi ? 'ईमेल' : 'Email'}</dt><dd>{actor.email}</dd></div>
         <div><dt>{hi ? 'पोर्टल' : 'Portal'}</dt><dd>{PORTAL_LABEL[portal][locale]}</dd></div>
         {actor.roles.length > 1 ? (
-          <div><dt>{hi ? 'भूमिकाएँ' : 'Roles'}</dt><dd>{actor.roles.map((r) => ROLE_LABELS[r]).join(', ')}</dd></div>
+          <div><dt>{hi ? 'भूमिकाएँ' : 'Roles'}</dt><dd>{actor.roles.map((r) => nameOfRole(r, locale)).join(', ')}</dd></div>
         ) : null}
       </dl>
       <div className="ui-profile__row">
@@ -130,7 +139,7 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
       <PortalShell
         portal={portal}
         brand={BRAND[portal]}
-        user={{ name: actor.name, roleLabel: roleLabel(actor) }}
+        user={{ name: actor.name, roleLabel: roleLabel(actor, locale) }}
         sections={sections}
         locale={locale}
         topbarSlot={clockSlot || topbarSlot ? <>{clockSlot}{topbarSlot}</> : undefined}

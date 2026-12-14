@@ -211,7 +211,8 @@ Candidates seen so far:
   still links to its benefits), and the second "Compare" link under the header button is gone (15 Dec).
 - [x] The customer side menu reads in Hindi when the customer picks Hindi: section names and all 14 links, each
   matching its page title, on desktop and in the phone menu (15 Dec).
-- [ ] The role under the customer's name in the menu ("Policyholder") and the role switcher stay in English in Hindi.
+- [x] The customer's role reads in Hindi in the header, side menu and account menu ("पॉलिसीधारक") (15 Dec). The role
+  switcher keeps the job titles stored on each user record in English; it is a presenting tool (see item 6, row 6).
 - [x] The value scorecard opens on its four tables (claims, customer servicing, operations, renewals and sales);
   the six headline tiles above them repeated rows of the same tables (15 Dec).
 - [x] Manager dashboards drop the three 90-day tiles (median time to pay, rejection rate, straight-through rate)
