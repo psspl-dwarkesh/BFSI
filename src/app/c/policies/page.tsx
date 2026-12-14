@@ -4,6 +4,7 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerPolicies } from '@/server/read/customer';
 import { customerOverview, customerPolicyExtras } from '@/server/read/customer-overview';
+import { addOnLabel } from '@/server/domain/sales/pricing';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 
@@ -68,7 +69,7 @@ export default async function PoliciesPage() {
                       {x && x.addOns.length ? (
                         <div className="pg-cluster">
                           <span className="pg-small pg-muted">{hi ? 'ऐड-ऑन' : 'Add-ons'}</span>
-                          {x.addOns.map((a) => <StatusChip key={a} tone="neutral" size="sm" icon={false}>{a.replace(/_/g, ' ')}</StatusChip>)}
+                          {x.addOns.map((a) => <StatusChip key={a} tone="neutral" size="sm" icon={false}>{addOnLabel(a)[locale]}</StatusChip>)}
                         </div>
                       ) : null}
                       <div className="pg-actions">

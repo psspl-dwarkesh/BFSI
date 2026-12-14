@@ -201,6 +201,7 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   they are gone; "With us since", which only the tile hint carried, is now a row in Policy details (15 Dec).
 - [x] Customer home: Quick actions no longer repeat "Start a claim" (the header button) or "Renew" (the renewal card's
   buttons); it keeps the hospital or garage finder and the health details update (15 Dec).
+- [x] Policies list: add-ons read by name ("OPD cover", "ओपीडी कवर") instead of the raw code "opd" (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
