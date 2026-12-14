@@ -214,6 +214,9 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   devices say "Signed in with a one-time code" instead of the raw code "otp" (15 Dec).
 - [x] Claims list: a settled claim says what we paid against what was claimed ("Paid ₹12,400 of ₹12,400"), from
   payments the bank has confirmed. A payment still on its way is not counted (15 Dec).
+- [x] Help and guides: the motor step no longer says "from the app (guided capture)", there being no app; it says the
+  customer marks the damaged parts when starting the claim. The Hindi cashless step says "go to the insurance desk",
+  as the English does (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
