@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { formatDate, formatInteger, getDictionary, intlLocale, type Locale } from '@/i18n/shared';
 import type { ClaimStatus } from '@/server/core/types';
 import type {
-  AgentStats, GarageStats, InvestigatorStats, MonthPoint, PartnerOverview, SurveyorStats,
+  AgentStats, InvestigatorStats, MonthPoint, PartnerOverview,
 } from '@/server/read/partner-overview';
 import {
   Amount, BarChart, ButtonLink, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, Meter, StatTile, Timeline,
@@ -15,7 +15,6 @@ import { copyFor, type PartnerCopy } from './copy';
 type P = { locale: Locale };
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
-const PCT_BANDS = [{ upTo: 69, label: '%', tone: 'warning' as const }, { upTo: 100, label: '%', tone: 'good' as const }];
 const num = (n: number, locale: Locale) => formatInteger(n, locale);
 
 export function monthLabel(key: string, locale: Locale): string {
@@ -198,64 +197,6 @@ export function ScorecardCard({ overview, locale }: P & { overview: PartnerOverv
       <CardHeader title={c.perfTitle} subtitle={c.perfSub} icon="activity" level={3} />
       <CardBody>{items.length ? <KeyValueList items={items} /> : <EmptyState title={c.noData} icon="activity" compact headingLevel={4} />}</CardBody>
     </Card>
-  );
-}
-
-// ---------------------------------------------------------------- garage
-
-export function GarageInsights({ stats, locale }: P & { stats: GarageStats }) {
-  const c = copyFor(locale);
-  const order = ['awaiting_estimate', 'estimate_submitted', 'authorised', 'in_repair', 'ready', 'delivered'];
-  const segs = order.map((s) => ({ label: c[`stage_${s}` as keyof PartnerCopy] as string, value: stats.byStage.find((b) => b.stage === s)?.count ?? 0 }));
-  return (
-    <>
-      <SegmentsDonut title={c.gStageTitle} center={c.gStageCenter} locale={locale} icon="car" segments={segs} />
-      <Card>
-        <CardHeader title={c.gSumTitle} subtitle={c.gSumSub} icon="receipt" level={3} />
-        <CardBody>
-          <KeyValueList items={[
-            { label: c.gEstimated, value: <Amount paise={stats.estimatedPaise} locale={locale} /> },
-            { label: c.gApproved, value: <Amount paise={stats.approvedPaise} locale={locale} variant="payable" /> },
-            ...(stats.estimatedPaise > 0 ? [{ label: c.gApprovedShare, value: formatChartValue(pct(stats.approvedPaise, stats.estimatedPaise), 'percent', locale) }] : []),
-            ...(stats.avgRepairDays != null ? [{ label: c.gAvgRepair, value: formatChartValue(stats.avgRepairDays, 'number', locale) }] : []),
-          ]} />
-        </CardBody>
-      </Card>
-    </>
-  );
-}
-
-// ---------------------------------------------------------------- surveyor
-
-export function SurveyorKpis({ stats, locale }: P & { stats: SurveyorStats }) {
-  const c = copyFor(locale);
-  return (
-    <>
-      <StatTile label={c.sOnTime} value={stats.reported ? formatChartValue(pct(stats.onTime, stats.reported), 'percent', locale) : '-'} icon="check-circle" tone="good" />
-      <StatTile label={c.sDueSoon} value={num(stats.dueSoon, locale)} icon="clock" tone={stats.dueSoon ? 'warning' : 'neutral'} />
-    </>
-  );
-}
-
-export function SurveyorInsights({ stats, locale }: P & { stats: SurveyorStats }) {
-  const c = copyFor(locale);
-  const order = ['offered', 'accepted', 'inspection_scheduled', 'reported', 'declined', 'withdrawn'];
-  const segs = order.map((s) => ({ label: c[`survey_${s}` as keyof PartnerCopy] as string, value: stats.byStatus.find((b) => b.status === s)?.count ?? 0 }));
-  return (
-    <>
-      <Card>
-        <CardHeader title={c.sTimelyTitle} subtitle={c.sTimelySub} icon="clock" level={3} />
-        <CardBody className="pg-stack">
-          {stats.reported ? <Meter value={pct(stats.onTime, stats.reported)} label={c.sTimelyLabel} locale={locale}
-            bands={PCT_BANDS} /> : <EmptyState title={c.noData} icon="clock" compact headingLevel={4} />}
-          <KeyValueList dense items={[
-            ...(stats.avgReportDays != null ? [{ label: c.sAvgDays, value: formatChartValue(stats.avgReportDays, 'number', locale) }] : []),
-            { label: c.sAssessed, value: <Amount paise={stats.assessedPaise} locale={locale} /> },
-          ]} />
-        </CardBody>
-      </Card>
-      <SegmentsDonut title={c.sStatusTitle} center={c.sStatusCenter} locale={locale} icon="clipboard" segments={segs} />
-    </>
   );
 }
 

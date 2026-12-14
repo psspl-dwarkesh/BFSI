@@ -89,7 +89,7 @@ Those pages should be just the form or list, and the action. Pages to check firs
 
 - Admin: users, network, rules, thresholds, templates, plans
 - Ops: team, ~~approvals~~ (done 14 Dec: tiles and charts removed), payments
-- Partner: ~~pre-authorisation~~, ~~discharge~~ (done 14 Dec: tiles and side charts removed, billing summary kept), estimates, surveys
+- Partner: ~~pre-authorisation~~, ~~discharge~~, ~~estimates~~, ~~repairs~~, ~~surveys~~ (done 14 Dec: tiles and side charts removed; discharge keeps its billing summary)
 
 ---
 

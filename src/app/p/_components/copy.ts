@@ -21,17 +21,6 @@ const en = {
   // discharge
   dClaimed: 'Claimed', dPayable: 'Payable', dDeducted: 'Deducted', dSumTitle: 'Billing summary',
   dSumSub: 'Across adjudicated bills', dAdjTitle: 'Bill adjudication',
-  // garage
-  gStageTitle: 'Vehicles by repair stage', gStageCenter: 'Vehicles', gEstimated: 'Estimated', gApproved: 'Approved', gAvgRepair: 'Average days to delivery',
-  gApprovedShare: 'Approved against estimated', gSumTitle: 'Estimate summary', gSumSub: 'Across your motor claims',
-  stage_awaiting_estimate: 'Awaiting estimate', stage_estimate_submitted: 'Estimate submitted', stage_authorised: 'Authorised',
-  stage_in_repair: 'In repair', stage_ready: 'Ready for delivery', stage_delivered: 'Delivered',
-  // surveyor
-  sOnTime: 'Reports on time', sAvgDays: 'Average days to report', sDueSoon: 'Due in 3 days', sAssessed: 'Assessed value',
-  sStatusTitle: 'Surveys by status', sStatusCenter: 'Surveys', sTimelyTitle: 'Report timeliness', sTimelySub: 'Filed inside the 15-day promise',
-  sTimelyLabel: 'Filed on time',
-  survey_offered: 'Offered', survey_accepted: 'Accepted', survey_inspection_scheduled: 'Inspection scheduled',
-  survey_reported: 'Reported', survey_declined: 'Declined', survey_withdrawn: 'Withdrawn',
   // investigator
   iOverdue: 'Past deadline', iClosed: 'Closed casefiles', iAvgClose: 'Average days to close', iTasks: 'Open task checklist',
   iTasksSub: 'Tasks completed across open casefiles', iTasksLabel: 'Tasks done', iOutcomeTitle: 'Outcomes', iOutcomeSub: 'How closed casefiles ended',
@@ -71,15 +60,6 @@ const hi: typeof en = {
   empanelment: 'सूचीकरण', cashless: 'कैशलेस',
   dClaimed: 'दावा', dPayable: 'देय', dDeducted: 'कटौती', dSumTitle: 'बिलिंग सारांश',
   dSumSub: 'निर्णित बिलों का कुल', dAdjTitle: 'बिल निर्णय',
-  gStageTitle: 'मरम्मत चरण के अनुसार वाहन', gStageCenter: 'वाहन', gEstimated: 'अनुमानित', gApproved: 'मंज़ूर', gAvgRepair: 'डिलीवरी तक औसत दिन',
-  gApprovedShare: 'अनुमान के मुकाबले मंज़ूर', gSumTitle: 'अनुमान सारांश', gSumSub: 'आपके मोटर क्लेम का कुल',
-  stage_awaiting_estimate: 'अनुमान की प्रतीक्षा', stage_estimate_submitted: 'अनुमान जमा', stage_authorised: 'अधिकृत',
-  stage_in_repair: 'मरम्मत में', stage_ready: 'डिलीवरी के लिए तैयार', stage_delivered: 'सौंपा गया',
-  sOnTime: 'समय पर रिपोर्ट', sAvgDays: 'रिपोर्ट तक औसत दिन', sDueSoon: '3 दिन में देय', sAssessed: 'आकलित मूल्य',
-  sStatusTitle: 'स्थिति के अनुसार सर्वे', sStatusCenter: 'सर्वे', sTimelyTitle: 'रिपोर्ट की समयबद्धता', sTimelySub: '15 दिन की समय-सीमा के भीतर जमा',
-  sTimelyLabel: 'समय पर जमा',
-  survey_offered: 'प्रस्तावित', survey_accepted: 'स्वीकृत', survey_inspection_scheduled: 'निरीक्षण निर्धारित',
-  survey_reported: 'रिपोर्ट जमा', survey_declined: 'अस्वीकृत', survey_withdrawn: 'वापस',
   iOverdue: 'समय-सीमा पार', iClosed: 'बंद केसफ़ाइल', iAvgClose: 'बंद करने तक औसत दिन', iTasks: 'खुले कार्यों की सूची',
   iTasksSub: 'खुली केसफ़ाइलों में पूरे हुए कार्य', iTasksLabel: 'कार्य पूरे', iOutcomeTitle: 'परिणाम', iOutcomeSub: 'बंद केसफ़ाइल कैसे समाप्त हुईं',
   iOutcomeCenter: 'बंद', iOutcomeEmpty: 'अभी कोई परिणाम दर्ज नहीं', outcome_genuine: 'वास्तविक', outcome_suspected: 'संदिग्ध', outcome_proven: 'सिद्ध',

@@ -137,56 +137,6 @@ export async function partnerOverview(db: Db, actor: UserActor, at: Date): Promi
 
 // ---------------------------------------------------------------- role-specific stats
 
-/** Garage: repair stage mix and estimate-versus-approved totals. */
-export type GarageStats = { byStage: Array<{ stage: string; count: number }>; estimatedPaise: number; approvedPaise: number; avgRepairDays: number | null };
-export async function garageStats(db: Db, actor: UserActor, at: Date): Promise<GarageStats> {
-  const s1 = claimScope(actor, 1, at.toISOString());
-  const s2 = claimScope(actor, 1, at.toISOString());
-  const [byStage, totals] = await Promise.all([
-    db.query<{ stage: string; count: number }>(
-      `select c.repair_stage as stage, count(*)::int as count
-         from insure.claims c join insure.policies p on p.id = c.policy_id join insure.parties py on py.id = p.party_id
-        where ${s1.sql} and c.line = 'motor' and c.repair_stage is not null group by c.repair_stage`, [...s1.params]),
-    db.maybe<{ estimated: string | null; approved: string | null; avgDays: string | null }>(
-      `select sum(c.claimed_paise)::text as estimated, sum(a.total_payable_paise)::text as approved,
-              (avg(extract(epoch from (c.delivery_confirmed_at - c.reported_at)) / 86400)
-                 filter (where c.delivery_confirmed_at is not null))::numeric(10,1)::text as "avgDays"
-         from insure.claims c join insure.policies p on p.id = c.policy_id join insure.parties py on py.id = p.party_id
-         left join lateral (select total_payable_paise from insure.assessments a
-            where a.claim_id = c.id and a.kind in ('garage_estimate', 'garage_supplementary') order by version desc limit 1) a on true
-        where ${s2.sql} and c.line = 'motor' and c.status not in ('draft', 'withdrawn')`, [...s2.params]),
-  ]);
-  return {
-    byStage, estimatedPaise: Number(totals?.estimated ?? 0), approvedPaise: Number(totals?.approved ?? 0),
-    avgRepairDays: totals?.avgDays != null ? Number(totals.avgDays) : null,
-  };
-}
-
-/** Surveyor: report timeliness against the 15-day promise. */
-export type SurveyorStats = {
-  byStatus: Array<{ status: string; count: number }>; reported: number; onTime: number;
-  avgReportDays: number | null; assessedPaise: number; dueSoon: number;
-};
-export async function surveyorStats(db: Db, actor: UserActor, at: Date): Promise<SurveyorStats> {
-  const [byStatus, perf] = await Promise.all([
-    db.query<{ status: string; count: number }>(
-      `select status, count(*)::int as count from insure.surveys where surveyor_id = $1::uuid group by status`, [actor.partnerId]),
-    db.maybe<{ reported: number; onTime: number; avgDays: string | null; assessed: string | null; dueSoon: number }>(
-      `select count(*) filter (where reported_at is not null)::int as reported,
-              count(*) filter (where reported_at is not null and reported_at <= report_due_at)::int as "onTime",
-              (avg(extract(epoch from (reported_at - allocated_at)) / 86400) filter (where reported_at is not null))::numeric(10,1)::text as "avgDays",
-              sum(assessed_paise)::text as assessed,
-              count(*) filter (where reported_at is null and status in ('accepted', 'inspection_scheduled')
-                 and report_due_at <= $2::timestamptz + interval '3 days')::int as "dueSoon"
-         from insure.surveys where surveyor_id = $1::uuid`, [actor.partnerId, at.toISOString()]),
-  ]);
-  return {
-    byStatus, reported: perf?.reported ?? 0, onTime: perf?.onTime ?? 0,
-    avgReportDays: perf?.avgDays != null ? Number(perf.avgDays) : null,
-    assessedPaise: Number(perf?.assessed ?? 0), dueSoon: perf?.dueSoon ?? 0,
-  };
-}
-
 /** Investigator: caseload, overdue deadlines and outcome mix. */
 export type InvestigatorStats = {
   open: number; overdue: number; closed: number; avgCloseDays: number | null;

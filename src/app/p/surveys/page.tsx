@@ -6,12 +6,11 @@ import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { surveyorSurveys, type SurveyAssignment } from '@/server/read/partner';
-import { surveyorStats } from '@/server/read/partner-overview';
 import {
-  Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, PromiseClock, StatTile, StatusChip,
+  Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, PromiseClock, StatusChip,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
-import { HelpCard, SurveyorInsights, SurveyorKpis } from '../_components/blocks';
+import { HelpCard } from '../_components/blocks';
 import { OfferedActions, OpenActions } from './SurveyActions';
 
 export const metadata: Metadata = { title: 'Survey assignments' };
@@ -26,12 +25,10 @@ const LABEL: Record<string, string> = {
 
 export default async function SurveysPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'surveyor'), getLocale()]);
-  const { rows, offsetMs, stats } = await read(async (db, at) => {
-    const [rows, offsetMs, stats] = await Promise.all([surveyorSurveys(db, actor), clockOffsetMs(), surveyorStats(db, actor, at)]);
-    return { rows, offsetMs, stats };
+  const { rows, offsetMs } = await read(async (db) => {
+    const [rows, offsetMs] = await Promise.all([surveyorSurveys(db, actor), clockOffsetMs()]);
+    return { rows, offsetMs };
   });
-  const open = rows.filter((r) => !['reported', 'declined', 'withdrawn'].includes(r.status)).length;
-  const reported = rows.filter((r) => r.status === 'reported').length;
   const actionable = rows.filter((r) => r.claimNo && ['offered', 'accepted', 'inspection_scheduled'].includes(r.status));
 
   const columns: DataTableColumn<SurveyAssignment>[] = [
@@ -54,13 +51,6 @@ export default async function SurveysPage() {
     <div className="pg">
       <PageHeader title="Survey assignments" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pp-kpis">
-        <StatTile label="Open assignments" value={String(open)} icon="clipboard" tone={open ? 'warning' : 'neutral'} />
-        <StatTile label="Reports filed" value={String(reported)} icon="check-circle" tone="good" />
-        <StatTile label="Total allocations" value={String(rows.length)} icon="car" />
-        <SurveyorKpis stats={stats} locale={locale} />
-      </div>
-
       <div className="pp-layout pg-flow">
         <div className="pp-main">
       <Card><CardBody>
@@ -81,7 +71,6 @@ export default async function SurveysPage() {
       ))}
         </div>
         <aside className="pp-side">
-          <SurveyorInsights stats={stats} locale={locale} />
           <HelpCard role="surveyor" locale={locale} />
         </aside>
       </div>

@@ -4,11 +4,10 @@ import { formatDate, formatDateTime, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { garageRepairs, type RepairCase } from '@/server/read/partner';
-import { garageStats } from '@/server/read/partner-overview';
 import {
-  Amount, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Input, PageHeader, ProgressSteps, StatTile, StatusChip, SubmitButton,
+  Amount, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Input, PageHeader, ProgressSteps, StatusChip, SubmitButton,
 } from '@/ui';
-import { GarageInsights, HelpCard } from '../_components/blocks';
+import { HelpCard } from '../_components/blocks';
 import { markReadyAction, startRepairAction } from './actions';
 import { InvoiceForm } from './InvoiceForm';
 
@@ -23,13 +22,7 @@ const STAGE_LABEL: Record<string, string> = {
 
 export default async function RepairsPage() {
   const [actor, locale] = await Promise.all([requirePageRole('partner', 'garage'), getLocale()]);
-  const { cases, stats } = await read(async (db, at) => {
-    const [cases, stats] = await Promise.all([garageRepairs(db, actor, at), garageStats(db, actor, at)]);
-    return { cases, stats };
-  });
-  const inRepair = cases.filter((c) => c.repairStage && !['ready', 'delivered'].includes(c.repairStage)).length;
-  const ready = cases.filter((c) => c.repairStage === 'ready').length;
-  const delivered = cases.filter((c) => c.repairStage === 'delivered').length;
+  const cases = await read((db, at) => garageRepairs(db, actor, at));
   const invoiceOptions = cases
     .filter((c) => c.claimNo && ['authorised', 'in_repair', 'ready'].includes(c.repairStage ?? ''))
     .map((c) => ({ claimNo: c.claimNo as string, customer: c.customer }));
@@ -37,13 +30,6 @@ export default async function RepairsPage() {
   return (
     <div className="pg">
       <PageHeader title="Repairs & delivery" subtitle={actor.partnerName ?? undefined} />
-
-      <div className="pp-kpis">
-        <StatTile label="In repair" value={String(inRepair)} icon="wrench" tone={inRepair ? 'info' : 'neutral'} />
-        <StatTile label="Ready for delivery" value={String(ready)} icon="car" tone={ready ? 'warning' : 'neutral'} />
-        <StatTile label="Delivered" value={String(delivered)} icon="check-circle" tone="good" />
-        <StatTile label="Average days to delivery" value={stats.avgRepairDays != null ? String(stats.avgRepairDays) : '-'} icon="clock" hint="From claim report to delivery" />
-      </div>
 
       <div className="pp-layout pg-flow">
         <div className="pp-main">
@@ -95,7 +81,6 @@ export default async function RepairsPage() {
       ) : null}
         </div>
         <aside className="pp-side">
-          <GarageInsights stats={stats} locale={locale} />
           <HelpCard role="garage" locale={locale} />
         </aside>
       </div>
