@@ -1,0 +1,141 @@
+# To do
+
+New items go at the bottom. Mark done items with `[x]`.
+
+## Handover (14 Dec 2026)
+
+The owner is away. Another session takes over and works through items 1 to 6. Choices made while the owner is away are
+the defaults below. Each one is easy to change later.
+
+| Item | Default |
+| --- | --- |
+| 1 | Build the "paste a Google Maps link" flow. Keep the current pins until the owner sends the real links |
+| 2 | Cashless, Reimbursement, Both. Leave out the "maybe" extras |
+| 4 | Ops manager adds operations staff. The role still needs an approval, now from the one admin |
+| 5 | One admin login does every admin job. Changes that need a second person go to the ops manager to approve, so rule 4 still holds. The compliance auditor becomes a read-only view inside admin |
+| 6 | Write the keep/cut list here first. Remove only what is clearly irrelevant. List anything unsure here, don't remove it |
+
+Ground rules:
+
+- Never run `npm run db:seed`. The live site uses the same database, and seeding wipes it. Migrations must only add
+  things.
+- Run `npm run check` and test in the browser at http://localhost:3000 (phone and desktop width, Hindi, dark theme),
+  as `CLAUDE.md` asks, before each push.
+- The owner asked (14 Dec) for work to go to `main`, which is the live site. Push only after `npm run check` passes
+  and the change works in the browser: `git push origin HEAD:main` and `git push origin HEAD`. After a push, open the
+  live site and check the page you changed.
+- Two sessions share this folder. Each one stages only its own files (`git add <paths>`, never `git add -A`) and does
+  not commit the other one's half-finished work.
+- Do not commit `all_44_shots_grid.jpg` or `tajpouria_reverse_engineering.md`.
+- Tick items here as they land, and write anything left unfinished under the item.
+
+Who does what:
+
+| Session | Items |
+| --- | --- |
+| Portal features and requirements review | Finish the pre-authorisation work, then 1, 2 and 4 |
+| Partner locations, ops manager todos | 5, then 3 and 6 as a loop of small improvements, each tested and pushed |
+
+---
+
+## 1. Partner location from a Google Maps link
+
+- [ ] Partner can set their own location
+- [ ] Customers see that pin on the network map
+
+**Today:** Each partner already has an address and a map pin (`lat`, `lng` on `insure.partners`), but the pins only come
+from the seed data. Nobody can add or change a location in the app.
+
+**Flow:**
+
+1. When registering, or later from the partner profile (`/p/profile`), the partner pastes a Google Maps link to their
+   place. They can also tap "Use my current location" on a phone.
+2. We read the pin from the link and show a small map preview: "Is this you?" The partner confirms.
+3. The network admin sees the new or changed location and approves it, so a partner cannot move their pin to look
+   closer to customers.
+4. The customer network map (`/c/network`) shows the pin. "Directions" opens Google Maps.
+
+**Note:** Short links (`maps.app.goo.gl/...`) have to be opened on the server to find the real address and pin.
+Long links (`google.com/maps/...@lat,lng`) can be read straight away.
+
+**You will send:** the Google Maps links for the partners.
+
+---
+
+## 2. More than one kind of partner on the map
+
+- [ ] Partner picks which services they offer while registering
+- [ ] Map can filter by those services
+
+**Today:** The map shows only hospitals and garages, and only one service: cashless (live or suspended).
+
+**Options to add at registration:**
+
+| Service | Meaning |
+| --- | --- |
+| Cashless | We pay the hospital or garage directly. The customer pays nothing up front |
+| Reimbursement | The customer pays, then claims the money back from us |
+| Both | Offers either |
+
+Maybe also (to decide): 24x7 emergency, ambulance, pick-up and drop for garages.
+
+---
+
+## 3. Clean up the create, update and delete pages
+
+- [ ] Remove metrics that do not help on pages where people add, change or remove things
+
+Those pages should be just the form or list, and the action. Pages to check first:
+
+- Admin: users, network, rules, thresholds, templates, plans
+- Ops: team, approvals, payments
+- Partner: pre-authorisation, estimates, surveys, discharge
+
+---
+
+## 4. Operations manager runs the team
+
+- [ ] Ops manager can add operations staff
+- [ ] Work out how a manager assigns claims and people to the team
+
+**Today:** The claims manager can add a team member at `/ops/team`, but a security admin has to approve the role.
+Claims are assigned automatically when they come in. A claim can be moved to someone else (`reassignClaim`), but
+there is no proper screen for it.
+
+**Flow to work out:**
+
+1. Manager sees the team: who is on it, what they handle (health or motor), their approval limit, how many open claims
+   each has.
+2. Manager sees unassigned and overdue claims in one queue.
+3. Manager assigns or moves a claim to a person, with a short reason. The person gets it in their worklist.
+4. Manager can set rules for automatic assignment, for example "motor claims in Pune go to this group".
+
+---
+
+## 5. One admin only
+
+- [ ] Merge all admin accounts into one admin with every admin function
+
+**Today:** There are nine admin logins: users, security, rules, thresholds, templates, network, models, integrations and
+the compliance auditor.
+
+**To decide:** Some changes need a second person to approve them (rule 4 in `CLAUDE.md`: configuration, payee
+changes, rejections). With one admin, who approves?
+
+- The ops manager approves admin changes, or
+- Admin changes go live without a second approval.
+
+Also decide whether the compliance auditor stays as a separate read-only login.
+
+---
+
+## 6. Make it feel like the real working portal
+
+- [ ] Go through every portal and keep all the major features
+- [ ] Remove anything irrelevant or cluttered
+
+The idea: this is how the real system works inside the company, shown in a form people can see. Do not write
+"prototype" anywhere and do not change the look. The colours stay.
+
+Go portal by portal (customer, partner, operations, admin) and list what to keep and what to cut before removing
+anything.
