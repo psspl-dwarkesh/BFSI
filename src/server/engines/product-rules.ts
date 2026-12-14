@@ -84,7 +84,7 @@ export const DEFAULT_MOTOR_RULES: MotorProductRules = {
 };
 
 /** Labels for add-on codes used by the claims engines (pricing lives with the renewal quote catalogue). */
-export const ADD_ON_LABELS: Record<string, { lines: Line[]; label: Bilingual; effect: Bilingual }> = {
+export const ADD_ON_LABELS: Record<string, { lines: Line[]; label: Bilingual; effect: Bilingual; effectFor?: Partial<Record<Line, Bilingual>> }> = {
   zero_depreciation: {
     lines: ['motor'],
     label: { en: 'Zero Depreciation', hi: 'ज़ीरो डेप्रिसिएशन' },
@@ -94,8 +94,19 @@ export const ADD_ON_LABELS: Record<string, { lines: Line[]; label: Bilingual; ef
     lines: ['motor', 'health'],
     label: { en: 'Consumables cover', hi: 'कंज़्यूमेबल्स कवर' },
     effect: {
-      en: 'Consumable items such as nuts, bolts, oils, gloves and syringes are paid.',
-      hi: 'नट-बोल्ट, तेल, दस्ताने और सिरिंज जैसी खपत वाली चीज़ों का भुगतान होता है।',
+      en: 'Consumable items that a claim usually leaves out are paid.',
+      hi: 'क्लेम में आम तौर पर छूट जाने वाली खपत की चीज़ों का भुगतान होता है।',
+    },
+    // A hospital stay and a car repair use up different things, so each line says its own.
+    effectFor: {
+      health: {
+        en: 'Consumable items used in hospital, such as gloves, syringes and PPE kits, are paid.',
+        hi: 'अस्पताल में इस्तेमाल होने वाली खपत की चीज़ों, जैसे दस्ताने, सिरिंज और PPE किट, का भुगतान होता है।',
+      },
+      motor: {
+        en: 'Consumable items used in a repair, such as nuts, bolts, oils and coolant, are paid.',
+        hi: 'मरम्मत में लगने वाली खपत की चीज़ों, जैसे नट-बोल्ट, तेल और कूलेंट, का भुगतान होता है।',
+      },
     },
   },
   engine_protect: {
@@ -143,6 +154,14 @@ export const ADD_ON_LABELS: Record<string, { lines: Line[]; label: Bilingual; ef
     },
   },
 };
+
+const ADD_ON_ALIASES: Record<string, string> = { zero_dep: 'zero_depreciation', rsa: 'roadside_assistance', roadside: 'roadside_assistance' };
+
+/** What an add-on does, in the words for the policy's line (consumables differ for a hospital stay and a car repair). */
+export function addOnEffect(code: string, line: Line): Bilingual | null {
+  const entry = ADD_ON_LABELS[code] ?? ADD_ON_LABELS[ADD_ON_ALIASES[code] ?? ''];
+  return entry ? entry.effectFor?.[line] ?? entry.effect : null;
+}
 
 // ------------------------------------------------------------------ shared helpers for the claims engines
 

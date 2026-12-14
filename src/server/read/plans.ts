@@ -5,7 +5,7 @@
 import type { Db } from '../db.ts';
 import type { Line, UserActor } from '../core/types.ts';
 import { hasRole } from '../core/types.ts';
-import { ADD_ON_LABELS } from '../engines/product-rules.ts';
+import { addOnEffect } from '../engines/product-rules.ts';
 import { isoDate } from '../clock.ts';
 import { policyBenefits, type PolicyBenefits, type PolicyFacts } from '../domain/sales/benefits.ts';
 import { findPlan, planForPolicy, type Plan } from '../domain/sales/catalogue.ts';
@@ -152,7 +152,7 @@ export async function buyPlanView(db: Db, actor: UserActor, planCode: string, at
     plan,
     facts: planFacts(plan, product.rules),
     example: { totalPaise: ex.totalPaise, assumption: ex.assumption },
-    addOns: plan.addOns.map((code) => ({ code, label: addOnLabel(code), effect: ADD_ON_LABELS[code]?.effect ?? ADD_ON_LABELS[code === 'rsa' ? 'roadside_assistance' : code]?.effect ?? null, ratePercent: addOnRatePercent(code) })),
+    addOns: plan.addOns.map((code) => ({ code, label: addOnLabel(code), effect: addOnEffect(code, plan.line), ratePercent: addOnRatePercent(code) })),
     prefill: { name: party?.name ?? actor.name, dob: party?.dob ?? null, gender: party?.gender ?? null },
     today,
   };
@@ -251,7 +251,7 @@ async function proposalView(db: Db, row: ProposalRow, at: Date, partyId: string)
       totalPaise: quote.total_paise, coverPaise: quote.cover_paise, ncbPercent: quote.ncb_percent, loadingPercent: quote.loading_percent, expiresAt: quote.expires_at,
       current, startDay: typeof quote.inputs.startDay === 'string' ? quote.inputs.startDay : null, createdAt: quote.created_at,
     } : null,
-    addOnMenu: offered.map((code) => ({ code, label: addOnLabel(code), effect: ADD_ON_LABELS[code]?.effect ?? ADD_ON_LABELS[code === 'rsa' ? 'roadside_assistance' : code]?.effect ?? null, ratePercent: addOnRatePercent(code) })),
+    addOnMenu: offered.map((code) => ({ code, label: addOnLabel(code), effect: addOnEffect(code, row.line), ratePercent: addOnRatePercent(code) })),
     declarations: row.declarations,
     declaredAt: row.declared_at,
     referral: row.status === 'referred' ? { reasons: row.referral_reasons, dueAt: task?.due_at ?? null } : null,

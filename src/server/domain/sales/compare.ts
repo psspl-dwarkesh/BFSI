@@ -3,12 +3,11 @@
 // assumptions stated next to them. Pure.
 
 import type { Bilingual, HealthProductRules, MotorProductRules } from '../../engines/types.ts';
-import { withDefaultRules } from '../../engines/product-rules.ts';
+import { addOnEffect, withDefaultRules } from '../../engines/product-rules.ts';
 import { CUMULATIVE_BONUS_DEFAULTS, addYears } from '../renewals/rules.ts';
 import { HEALTH_EXCLUSION_LABELS, MOTOR_EXCLUSION_LABELS, PERIL_LABELS, termLabel } from './benefits.ts';
 import type { HealthPlan, MotorPlan, Plan } from './catalogue.ts';
 import { addOnLabel, priceSale, type SaleQuote } from './pricing.ts';
-import { ADD_ON_LABELS } from '../../engines/product-rules.ts';
 
 export type HealthFacts = {
   line: 'health';
@@ -56,7 +55,7 @@ export type PlanFacts = {
 
 export function planFacts(plan: Plan, storedProductRules: unknown): PlanFacts {
   const raw = (storedProductRules && typeof storedProductRules === 'object' ? storedProductRules : {}) as Record<string, unknown>;
-  const addOns = plan.addOns.map((code) => ({ code, label: addOnLabel(code), effect: ADD_ON_LABELS[code]?.effect ?? ADD_ON_LABELS[code === 'rsa' ? 'roadside_assistance' : code]?.effect ?? null }));
+  const addOns = plan.addOns.map((code) => ({ code, label: addOnLabel(code), effect: addOnEffect(code, plan.line) }));
   const base = { code: plan.code, productCode: plan.productCode, name: plan.name, summary: plan.summary, addOns };
   if (plan.line === 'health') {
     const r = withDefaultRules('health', raw) as HealthProductRules;

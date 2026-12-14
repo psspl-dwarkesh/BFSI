@@ -3,7 +3,7 @@
 // policy says now. Nothing here is stored; the PDF is the record rendered.
 
 import type { Db } from '../db.ts';
-import { ADD_ON_LABELS } from '../engines/product-rules.ts';
+import { ADD_ON_LABELS, addOnEffect } from '../engines/product-rules.ts';
 import { PdfWriter, day, rupees } from './pdf-kit.ts';
 
 export type PolicyDocumentKind = 'schedule' | 'receipt' | 'tax-certificate';
@@ -149,7 +149,7 @@ export async function renderSchedule(data: PolicyDocumentData, now: Date): Promi
   pdf.heading('Add-on covers');
   if (p.add_ons.length) {
     pdf.table([{ header: 'Add-on', width: 0.32 }, { header: 'What it does', width: 0.68 }],
-      p.add_ons.map((c) => [addOnName(c), ADD_ON_LABELS[c]?.effect.en ?? 'As described in the policy wording.']));
+      p.add_ons.map((c) => [addOnName(c), addOnEffect(c, p.line)?.en ?? 'As described in the policy wording.']));
   } else pdf.paragraph('No add-on covers on this policy.', { muted: true });
 
   pdf.heading('Nominee');

@@ -5,7 +5,7 @@
 
 import type { Bilingual, HealthProductRules, MotorProductRules } from '../../engines/types.ts';
 import type { Line } from '../../core/types.ts';
-import { ADD_ON_LABELS, addCalendarDays, ageOn, withDefaultRules } from '../../engines/product-rules.ts';
+import { ADD_ON_LABELS, addCalendarDays, addOnEffect, ageOn, withDefaultRules } from '../../engines/product-rules.ts';
 import { CUMULATIVE_BONUS_DEFAULTS, addDays, daysFrom } from '../renewals/rules.ts';
 import { addOnLabel } from './pricing.ts';
 import type { Plan } from './catalogue.ts';
@@ -65,8 +65,6 @@ export const DISEASE_LABELS: Record<string, Bilingual> = {
 const SUB_LIMIT_UNITS: Record<string, Bilingual> = { cataract: { en: 'per eye', hi: 'प्रति आँख' }, 'knee replacement': { en: 'per knee', hi: 'प्रति घुटना' } };
 
 /** Effects for add-on codes held on older policies whose codes differ from the add-on catalogue. */
-const ADD_ON_ALIASES: Record<string, string> = { zero_dep: 'zero_depreciation', rsa: 'roadside_assistance', roadside: 'roadside_assistance' };
-
 export function termLabel(map: Record<string, Bilingual>, key: string): Bilingual {
   return map[key] ?? same(key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()));
 }
@@ -168,7 +166,7 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? 
 export function policyBenefits(p: PolicyFacts, plan: Plan | null, today: string): PolicyBenefits {
   const raw = (p.productRules && typeof p.productRules === 'object' ? p.productRules : {}) as Record<string, unknown>;
   const addOns = p.addOns.map((code) => {
-    const effect = ADD_ON_LABELS[code]?.effect ?? ADD_ON_LABELS[ADD_ON_ALIASES[code] ?? '']?.effect ?? null;
+    const effect = addOnEffect(code, p.line);
     return { code, label: ADD_ON_LABELS[code]?.label ?? addOnLabel(code), effect };
   });
   const base = {

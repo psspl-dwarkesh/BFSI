@@ -204,6 +204,9 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 - [x] Policies list: add-ons read by name ("OPD cover", "ओपीडी कवर") instead of the raw code "opd" (15 Dec).
 - [x] Hospital and garage finder: the four count tiles are gone, so the filters and map open on the first screen. The
   list already shows the count per city (15 Dec).
+- [x] Consumables add-on: a health plan lists hospital items (gloves, syringes, PPE kits) and a motor plan lists repair
+  items (nuts, bolts, oils, coolant), instead of both seeing "nuts, bolts, oils, gloves and syringes". Same on the
+  compare page, the policy page and the policy schedule PDF (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the

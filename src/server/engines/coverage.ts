@@ -7,7 +7,7 @@ import type {
   Bilingual, CoverageInput, CoverageOutput, HealthProductRules, MotorProductRules, RuleOutcome, RuleResult,
 } from './types.ts';
 import {
-  ADD_ON_LABELS, ageOn, addCalendarDays, calendarDaysBetween, compulsoryDeductibleFor, firstKeyword, fullMonthsBetween,
+  ADD_ON_LABELS, addOnEffect, ageOn, addCalendarDays, calendarDaysBetween, compulsoryDeductibleFor, firstKeyword, fullMonthsBetween,
   isoDay, keywordIn, normaliseRegNo, resolveCopayPercent,
 } from './product-rules.ts';
 
@@ -490,8 +490,8 @@ function motorRules(input: CoverageInput, rules: MotorProductRules, version: str
     const data = { addOns: policy.addOns };
     const zeroDep = policy.addOns.includes('zero_depreciation');
     const plain = known.length
-      ? bi(`Your add-ons: ${known.map((a) => `${ADD_ON_LABELS[a].label.en} (${ADD_ON_LABELS[a].effect.en.replace(/\.$/, '')})`).join('; ')}.`,
-        `आपके ऐड-ऑन: ${known.map((a) => `${ADD_ON_LABELS[a].label.hi} (${ADD_ON_LABELS[a].effect.hi.replace(/।$/, '')})`).join('; ')}।`)
+      ? bi(`Your add-ons: ${known.map((a) => `${ADD_ON_LABELS[a].label.en} (${(addOnEffect(a, 'motor') ?? ADD_ON_LABELS[a].effect).en.replace(/\.$/, '')})`).join('; ')}.`,
+        `आपके ऐड-ऑन: ${known.map((a) => `${ADD_ON_LABELS[a].label.hi} (${(addOnEffect(a, 'motor') ?? ADD_ON_LABELS[a].effect).hi.replace(/।$/, '')})`).join('; ')}।`)
       : bi('Your policy has no add-on covers.', 'आपकी पॉलिसी में कोई ऐड-ऑन कवर नहीं है।');
     out.push({
       bucket: known.length ? 'covered' : null,
