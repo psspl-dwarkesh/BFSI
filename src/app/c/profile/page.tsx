@@ -30,7 +30,6 @@ export default async function ProfilePage() {
   const hi = locale === 'hi';
   const now = (await clockNow()).getTime();
   const consentMap = new Map(data.consents.map((c) => [c.purpose, c]));
-  const grantedCount = CONSENTS.filter(([purpose]) => consentMap.get(purpose)?.action === 'grant').length;
   const channelNames: Record<string, string> = { app: hi ? 'ऐप' : 'In-app', sms: 'SMS', whatsapp: 'WhatsApp', email: hi ? 'ईमेल' : 'Email', voice: hi ? 'फ़ोन' : 'Phone' };
 
   return (
@@ -39,9 +38,6 @@ export default async function ProfilePage() {
 
       <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
         <StatTile icon="message" label={hi ? 'पसंदीदा चैनल' : 'Preferred channel'} value={channelNames[data.party?.preferredChannel ?? ''] ?? '-'} hint={data.party?.language === 'hi' ? 'हिन्दी' : 'English'} />
-        <StatTile icon="shield-check" label={hi ? 'चालू सहमतियाँ' : 'Consents on'} value={`${grantedCount} / ${CONSENTS.length}`} />
-        <StatTile icon="user-check" label={hi ? 'डेलिगेट पहुँच' : 'People with access'} value={data.delegations.length} />
-        <StatTile icon="laptop" label={hi ? 'हाल के लॉगिन डिवाइस' : 'Recent devices'} value={data.devices.length} />
       </section>
 
       <div className="cp-cols">
@@ -55,7 +51,7 @@ export default async function ProfilePage() {
                 { label: hi ? 'ईमेल' : 'Email', value: data.party?.email ?? '—' },
                 { label: hi ? 'शहर' : 'City', value: data.party?.city ?? '—' },
               ]} />
-              <Alert tone="info" compact icon="shield">{hi ? 'मोबाइल या ईमेल बदलने पर OTP सत्यापन होता है।' : 'Changing your mobile or email needs an OTP verification.'}</Alert>
+              <Alert tone="info" compact icon="shield">{hi ? 'मोबाइल या ईमेल बदलना है? पॉलिसी में बदलाव में "किसी जानकारी में सुधार" चुनें। बदलने से पहले हम आपसे पुष्टि करते हैं।' : 'To change your mobile or email, choose "Correct a detail" under Policy changes. We confirm it with you before we change it.'}</Alert>
             </CardBody>
           </Card>
 
@@ -104,7 +100,7 @@ export default async function ProfilePage() {
                     </li>
                   ))}
                 </ul>
-              ) : <EmptyState compact title={hi ? 'किसी को पहुँच नहीं दी' : 'No one has access'} body={hi ? 'आप परिवार के किसी सदस्य को क्लेम ट्रैक करने की अनुमति दे सकते हैं।' : 'You can let a family member track claims on your behalf.'} icon="user-check" headingLevel={4} />}
+              ) : <EmptyState compact title={hi ? 'किसी को पहुँच नहीं दी' : 'No one has access'} icon="user-check" headingLevel={4} />}
             </CardBody>
           </Card>
 

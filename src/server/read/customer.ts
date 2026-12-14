@@ -45,7 +45,7 @@ export async function customerDashboard(db: Db, actor: UserActor, at: Date): Pro
          join insure.policies p on p.id = c.policy_id
          join insure.parties py on py.id = p.party_id
          left join insure.users u on u.id = c.assigned_to
-        where c.status not in ('draft','paid','closed','rejected','withdrawn') and ${scope.sql}
+        where c.status not in ('draft','paid','closed','closed_awaiting_documents','rejected','withdrawn') and ${scope.sql}
         order by c.sla_due_at nulls last limit 6`, [...scope.params]),
     db.query<{ n: number }>(
       "select count(*)::int as n from insure.communications where party_id = $1 and channel = 'app' and read_at is null and status in ('sent','delivered')", [partyId]),
@@ -147,7 +147,8 @@ export async function customerClaim(db: Db, actor: UserActor, claimNo: string, n
     timeline: customerTimeline(timeline),
     openQuery: query ? { round: query.round, items: query.items, deadlineAt: query.deadline_at, sentAt: query.sent_at } : null,
     hasSettlement: Boolean(settlement),
-    hasCoverage: Boolean(coverage),
+    // The cover check is a working paper until we decide: the customer sees it with the decision, like the settlement.
+    hasCoverage: Boolean(coverage) && Boolean(settlement),
   };
 }
 
@@ -212,6 +213,8 @@ export async function customerCoverage(db: Db, actor: UserActor, claimNo: string
   const claim = await db.maybe<{ id: string }>(
     `select c.id from insure.claims c join insure.policies p on p.id = c.policy_id join insure.parties py on py.id = p.party_id where c.claim_no = $1 and ${scope.sql}`, [claimNo, ...scope.params]);
   if (!claim) return null;
+  const decided = await db.maybe<{ x: number }>("select 1 as x from insure.decisions where claim_id = $1 and subject = 'claim' and outcome in ('approved','partly_approved','rejected','overturned') limit 1", [claim.id]);
+  if (!decided) return null;
   const sheet = await db.maybe<{ version: number; results: unknown; summary: unknown; createdAt: string }>(
     'select version, results, summary, created_at::text as "createdAt" from insure.coverage_sheets where claim_id = $1 order by version desc limit 1', [claim.id]);
   return sheet;
@@ -285,8 +288,8 @@ export async function customerNotifications(db: Db, actor: UserActor) {
 }
 
 export async function customerGrievances(db: Db, actor: UserActor) {
-  return db.query<{ complaintNo: string; category: string; status: string; description: string; raisedAt: string; dueAt: string | null; level: string; resolution: string | null; resolvedAt: string | null }>(
-    `select complaint_no as "complaintNo", category, status, description, raised_at::text as "raisedAt", due_at::text as "dueAt", level, resolution, resolved_at::text as "resolvedAt"
+  return db.query<{ id: string; complaintNo: string; category: string; status: string; description: string; raisedAt: string; dueAt: string | null; level: string; resolution: string | null; resolvedAt: string | null }>(
+    `select id, complaint_no as "complaintNo", category, status, description, raised_at::text as "raisedAt", due_at::text as "dueAt", level, resolution, resolved_at::text as "resolvedAt"
        from insure.grievances where party_id = $1 order by raised_at desc`, [actor.partyId]);
 }
 

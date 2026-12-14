@@ -7,7 +7,7 @@ import { localTitle } from '@/app/c/_components/page-title';
 import { AssistantChat } from './AssistantChat';
 import '@/app/_shell/ai-chat.css';
 
-export const generateMetadata = () => localTitle('AI insights', 'AI इनसाइट्स');
+export const generateMetadata = () => localTitle('Assistant', 'सहायक');
 export const dynamic = 'force-dynamic';
 
 function initialsOf(name: string): string {

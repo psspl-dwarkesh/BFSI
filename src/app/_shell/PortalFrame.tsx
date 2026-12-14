@@ -58,6 +58,24 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
 
   // The switcher offers the same five people as the sign-in cards, in the same order.
   const quickPeople = QUICK_ROLES.flatMap((key) => demo.personas.filter((x) => x.persona === key));
+  // Everyone else (finance, the review committee, garages, surveyors, agents...) below, by portal, so every step of a
+  // claim or renewal can be shown by the person who does it.
+  const portalOrder = ['customer', 'partner', 'ops', 'admin'];
+  const otherPeople = demo.personas
+    .filter((x) => !quickPeople.some((q) => q.id === x.id))
+    .sort((a, b) => portalOrder.indexOf(a.portal) - portalOrder.indexOf(b.portal) || a.name.localeCompare(b.name));
+  const personRow = (x: (typeof quickPeople)[number], i: number) => (
+    <li key={x.id}>
+      <form action={switchPersona}>
+        <input type="hidden" name="userId" value={x.id} />
+        <PopoverSubmit className="ui-roles__item" current={x.id === actor.id}>
+          <span className="ui-roles__avatar" data-tone={TONES[i % TONES.length]} aria-hidden="true">{initials(x.name)}</span>
+          <span className="ui-roles__text"><b>{x.name}</b><small>{x.roleLabel}</small></span>
+          <span className="ui-roles__portal">{PORTAL_LABEL[x.portal][locale]}</span>
+        </PopoverSubmit>
+      </form>
+    </li>
+  );
   const roleSwitcher = demo.enabled && quickPeople.length > 1 ? (
     <HeaderPopover
       label={hi ? 'भूमिका बदलें' : 'Switch role'}
@@ -66,20 +84,13 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
       trigger={<><Icon name="users" size={16} /><span className="ui-headbtn__text">{hi ? 'भूमिका बदलें' : 'Switch role'}</span><Icon name="chevron-down" size={14} /></>}
     >
       <p className="ui-roles__title">{hi ? 'किसी दूसरी भूमिका से देखें' : 'View the portal as another role'}</p>
-      <ul className="ui-roles__list">
-        {quickPeople.map((x, i) => (
-          <li key={x.id}>
-            <form action={switchPersona}>
-              <input type="hidden" name="userId" value={x.id} />
-              <PopoverSubmit className="ui-roles__item" current={x.id === actor.id}>
-                <span className="ui-roles__avatar" data-tone={TONES[i % TONES.length]} aria-hidden="true">{initials(x.name)}</span>
-                <span className="ui-roles__text"><b>{x.name}</b><small>{x.roleLabel}</small></span>
-                <span className="ui-roles__portal">{PORTAL_LABEL[x.portal][locale]}</span>
-              </PopoverSubmit>
-            </form>
-          </li>
-        ))}
-      </ul>
+      <ul className="ui-roles__list">{quickPeople.map(personRow)}</ul>
+      {otherPeople.length ? (
+        <>
+          <p className="ui-roles__title ui-roles__title--more">{hi ? 'सभी भूमिकाएँ' : 'Every other role'}</p>
+          <ul className="ui-roles__list">{otherPeople.map((x, i) => personRow(x, i + quickPeople.length))}</ul>
+        </>
+      ) : null}
     </HeaderPopover>
   ) : null;
 

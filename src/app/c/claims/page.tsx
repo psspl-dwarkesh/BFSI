@@ -6,7 +6,7 @@ import { customerClaims, type ClaimCard } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Icon, PageHeader } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 
-const DONE = new Set(['paid', 'closed', 'rejected', 'withdrawn']);
+const DONE = new Set(['paid', 'closed', 'closed_awaiting_documents', 'rejected', 'withdrawn']);
 
 export const generateMetadata = () => localTitle('Your claims', 'आपके क्लेम');
 

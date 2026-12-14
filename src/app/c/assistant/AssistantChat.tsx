@@ -21,7 +21,7 @@ const MAX = 1000;
 
 const COPY = {
   en: {
-    title: 'AI insights', status: 'Your own records, read only', newChat: 'New chat', person: 'Talk to a person',
+    title: 'Assistant', status: 'Your own records, read only', newChat: 'New chat', person: 'Talk to a person',
     hello: 'Hello! I answer from your own records: claims, documents, payments, renewals and your cover. I never ask for an OTP, PIN or card number. Try one of these to start.',
     youAsked: 'You asked: ', basedOn: 'Based on', typing: 'Reading your records', tryAgain: 'Try again', followUps: 'Suggested questions',
     dropped: 'The connection dropped before an answer came back. Check your network and try again.',
@@ -30,7 +30,7 @@ const COPY = {
     hintEnter: 'to ask,', hintShift: 'for a new line', conversation: 'Conversation', you: 'You',
   },
   hi: {
-    title: 'AI इनसाइट्स', status: 'केवल आपके अपने रिकॉर्ड, सिर्फ़ पढ़ने के लिए', newChat: 'नई बातचीत', person: 'किसी व्यक्ति से बात करें',
+    title: 'सहायक', status: 'केवल आपके अपने रिकॉर्ड, सिर्फ़ पढ़ने के लिए', newChat: 'नई बातचीत', person: 'किसी व्यक्ति से बात करें',
     hello: 'नमस्ते! मैं आपके अपने रिकॉर्ड से जवाब देता हूँ: क्लेम, दस्तावेज़, भुगतान, रिन्यूअल और आपका कवर। मैं कभी OTP, PIN या कार्ड नंबर नहीं माँगता। शुरू करने के लिए इनमें से कोई सवाल चुनें।',
     youAsked: 'आपने पूछा: ', basedOn: 'स्रोत', typing: 'आपके रिकॉर्ड पढ़ रहे हैं', tryAgain: 'फिर से कोशिश करें', followUps: 'सुझाए गए सवाल',
     dropped: 'जवाब आने से पहले कनेक्शन टूट गया। अपना नेटवर्क जाँचें और फिर कोशिश करें।',

@@ -162,3 +162,7 @@ a.cp-policy:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* Network filters: the chosen type and service. */
 .cp-filter[aria-current="true"] { background: var(--accent-weak); border-color: var(--accent-border); color: var(--text-primary); font-weight: var(--weight-semibold); }
+
+/* Complaint escalation: a disclosure so the form only opens when the customer chooses to escalate. */
+.cp-escalate > summary { cursor: pointer; color: var(--accent-text, var(--accent)); font-weight: var(--weight-medium); }
+.cp-escalate[open] > summary { margin-block-end: var(--space-3); }

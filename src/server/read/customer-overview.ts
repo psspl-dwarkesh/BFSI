@@ -27,13 +27,13 @@ export async function customerOverview(db: Db, actor: UserActor, at: Date): Prom
   const nowIso = at.toISOString();
   const [policyAgg, claimAgg, paid, renewal, history, messages] = await Promise.all([
     db.maybe<{ active: number; total: number; sum: string | null; premium: string | null }>(
-      `select count(*) filter (where status = 'active')::int as active, count(*)::int as total,
-              coalesce(sum(sum_insured_paise) filter (where status = 'active'), 0)::text as sum,
-              coalesce(sum(premium_paise) filter (where status = 'active'), 0)::text as premium
+      `select count(*) filter (where status in ('active','grace'))::int as active, count(*)::int as total,
+              coalesce(sum(sum_insured_paise) filter (where status in ('active','grace')), 0)::text as sum,
+              coalesce(sum(premium_paise) filter (where status in ('active','grace')), 0)::text as premium
          from insure.policies where party_id = $1`, [partyId]),
     db.maybe<{ total: number; open: number; settled: number }>(
       `select count(*)::int as total,
-              count(*) filter (where c.status not in ('paid','closed','rejected','withdrawn'))::int as open,
+              count(*) filter (where c.status not in ('paid','closed','closed_awaiting_documents','rejected','withdrawn'))::int as open,
               count(*) filter (where c.status in ('paid','closed'))::int as settled
          from insure.claims c join insure.policies p on p.id = c.policy_id where p.party_id = $1 and c.status <> 'draft'`, [partyId]),
     db.maybe<{ paid: string | null }>(
@@ -109,7 +109,7 @@ export async function customerPolicyActivity(db: Db, actor: UserActor, policyNo:
         where p.policy_no = $1 and p.party_id = $2 and c.status <> 'draft' order by c.status_changed_at desc nulls last limit 10`, [policyNo, actor.partyId]),
     db.maybe<{ paid: string }>(
       `select coalesce(sum(pm.amount_paise), 0)::text as paid from insure.payments pm join insure.policies p on p.id = pm.policy_id
-        where p.policy_no = $1 and p.party_id = $2 and pm.status = 'confirmed'`, [policyNo, actor.partyId]),
+        where p.policy_no = $1 and p.party_id = $2 and pm.status = 'confirmed' and pm.purpose = 'claim_settlement'`, [policyNo, actor.partyId]),
     db.maybe<{ renewalNo: string; dueDate: string; status: string; premiumPaise: number | null }>(
       `select r.renewal_no as "renewalNo", r.due_date::text as "dueDate", r.status,
               (select total_paise from insure.quotes q where q.renewal_id = r.id order by version desc limit 1) as "premiumPaise"
@@ -130,7 +130,7 @@ export async function customerClaimExtra(db: Db, actor: UserActor, claimNo: stri
   const [docs, paid, messages] = await Promise.all([
     db.maybe<{ n: number }>(
       `select count(*)::int as n from insure.claim_documents where claim_id = $1 and state <> 'superseded' and investigation_id is null and source <> 'investigator'`, [claim.id]),
-    db.maybe<{ paid: string }>("select coalesce(sum(amount_paise), 0)::text as paid from insure.payments where claim_id = $1 and status = 'confirmed'", [claim.id]),
+    db.maybe<{ paid: string }>("select coalesce(sum(amount_paise + interest_paise), 0)::text as paid from insure.payments where claim_id = $1 and status = 'confirmed'", [claim.id]),
     db.maybe<{ n: number }>("select count(*)::int as n from insure.communications where claim_id = $1 and party_id = $2 and status in ('sent','delivered','read')", [claim.id, actor.partyId]),
   ]);
   return { plan: claim.plan, type: claim.type, documentCount: docs?.n ?? 0, paidPaise: Number(paid?.paid ?? 0), messageCount: messages?.n ?? 0 };

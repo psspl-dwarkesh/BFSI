@@ -60,7 +60,6 @@ export default async function RenewalsPage() {
   const nowMs = nowDate.getTime();
   const daysTo = (due: string) => Math.ceil((Date.parse(due) - nowMs) / DAY);
   const next = renewals[0];
-  const quoted = renewals.reduce((n, r) => n + (r.premiumPaise ?? 0), 0);
   const nextDays = next ? daysTo(next.dueDate) : null;
   const benefits: Array<[Parameters<typeof Icon>[0]['name'], string, string]> = hi
     ? [['trend-up', 'बोनस बना रहता है', 'समय पर रिन्यू करने पर आपका संचित बोनस या नो-क्लेम बोनस जुड़ा रहता है।'], ['shield-check', 'प्रतीक्षा अवधि नहीं टूटती', 'लगातार कवर का मतलब पुरानी प्रतीक्षा अवधियों का लाभ बना रहना है।'], ['clock', 'ग्रेस अवधि', 'देर होने पर भी कुछ समय की छूट मिलती है, पर कवर में बीच में रुकावट आ सकती है।']]
@@ -74,7 +73,6 @@ export default async function RenewalsPage() {
           <StatTile icon="calendar" label={hi ? 'अगली देय तारीख' : 'Next due'} value={formatDate(next.dueDate, locale)}
             tone={nextDays !== null ? (nextDays < 0 ? 'critical' : nextDays <= 30 ? 'warning' : undefined) : undefined}
             hint={nextDays === null ? undefined : nextDays >= 0 ? (hi ? `${nextDays} दिन बाकी` : `${nextDays} day${nextDays === 1 ? '' : 's'} left`) : (hi ? `${-nextDays} दिन की देरी` : `${-nextDays} day${nextDays === -1 ? '' : 's'} overdue`)} />
-          <StatTile icon="rupee" label={hi ? 'कुल प्रस्तावित प्रीमियम' : 'Total quoted premium'} value={quoted > 0 ? <Amount paise={quoted} locale={locale} size="lg" /> : '-'} hint={hi ? 'सभी खुले रिन्यूअल' : 'Across open renewals'} />
         </section>
       ) : null}
 

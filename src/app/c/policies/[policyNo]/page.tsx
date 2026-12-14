@@ -74,7 +74,6 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
                 { label: hi ? 'प्रीमियम' : 'Premium', value: money(policy.premiumPaise) },
                 ...(policy.eCardNo ? [{ label: hi ? 'ई-कार्ड नंबर' : 'E-card number', value: policy.eCardNo }] : []),
                 ...(policy.financier ? [{ label: hi ? 'फाइनेंसर' : 'Financier', value: policy.financier }] : []),
-                { label: hi ? 'शर्तों का संस्करण' : 'Wording version', value: policy.wordingVersion },
               ]} />
             </CardBody>
           </Card>
@@ -122,16 +121,19 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
               </CardBody>
             </Card>
           ) : null}
-          <Card>
-            <CardHeader title={hi ? 'कवर का उपयोग' : 'Cover used'} icon="chart" level={3} />
-            <CardBody className="pg-stack">
-              <Meter value={pct} label={hi ? 'कवर के मुकाबले भुगतान' : 'Paid out against cover'} tone="good" bands={[{ upTo: 100, label: '%' }]} locale={locale} />
-              <dl className="cp-facts">
-                <div><dt>{hi ? 'अब तक भुगतान' : 'Paid so far'}</dt><dd>{money(activity.paidPaise)}</dd></div>
-                <div><dt>{hi ? 'बची बीमा राशि' : 'Cover remaining'}</dt><dd>{money(Math.max(0, policy.sumInsuredPaise - activity.paidPaise))}</dd></div>
-              </dl>
-            </CardBody>
-          </Card>
+          {/* Cover used is a health idea (sum insured used by claims). Motor IDV is not drawn down the same way. */}
+          {policy.line === 'health' ? (
+            <Card>
+              <CardHeader title={hi ? 'कवर का उपयोग' : 'Cover used'} icon="chart" level={3} />
+              <CardBody className="pg-stack">
+                <Meter value={pct} label={hi ? 'कवर के मुकाबले भुगतान' : 'Paid out against cover'} tone="good" bands={[{ upTo: 100, label: '%' }]} locale={locale} />
+                <dl className="cp-facts">
+                  <div><dt>{hi ? 'अब तक भुगतान' : 'Paid so far'}</dt><dd>{money(activity.paidPaise)}</dd></div>
+                  <div><dt>{hi ? 'बची बीमा राशि' : 'Cover remaining'}</dt><dd>{money(Math.max(0, policy.sumInsuredPaise - activity.paidPaise))}</dd></div>
+                </dl>
+              </CardBody>
+            </Card>
+            ) : null}
 
           {activity.renewal ? (
             <Card tone="accent">
