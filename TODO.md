@@ -176,6 +176,10 @@ Candidates seen so far:
   on retention (14 Dec).
 - [x] Raw rule codes on the claim page and scorecard ("rule:PREAUTH@2026.11", "STP") now read as names, and the
   customer page "Disclosure health-check" is "Update health details" (14 Dec).
+- [x] The customer's Plans page is for buying: the "Your plans" section that repeated Policies is gone (each policy page
+  still links to its benefits), and the second "Compare" link under the header button is gone (15 Dec).
+- [ ] The customer side menu stays in English when the customer picks Hindi ("Policies", "Claims"...). Every
+  customer-facing string needs a Hindi version.
 - [x] The value scorecard opens on its four tables (claims, customer servicing, operations, renewals and sales);
   the six headline tiles above them repeated rows of the same tables (15 Dec).
 - [x] Manager dashboards drop the three 90-day tiles (median time to pay, rejection rate, straight-through rate)

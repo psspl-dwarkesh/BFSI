@@ -68,7 +68,7 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | --- | --- | --- | --- |
 | **Done 14 Dec:** tiles and both charts gone; it shows your assigned claims, recent activity and your tasks. `/ops` "My queue" | `/ops/claims` shows the same six numbers | Make `/ops` only your own tasks and claims | Low |
 | `/c/plans/benefits/[policy]` | Policy detail | Merge into policy detail | Three links point to it; change them first |
-| `/c/plans` "Your plans" | `/c/policies` | Remove the section | None |
+| **Done 15 Dec:** the policy page keeps the "Benefits in plain words" link. `/c/plans` "Your plans" | `/c/policies` | Remove the section | None |
 | `/admin/plans` | The plan catalogue card on `/admin/rules` | Hide from the menu | Only the menu links to it |
 | `/admin/assistant` "AI insights" | Keyword matching, labelled AI | Rename or hide | Only the admin video links to it |
 | `/design-system` | Developer page, admin sign-in, nothing links to it | Block in production | None |
