@@ -33,8 +33,8 @@ Who does what:
 
 | Session | Items |
 | --- | --- |
-| Portal features and requirements review | Finish the pre-authorisation work, then 1, 2 and 4 |
-| Partner locations, ops manager todos | 5, then 3 and 6 as a loop of small improvements, each tested and pushed |
+| Portal features and requirements review | Finish the pre-authorisation work, then 1 and 2 |
+| Partner locations, ops manager todos | 5, then 3 and 6 as a loop of small improvements, each tested and pushed. Took over 4 on 14 Dec while the other session was idle |
 
 ---
 
@@ -87,7 +87,7 @@ Maybe also (to decide): 24x7 emergency, ambulance, pick-up and drop for garages.
 
 Those pages should be just the form or list, and the action. Pages to check first:
 
-- Admin: ~~users~~, ~~rules~~, ~~thresholds~~, ~~templates~~ ~~network~~, ~~plans~~ (done 14 Dec: tiles and donuts removed; rules keeps its lifecycle card, the config pages keep recent changes)
+- Admin: ~~users~~, ~~rules~~, ~~thresholds~~, ~~templates~~, ~~network~~, ~~plans~~ (done 14 Dec: tiles and donuts removed; rules keeps its lifecycle card, the config pages keep recent changes)
 - Ops: ~~team~~, ~~approvals~~, ~~payments~~ (done 14 Dec: tiles and charts removed; team copy now names the one administrator)
 - Partner: ~~pre-authorisation~~, ~~discharge~~, ~~estimates~~, ~~repairs~~, ~~surveys~~ (done 14 Dec: tiles and side charts removed; discharge keeps its billing summary)
 
@@ -95,12 +95,16 @@ Those pages should be just the form or list, and the action. Pages to check firs
 
 ## 4. Operations manager runs the team
 
-- [ ] Ops manager can add operations staff
+- [x] Ops manager can add operations staff (at `/ops/team`; the administrator approves the role)
 - [ ] Work out how a manager assigns claims and people to the team
 
-**Today:** The claims manager can add a team member at `/ops/team`, but a security admin has to approve the role.
-Claims are assigned automatically when they come in. A claim can be moved to someone else (`reassignClaim`), but
-there is no proper screen for it.
+**Today:** The claims manager adds a team member at `/ops/team` and the administrator approves the role. Claims are
+assigned automatically when they come in.
+
+**Done 14 Dec:** step 1, and step 3 on the claim page. The team table shows each person's open claims. On a claim, the
+manager's "Assign to" list offers only active staff who handle that line and region, with no conflict, least busy
+first, and `reassignClaim` refuses anyone else on the server (`domain/claims/assignment.ts`, tested). Next: step 2, the
+queue of unassigned and overdue claims with assign in place.
 
 **Flow to work out:**
 

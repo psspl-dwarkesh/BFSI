@@ -13,6 +13,7 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { canRevealContact, maskEmail, maskMobile } from '@/server/policy';
 import { opsClaim360, opsClaimDisputes } from '@/server/read/ops';
+import { assignableStaffForClaim } from '@/server/read/people';
 import {
   Alert, Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, KeyValueList, LineItemTable, MaskedField,
   Meter, PageHeader, PromiseClock, StatTile, StatusChip, Timeline, type DataTableColumn,
@@ -50,7 +51,10 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
     draft: canQuery ? await queryDraft(db, claimNo) : null,
     offsetMs: await clockOffsetMs(),
     staff: canReassign
-      ? await db.query<{ id: string; name: string }>("select id, display_name as name from insure.users where kind = 'staff' and active order by display_name limit 200")
+      ? (await assignableStaffForClaim(db, claimNo)).map((s) => ({
+          id: s.id,
+          name: `${s.name} · ${s.openClaims} open${s.current ? ' · has it now' : ''}`,
+        }))
       : [],
   }));
   if (!data) notFound();
@@ -81,7 +85,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
         <Card>
           <CardHeader title="Case actions" icon="zap" subtitle="Available to your role" />
           <CardBody>
-            <CaseActions claimNo={h.claimNo} canFlag={canFlag} canQuery={canQuery} canReassign={canReassign} staff={staff}
+            <CaseActions claimNo={h.claimNo} canFlag={canFlag} canQuery={canQuery} canReassign={canReassign && staff.length > 0} staff={staff}
               queryItems={(draft?.items ?? []).map(({ code, label, why }) => ({ code, label, why }))} customerReadsHindi={draft?.customerLanguage === 'hi'} />
           </CardBody>
         </Card>

@@ -66,6 +66,7 @@ export default async function TeamPage() {
                   },
                   { key: 'scope', header: 'Lines and regions', hideBelow: 'md', render: (m) => <span className="pg-small">{`${m.lines.join(', ')}${m.regions.length ? ` · ${m.regions.join(', ')}` : ''}`}</span> },
                   { key: 'authority', header: 'Authority', align: 'end', hideBelow: 'md', render: (m) => <span className="pg-num">{m.authorityLimitPaise ? formatINR(m.authorityLimitPaise) : '—'}</span> },
+                  { key: 'open', header: 'Open claims', align: 'end', render: (m) => <span className="pg-num">{m.openClaims}</span> },
                   { key: 'state', header: 'Account', render: (m) => <StatusChip tone={m.active ? 'good' : 'neutral'} size="sm">{m.active ? 'Active' : 'Switched off'}</StatusChip> },
                 ] satisfies DataTableColumn<TeamMember>[]}
               />

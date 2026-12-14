@@ -6,6 +6,7 @@ import type { Db } from '../db.ts';
 import type { Role, UserActor } from '../core/types.ts';
 import { maskEmail, maskMobile } from '../policy.ts';
 import { ADDS } from '../domain/role-ladder.ts';
+import { CLOSED_CLAIM_STATUSES, handlerRoles } from '../domain/claims/assignment.ts';
 import { describePlan, type ImportRowData, type RowPlan } from '../import/policyholders.ts';
 import type { CoreCheck, ImportResult } from '../domain/people.ts';
 
@@ -137,6 +138,8 @@ export type TeamMember = {
   roles: Role[];
   pendingRoles: Role[];
   addedAt: string | null;
+  /** Claims assigned to this person that are still open. */
+  openClaims: number;
 };
 
 export type PendingProposal = { id: string; userName: string; role: Role; requestedAt: string; status: string };
@@ -152,14 +155,15 @@ export async function teamForManager(db: Db, actor: UserActor): Promise<{ member
       `select u.id, u.display_name as "displayName", u.title, u.email, u.lines, u.regions, u.authority_limit_paise as "authorityLimitPaise", u.active,
               coalesce(array_agg(r.role order by r.role) filter (where r.status = 'active'), '{}') as roles,
               coalesce(array_agg(r.role order by r.role) filter (where r.status = 'pending_approval'), '{}') as "pendingRoles",
-              u.onboarded_at::text as "addedAt"
+              u.onboarded_at::text as "addedAt",
+              (select count(*)::int from insure.claims c where c.assigned_to = u.id and c.status <> all($4::text[])) as "openClaims"
          from insure.users u
          join insure.role_assignments r on r.user_id = u.id and r.status in ('active', 'pending_approval') and r.role = any($1::text[])
         where u.kind = 'staff' and u.lines && $2::text[]
           and (cardinality($3::text[]) = 0 or cardinality(u.regions) = 0 or u.regions && $3::text[])
         group by u.id
         order by u.active desc, u.display_name`,
-      [teamRoles, actor.lines, actor.regions]),
+      [teamRoles, actor.lines, actor.regions, CLOSED_CLAIM_STATUSES]),
     db.query<PendingProposal>(
       `select r.id, u.display_name as "userName", r.role, r.granted_at::text as "requestedAt", r.status
          from insure.role_assignments r join insure.users u on u.id = r.user_id
@@ -167,4 +171,36 @@ export async function teamForManager(db: Db, actor: UserActor): Promise<{ member
         order by r.granted_at desc`, [actor.id]),
   ]);
   return { members, proposals };
+}
+
+export type AssignableStaff = { id: string; name: string; roles: Role[]; openClaims: number };
+
+/**
+ * The people a claims manager can give a claim to: active staff who handle claims on its line, in its region when
+ * they work by region, with no declared conflict with the customer (the same rule reassignClaim enforces), with how
+ * many open claims each already holds so work can be spread evenly.
+ */
+export async function assignableStaff(db: Db, claim: { line: string; region: string | null; partyId: string }): Promise<AssignableStaff[]> {
+  return db.query<AssignableStaff>(
+    `select u.id, u.display_name as name, array_agg(distinct r.role) as roles,
+            (select count(*)::int from insure.claims c where c.assigned_to = u.id and c.status <> all($4::text[])) as "openClaims"
+       from insure.users u
+       join insure.role_assignments r on r.user_id = u.id and r.status = 'active' and r.role = any($1::text[])
+      where u.kind = 'staff' and u.active and $2 = any(u.lines)
+        and ($3::text is null or cardinality(u.regions) = 0 or $3 = any(u.regions))
+        and not exists (select 1 from insure.user_conflicts uc where uc.user_id = u.id and uc.party_id = $5::uuid)
+      group by u.id
+      order by "openClaims", u.display_name`,
+    [[...handlerRoles(claim.line)], claim.line, claim.region, CLOSED_CLAIM_STATUSES, claim.partyId]);
+}
+
+/** The same list for one claim, by number, with the person who holds it now marked. Empty once the claim is closed. */
+export async function assignableStaffForClaim(db: Db, claimNo: string): Promise<Array<AssignableStaff & { current: boolean }>> {
+  const claim = await db.maybe<{ line: string; region: string | null; partyId: string; assignedTo: string | null; status: string }>(
+    `select c.line, py.region, p.party_id as "partyId", c.assigned_to as "assignedTo", c.status
+       from insure.claims c join insure.policies p on p.id = c.policy_id join insure.parties py on py.id = p.party_id
+      where c.claim_no = $1`, [claimNo]);
+  if (!claim || CLOSED_CLAIM_STATUSES.includes(claim.status)) return [];
+  const people = await assignableStaff(db, claim);
+  return people.map((p) => ({ ...p, current: p.id === claim.assignedTo }));
 }

@@ -12,6 +12,7 @@ import { completeTasks, createTask } from '../tasks.ts';
 import { addSignal } from '../c2r.ts';
 import { balances, loadClaim, moveClaim, post, shortRef, type ClaimRow } from './common.ts';
 import { createSettlementPayment } from './settlement.ts';
+import { assignBlock, managerCovers, type AssignTarget } from './assignment.ts';
 
 function levelFor(actor: Actor): string {
   if (actor.kind !== 'user') return 'STP';
@@ -375,8 +376,18 @@ export async function flagPriority(ctx: Ctx, claimId: string, reason: string) {
 }
 
 export async function reassignClaim(ctx: Ctx, claimId: string, userId: string, reason: string) {
-  requireRole(ctx.actor, 'claims_manager');
+  const manager = requireRole(ctx.actor, 'claims_manager');
   const claim = await loadClaim(ctx, claimId);
+  if (!managerCovers(manager, claim)) throw new ForbiddenError('This claim is outside your lines or regions');
+  if (claim.assigned_to === userId) throw new DomainError('no_change', 'The claim is already with that person');
+  const person = await ctx.db.maybe<AssignTarget>(
+    `select u.kind, u.active, u.lines, u.regions,
+            coalesce(array_agg(r.role) filter (where r.status = 'active'), '{}') as roles
+       from insure.users u left join insure.role_assignments r on r.user_id = u.id
+      where u.id = $1::uuid group by u.id`, [userId]);
+  if (!person) throw new DomainError('not_found', 'That person was not found');
+  const block = assignBlock(person, claim);
+  if (block) throw new DomainError('not_assignable', block);
   const conflict = await ctx.db.maybe('select 1 from insure.user_conflicts where user_id = $1 and party_id = $2', [userId, claim.party_id]);
   if (conflict) throw new DomainError('conflict_of_interest', 'That person has a declared conflict with this customer');
   await ctx.db.query('update insure.claims set assigned_to = $2 where id = $1', [claimId, userId]);
