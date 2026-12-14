@@ -1,3 +1,5 @@
+begin;
+
 -- One administrator (TODO.md item 5c). HELD FOR THE OWNER'S APPROVAL: this file is outside supabase/migrations on
 -- purpose, so `npm run db:migrate` does not apply it. To apply it once approved, move it into supabase/migrations and
 -- run `npm run db:migrate`.
@@ -15,7 +17,6 @@
 -- It is safe to run twice. The audit trail's hash chain is written by the application, so this change is recorded by
 -- the migrations table rather than by audit_events rows.
 
-begin;
 
 do $$
 declare
