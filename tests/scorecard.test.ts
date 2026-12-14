@@ -11,7 +11,7 @@ import {
   quarterKey, quarterLabel, quarterOf, rateMeasure, scorecardCsvRows, weeklyAverageSeries, weeklyRateSeries,
 } from '../src/server/read/scorecard-math.ts';
 import {
-  DECISION_MAKERS, belongsTo, noRecordsText, parseRef, registryMatches, summariseRefs, type RefCount,
+  DECISION_MAKERS, belongsTo, noRecordsText, parseRef, refLabel, registryMatches, summariseRefs, type RefCount,
 } from '../src/server/read/decision-refs.ts';
 
 const base = { group: 'claims' as const, label: 'A measure', definition: 'How it is computed.' };
@@ -165,6 +165,29 @@ describe('the decision-maker list matches the code', () => {
   it('every reference the code writes is listed', () => {
     const found = new Set([...source.matchAll(/'((?:rule|rules|model|calc):[A-Za-z0-9-]+@[0-9][0-9.]*)'/g)].map((m) => m[1]));
     for (const ref of found) assert.ok(refs.includes(ref), `${ref} is written by the code but not listed`);
+  });
+});
+
+describe('stored references in words', () => {
+  it('names a listed reference with its version', () => {
+    assert.equal(refLabel('rule:PREAUTH@2026.11'), 'Pre-authorisation rules, version 2026.11');
+    assert.equal(refLabel('rule:ASSIGN@2026.12'), 'Claim assignment, version 2026.12');
+  });
+  it('names an older version of a listed rule by its stem', () => {
+    assert.equal(refLabel('rule:STP@2025.04'), 'Straight-through approval, version 2025.04');
+  });
+  it('names the cover rules a coverage sheet used', () => {
+    assert.equal(refLabel('COV-H@2026.11'), 'Health cover rules, version 2026.11');
+    assert.equal(refLabel('COV-M@2026.11'), 'Motor cover rules, version 2026.11');
+  });
+  it('names a policy wording', () => {
+    assert.equal(refLabel('HF-2026.1'), 'Health Flex policy wording, version 2026.1');
+    assert.equal(refLabel('MS-2026.1'), 'Motor Secure policy wording, version 2026.1');
+  });
+  it('shows an unknown reference as stored', () => {
+    assert.equal(refLabel('XY-2026.1'), 'XY-2026.1');
+    assert.equal(refLabel('legacy-ref'), 'legacy-ref');
+    assert.equal(refLabel('Dr. Kavita Shah'), 'Dr. Kavita Shah', 'a person who decided is shown by name');
   });
 });
 

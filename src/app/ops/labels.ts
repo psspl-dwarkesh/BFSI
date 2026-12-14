@@ -16,6 +16,16 @@ export const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
   death: 'Death',
 };
 
+/** Who had the authority to decide, as stored on a decision. */
+export const AUTHORITY_LABELS: Record<string, string> = {
+  STP: 'Automatic, within the approval rules',
+  MO: 'Medical officer',
+  L1: 'Level 1 approver',
+  L2: 'Level 2 approver',
+  L3: 'Level 3 approver',
+  committee: 'Claims committee',
+};
+
 export const LANE_LABELS: Record<string, string> = {
   fast: 'Fast lane',
   standard: 'Standard',

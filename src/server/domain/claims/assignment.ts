@@ -39,7 +39,7 @@ export function managerCovers(manager: { lines: readonly string[]; regions: read
 }
 
 /** Version of the automatic assignment rule, stored with every automated assignment (rule 5). */
-export const AUTO_ASSIGN_RULE = 'claim-assignment@2';
+export const AUTO_ASSIGN_RULE = 'rule:ASSIGN@2026.12';
 
 export type AutoCandidate = AssignTarget & { id: string; name: string; openClaims: number; coversAmount: boolean };
 

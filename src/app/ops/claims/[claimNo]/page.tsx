@@ -14,11 +14,12 @@ import { requirePortal } from '@/server/portal';
 import { canRevealContact, maskEmail, maskMobile } from '@/server/policy';
 import { opsClaim360, opsClaimDisputes } from '@/server/read/ops';
 import { assignableStaffForClaim } from '@/server/read/people';
+import { refLabel } from '@/server/read/decision-refs';
 import {
   Alert, Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, KeyValueList, LineItemTable, MaskedField,
   Meter, PageHeader, PromiseClock, StatTile, StatusChip, Timeline, type DataTableColumn,
 } from '@/ui';
-import { CHANNEL_LABELS, CLAIM_TYPE_LABELS, DOC_STATE_TONE, FRAUD_STATUS_LABELS, LANE_LABELS, slaLabel, titleCase } from '../../labels';
+import { AUTHORITY_LABELS, CHANNEL_LABELS, CLAIM_TYPE_LABELS, DOC_STATE_TONE, FRAUD_STATUS_LABELS, LANE_LABELS, slaLabel, titleCase } from '../../labels';
 import { ResolveDisputeForm } from './ResolveDisputeForm';
 import { CaseActions } from './CaseActions';
 import { revealContactAction } from './actions';
@@ -219,8 +220,8 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
                 items={[
                   { label: 'Decision', value: <span className="pg-cluster"><span className="pg-num">{financials.decision.decisionNo}</span> <StatusChip tone={financials.decision.outcome === 'rejected' ? 'critical' : financials.decision.outcome === 'partly_approved' ? 'warning' : 'good'} size="sm">{titleCase(financials.decision.outcome)}</StatusChip></span> },
                   { label: 'Amount', value: <Amount paise={financials.decision.amountPaise} variant="payable" strong /> },
-                  { label: 'Authority', value: titleCase(financials.decision.authorityLevel) },
-                  { label: 'Decided', value: `${financials.decision.decidedBy ?? '—'} · ${formatDateTime(financials.decision.decidedAt)}` },
+                  { label: 'Authority', value: financials.decision.authorityLevel ? (AUTHORITY_LABELS[financials.decision.authorityLevel] ?? titleCase(financials.decision.authorityLevel)) : '—' },
+                  { label: 'Decided', value: `${financials.decision.decidedBy ? refLabel(financials.decision.decidedBy) : '—'} · ${formatDateTime(financials.decision.decidedAt)}` },
                 ]}
               />
               {financials.decision.rationale ? <p className="pg-muted pg-small">{financials.decision.rationale}</p> : null}
@@ -233,7 +234,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
       <div className="pg-grid pg-grid--wide">
         {/* ---------------------------------------------------------------- coverage sheet */}
         <Card>
-          <CardHeader title="Coverage sheet" icon="clipboard" subtitle={coverage ? `v${coverage.version} · rules ${coverage.rulesVersion}` : undefined} />
+          <CardHeader title="Coverage sheet" icon="clipboard" subtitle={coverage ? `Sheet version ${coverage.version} · ${refLabel(coverage.rulesVersion)}` : undefined} />
           <CardBody>
             {coverage ? <PolicySourceNote source={coverage.summary.policySource as PolicySource | undefined} /> : null}
             {coverage ? <CoverageResults results={coverage.results} summary={coverage.summary} /> : <EmptyState title="No coverage sheet" body="The cover check runs during validation." compact icon="clipboard" />}

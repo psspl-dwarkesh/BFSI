@@ -55,6 +55,7 @@ export const DECISION_MAKERS: readonly DecisionMaker[] = [
   { ref: 'rule:MOTOR-AUTH@2026.11', kind: 'rule', name: 'Motor repair authorisation', decides: 'Authorises a garage estimate that is within tolerance of the guided estimate.', sources: ['decisions', 'audit'], registryKeys: [], config: CLAIMS },
   { ref: 'rule:MOTOR-CASH@2026.11', kind: 'rule', name: 'Motor cash settlement', decides: 'Approves the cash settlement a customer accepted.', sources: ['decisions'], registryKeys: [], config: CLAIMS },
   { ref: 'rule:VALIDATION@2026.11', kind: 'rule', name: 'Claim validation', decides: 'Checks a new claim and moves it to assessment or asks for documents.', sources: ['audit'], registryKeys: [], config: CLAIMS },
+  { ref: 'rule:ASSIGN@2026.12', kind: 'rule', name: 'Claim assignment', decides: 'Gives a new claim to a processor on its line and region, least busy first. When nobody fits, it leaves the claim for the claims manager.', sources: [], registryKeys: [], config: CLAIMS },
   { ref: 'rule:TRIAGE@2026.11', kind: 'rule', name: 'Claim triage', decides: 'Chooses the lane a claim follows (fast, standard, complex, suspicious).', sources: ['claim_lane'], registryKeys: [], config: CLAIMS },
   { ref: 'rule:QUERY@2026.11', kind: 'rule', name: 'Query rules', decides: 'Raises and chases document queries on a claim.', sources: ['audit'], registryKeys: [], config: CLAIMS },
   { ref: 'rule:BILL-LINES@2026.12', kind: 'rule', name: 'Bill line adjudication', decides: 'Applies the policy terms to each line of a hospital bill.', sources: ['audit', 'assessments'], registryKeys: [], config: CLAIMS },
@@ -75,6 +76,28 @@ export const DECISION_MAKERS: readonly DecisionMaker[] = [
   { ref: 'rules:assistant@2026.12', kind: 'assistant', name: 'Assistant answers', decides: 'Answers customer questions from the record. It never decides a claim.', sources: ['assistant'], registryKeys: [] },
   { ref: 'model:(language model)', kind: 'assistant', name: 'Assistant language model', decides: 'Rewrites an answer in plain language. It never produces an amount or a decision.', sources: ['assistant'], registryKeys: [], matchPrefix: 'model:' },
 ];
+
+// ================================================================ plain names
+
+const COVER_RULES: Record<string, string> = { 'COV-H': 'Health cover rules', 'COV-M': 'Motor cover rules' };
+/** Policy wordings, stored as 'HF-2026.1' (product code, then version). */
+const WORDINGS: Record<string, string> = { HF: 'Health Flex policy wording', MS: 'Motor Secure policy wording' };
+
+/**
+ * A stored reference in words, for screens: 'rule:PREAUTH@2026.11' reads "Pre-authorisation rules, version 2026.11"
+ * and 'COV-H@2026.11' reads "Health cover rules, version 2026.11"; a wording such as 'HF-2026.1' reads "Health Flex policy
+ * wording, version 2026.1". An unknown reference is shown as stored.
+ */
+export function refLabel(ref: string): string {
+  const wording = /^([A-Z]+)-(\d[\d.]*)$/.exec(ref);
+  if (wording && WORDINGS[wording[1]]) return `${WORDINGS[wording[1]]}, version ${wording[2]}`;
+  const parsed = parseRef(ref);
+  const maker = DECISION_MAKERS.find((m) => m.ref === ref)
+    ?? DECISION_MAKERS.find((m) => { const p = parseRef(m.ref); return p.prefix === parsed.prefix && p.stem === parsed.stem; });
+  const name = maker?.name ?? COVER_RULES[parsed.stem];
+  if (!name) return ref;
+  return parsed.version ? `${name}, version ${parsed.version}` : name;
+}
 
 // ================================================================ matching
 

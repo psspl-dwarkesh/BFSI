@@ -82,9 +82,9 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | **Done 14 Dec.** "weight N" | `/ops/retention` | Remove |
 | **Done 14 Dec:** "Claim thresholds", "Plan catalogue", "Live version 1 holds: Plans, 5 entries", template keys as "Account · bank changed". Raw keys as titles ("threshold / claims", "Live body keys", "(empty)") | Admin rules, thresholds, templates, overview feed | Plain names |
 | **Done 14 Dec:** reworded to "as reported by the model owner" and "Automated decisions"; the tiles and side charts are gone and governance gaps show as one warning. "not computed here yet", "Decision makers in the code" | `/admin/models` | Remove or reword |
-| "rule:PREAUTH" and raw version strings | Scorecard, ops claim page | "Pre-authorisation rules, version …" |
+| **Done 14 Dec:** the claim page names the rules, cover rules and wording ("Pre-authorisation rules, version 2026.11", authority "Automatic, within the approval rules"); the scorecard definition drops the code. "rule:PREAUTH" and raw version strings | Scorecard, ops claim page | "Pre-authorisation rules, version …" |
 | Raw reason codes | `/ops/analytics` | Plain labels |
-| "Disclosure health-check" (Hindi says "update health details") | `/c/disclosures` | "Update health details" |
+| **Done 14 Dec.** "Disclosure health-check" (Hindi says "update health details") | `/c/disclosures` | "Update health details" |
 | Landing hero counts the software ("4 portals", "8 core screens") | `/` | Keep for presenting, replace for anyone else |
 | **Done 14 Dec:** both say "Payments" and "My queue". Nav says "Payments", page says "Payment advice"; nav says "Dashboard", page says "My queue" | `/p/payments`, `/ops` | Make them match |
 | The `?policy=` link from requests is ignored | `/ops/requests` to `/ops/claims` | Make it filter, or remove the link |

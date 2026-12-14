@@ -113,7 +113,7 @@ that nobody holds, that are past their promise date, or whose holder is switched
 take it (least busy first) and a reason box; the server rule above checks it again.
 
 **Done 14 Dec, automatic assignment:** new claims are now given out under the same rule (`pickAutoAssignee`, rule
-`claim-assignment@2`): a processor on the line and region, never someone with a declared conflict or whoever filed the
+`rule:ASSIGN@2026.12`, listed in the model registry's automated decisions): a processor on the line and region, never someone with a declared conflict or whoever filed the
 claim, senior processor first for complex and suspicious claims, then approval limit, then fewest open claims. The old
 fallback that ignored region and conflicts is gone: when nobody fits, the claim waits in the manager's queue. Each
 automatic assignment is audited with its rule and inputs. Next: step 4, rules the manager sets, for example "motor
@@ -174,6 +174,8 @@ Candidates seen so far:
   that did not match their pages (14 Dec).
 - [x] Raw configuration keys as titles in the admin console ("threshold / claims", "Live body keys") and "weight N"
   on retention (14 Dec).
+- [x] Raw rule codes on the claim page and scorecard ("rule:PREAUTH@2026.11", "STP") now read as names, and the
+  customer page "Disclosure health-check" is "Update health details" (14 Dec).
 - [x] Model registry: no tiles or side charts, plain wording, one "Governance gaps" warning when there is a gap
   (14 Dec).
 - The rest come from `docs/CLEANUP-LIST.md` (the other session's list of what repeats or looks unfinished). This

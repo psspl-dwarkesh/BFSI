@@ -1,5 +1,5 @@
 import { now as clockNow } from '@/server/clock';
-// C16 Disclosure health-check: declare conditions mid-term, see waiting-period clocks and moratorium status.
+// C16 Update health details: declare conditions mid-term, see waiting-period clocks and moratorium status.
 import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
@@ -8,7 +8,7 @@ import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyStat
 import { localTitle } from '@/app/c/_components/page-title';
 import { DeclareForm } from './DeclareForm';
 
-export const generateMetadata = () => localTitle('Disclosure health-check', 'स्वास्थ्य जानकारी अपडेट');
+export const generateMetadata = () => localTitle('Update health details', 'स्वास्थ्य जानकारी अपडेट');
 export const dynamic = 'force-dynamic';
 
 const TONE: Record<string, StatusTone> = { accepted: 'good', accepted_with_waiting: 'warning', pending_review: 'info', referred: 'warning' };
@@ -24,7 +24,7 @@ export default async function DisclosuresPage() {
 
   return (
     <div className="pg">
-      <PageHeader title={hi ? 'स्वास्थ्य जानकारी अपडेट' : 'Disclosure health-check'} subtitle={hi ? 'नई स्वास्थ्य स्थिति बताएँ ताकि क्लेम के समय कोई रुकावट न हो। प्रतीक्षा अवधि यहाँ दिखती है।' : 'Tell us about a new health condition so a claim is never held up later. Waiting-period clocks show here.'} />
+      <PageHeader title={hi ? 'स्वास्थ्य जानकारी अपडेट' : 'Update health details'} subtitle={hi ? 'नई स्वास्थ्य स्थिति बताएँ ताकि क्लेम के समय कोई रुकावट न हो। प्रतीक्षा अवधि यहाँ दिखती है।' : 'Tell us about a new health condition so a claim is never held up later. Waiting-period clocks show here.'} />
 
       <Alert tone="info" icon="info">{hi ? 'सही और समय पर जानकारी देने से क्लेम तेज़ी से निपटते हैं। छिपाई गई जानकारी क्लेम अस्वीकृति का कारण बन सकती है।' : 'Accurate, timely disclosure keeps claims smooth. Undisclosed conditions are a common reason claims are declined.'}</Alert>
 

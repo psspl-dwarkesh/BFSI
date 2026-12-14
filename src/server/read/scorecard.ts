@@ -192,7 +192,7 @@ export async function scorecard(db: Db, at: Date, period: ScorecardPeriod): Prom
     }),
     rateMeasure({
       id: 'preauth-by-rule', group: 'claims', label: 'Pre-authorisations approved by rules',
-      definition: 'Approved pre-authorisations decided by the pre-authorisation rules (decided by rule:PREAUTH) over all approved ones, in the period.',
+      definition: 'Approved pre-authorisations decided by the pre-authorisation rules over all approved ones, in the period.',
       part: preRule.period.k, whole: preRule.period.n, noun: 'approvals', nounSingular: 'approval', trend: rate90(preRule),
     }),
     rateMeasure({
