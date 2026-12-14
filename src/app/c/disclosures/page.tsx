@@ -4,8 +4,9 @@ import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerDisclosures } from '@/server/read/customer';
-import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Alert, Badge, Icon, type StatusTone } from '@/ui';
+import { Card, CardBody, CardHeader, PageHeader, StatusChip, EmptyState, Alert, Badge, Icon, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
+import { relationText } from '@/app/c/plans/copy';
 import { DeclareForm } from './DeclareForm';
 
 export const generateMetadata = () => localTitle('Update health details', 'स्वास्थ्य जानकारी अपडेट');
@@ -18,27 +19,20 @@ export default async function DisclosuresPage() {
   const [locale, data] = await Promise.all([getLocale(), read((db) => customerDisclosures(db, actor))]);
   const hi = locale === 'hi';
   const now = (await clockNow()).getTime();
-  const all = data.members.flatMap((m) => m.disclosures);
-  const waiting = all.filter((d) => d.waitingUntil && Date.parse(d.waitingUntil) > now).length;
-  const review = all.filter((d) => d.status === 'pending_review' || d.status === 'referred').length;
 
   return (
     <div className="pg">
-      <PageHeader title={hi ? 'स्वास्थ्य जानकारी अपडेट' : 'Update health details'} subtitle={hi ? 'नई स्वास्थ्य स्थिति बताएँ ताकि क्लेम के समय कोई रुकावट न हो। प्रतीक्षा अवधि यहाँ दिखती है।' : 'Tell us about a new health condition so a claim is never held up later. Waiting-period clocks show here.'} />
+      <PageHeader title={hi ? 'स्वास्थ्य जानकारी अपडेट' : 'Update health details'} subtitle={hi ? 'नई स्वास्थ्य स्थिति बताएँ ताकि क्लेम के समय कोई रुकावट न हो। प्रतीक्षा अवधि यहाँ दिखती है।' : 'Tell us about a new health condition so a claim is never held up later. Any waiting period shows here.'} />
 
       <Alert tone="info" icon="info">{hi ? 'सही और समय पर जानकारी देने से क्लेम तेज़ी से निपटते हैं। छिपाई गई जानकारी क्लेम अस्वीकृति का कारण बन सकती है।' : 'Accurate, timely disclosure keeps claims smooth. Undisclosed conditions are a common reason claims are declined.'}</Alert>
 
       {data.members.length ? (
         <>
-        <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-          <StatTile icon="clock" label={hi ? 'प्रतीक्षा अवधि जारी' : 'In a waiting period'} value={waiting} tone={waiting ? 'warning' : undefined} />
-          <StatTile icon="eye" label={hi ? 'समीक्षा में' : 'Under review'} value={review} tone={review ? 'info' : undefined} />
-        </section>
         <div className="cp-cols cp-cols--stack">
           <div className="pg-stack">
             {data.members.map((m) => (
               <Card key={m.id}>
-                <CardHeader title={`${m.name} · ${relationLabel(m.relation, hi)}`} subtitle={`${m.plan} · ${m.policyNo}`} level={3} />
+                <CardHeader title={`${m.name} · ${relationText(m.relation, hi)}`} subtitle={`${m.plan} · ${m.policyNo}`} level={3} />
                 <CardBody className="pg-stack">
                   {m.preExisting.length ? (
                     <div className="pg-cluster">
@@ -95,5 +89,4 @@ export default async function DisclosuresPage() {
   );
 }
 
-function relationLabel(r: string, hi: boolean) { return (hi ? { self: 'स्वयं', spouse: 'जीवनसाथी', son: 'पुत्र', daughter: 'पुत्री', father: 'पिता', mother: 'माता' } : {} as Record<string, string>)[r] ?? r; }
 function statusLabel(s: string, hi: boolean) { return (hi ? { accepted: 'स्वीकृत', accepted_with_waiting: 'प्रतीक्षा अवधि के साथ', pending_review: 'समीक्षा लंबित', referred: 'संदर्भित' } : { accepted: 'Accepted', accepted_with_waiting: 'Accepted with waiting period', pending_review: 'Under review', referred: 'Referred' } as Record<string, string>)[s] ?? s; }

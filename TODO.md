@@ -108,7 +108,9 @@ Those pages should be just the form or list, and the action. Pages to check firs
 - Ops: ~~team~~, ~~approvals~~, ~~payments~~ (done 14 Dec: tiles and charts removed; team copy now names the one administrator)
 - Partner: ~~pre-authorisation~~, ~~discharge~~, ~~estimates~~, ~~repairs~~, ~~surveys~~ (done 14 Dec: tiles and side charts removed; discharge keeps its billing summary)
 - Customer: ~~start a claim~~ (done 15 Dec: the "Your policies" card beside the form repeated the policy chosen in the
-  form, and showed any status other than active as a raw code; "What happens next" stays)
+  form, and showed any status other than active as a raw code; "What happens next" stays), ~~update health details~~
+  (done 15 Dec: the "In a waiting period" and "Under review" tiles repeated the list below; members read "Self", not
+  the code "self"; the subtitle no longer says "waiting-period clocks")
 
 ---
 
