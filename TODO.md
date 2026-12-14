@@ -40,8 +40,19 @@ Who does what:
 
 ## 1. Partner location from a Google Maps link
 
-- [ ] Partner can set their own location
-- [ ] Customers see that pin on the network map
+- [x] Partner can set their own location (15 Dec, from `/p/profile`)
+- [x] Customers see that pin on the network map (15 Dec, once the network admin approves it)
+
+**Done 15 Dec:** a hospital or garage desk pastes a Google Maps link on `/p/profile`, or taps "Use my current
+location". The pin is read on the server (`adapters/maps-link.ts`, tested): long links straight away, short links
+`maps.app.goo.gl` opened on the server, following redirects only through Google's map hosts. The partner sees it on a
+map ("Is this you?") and sends it. The network admin sees it on `/admin/network` beside the current pin, with how far it
+moved, and approves it or keeps the current pin with a reason the partner sees. Only then does `/c/network` show it.
+There is no partner self-registration in the app, so "when registering" is the network admin's new "Register a
+hospital or garage" form on `/admin/network`, which also takes a Maps link. New partners start in the pipeline, off the
+map. The current pins stay until the owner sends the real links. No database change: the pending pin and services live
+in `partners.details` (`domain/network.ts`).
+Not yet checked in the browser: this checkout has no `.env.local`, so the dev server cannot reach the database.
 
 **Today:** Each partner already has an address and a map pin (`lat`, `lng` on `insure.partners`), but the pins only come
 from the seed data. Nobody can add or change a location in the app.
@@ -64,8 +75,12 @@ Long links (`google.com/maps/...@lat,lng`) can be read straight away.
 
 ## 2. More than one kind of partner on the map
 
-- [ ] Partner picks which services they offer while registering
-- [ ] Map can filter by those services
+- [x] Partner picks which services they offer while registering (15 Dec: on the register form and on `/p/profile`)
+- [x] Map can filter by those services (15 Dec: "Any service / Cashless / Reimbursement" on `/c/network`)
+
+**Done 15 Dec:** Cashless, Reimbursement or Both, without the "maybe" extras. Partners set up before this offer
+cashless, as the map showed. A partner that does not offer cashless shows no cashless status on the map. Same browser
+caveat as item 1.
 
 **Today:** The map shows only hospitals and garages, and only one service: cashless (live or suspended).
 
@@ -97,8 +112,16 @@ Those pages should be just the form or list, and the action. Pages to check firs
 
 - [x] Ops manager can add operations staff (at `/ops/team`; the administrator approves the role)
 - [x] Work out how a manager assigns claims and people to the team (steps 1 to 3 below, plus automatic assignment)
-- [ ] Rules the manager sets for automatic assignment (step 4). Each rule is live configuration: the manager drafts
-  it and the administrator tests and approves it, so it is a feature of its own, not a small change
+- [x] Rules the manager sets for automatic assignment (step 4, 15 Dec). Each rule is live configuration: the manager drafts
+  it and the administrator tests and approves it
+
+**Done 15 Dec, step 4:** the claims manager drafts assignment rules on `/ops/team` ("Motor claims in the west region
+go to these people"), as configuration `rule_set/claim_assignment`. The administrator tests it on `/admin/rules` (a
+replay of the last 30 days of claims), approves and schedules it; the author can never approve their own. Once live,
+a new claim goes first to the people of the narrowest rule that fits, under every existing check (active, line,
+region, no conflict, not the filer), then to the whole team, then to the manager's queue. The decision record stores
+the rule set version and the matched rule. Rules match on region (for example `west`), not city. Until the first
+version is approved, assignment works as before. Tested in `tests/assignment.test.ts`; not yet checked in the browser.
 
 **Today:** The claims manager adds a team member at `/ops/team` and the administrator approves the role. Claims are
 assigned automatically when they come in.
@@ -143,10 +166,13 @@ claims in Pune go to this group".
   - Code is on `main` (14 Dec): the two separation-of-duties pairs one person now holds are removed, sign-in cards,
     landing link, config catalogue, seed and video scripts point at the one admin. It works before and after the data
     change below.
-  - **Waiting for the owner's approval:** `supabase/migrations/20261214000100_one_admin.sql` (not committed yet). It
+  - **15 Dec:** the 14 Dec file was lost before it was committed. It is rewritten as
+    `supabase/pending/20261215000100_one_admin.sql`, outside the migrations folder so `db:migrate` cannot apply it by
+    accident. It is safe to run twice and also moves the Supabase Auth sign-in email. To apply it, move it into
+    `supabase/migrations` and run `npm run db:migrate`.
+  - **Waiting for the owner's approval.** The rewritten file
     renames the user admin account to Administrator (`admin@abhaya.example`), gives it every admin role, moves open
-    tasks, pending access reviews and model ownership to it, and switches off the other seven admin accounts. Apply with
-    `npm run db:migrate`. Nobody else should run `db:migrate` until then, or this applies with it.
+    tasks, pending access reviews and model ownership to it, and switches off the other seven admin accounts.
 
 **Today:** There are nine admin logins: users, security, rules, thresholds, templates, network, models, integrations and
 the compliance auditor.
@@ -163,8 +189,13 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 
 ## 6. Make it feel like the real working portal
 
-- [ ] Go through every portal and keep all the major features
-- [ ] Remove anything irrelevant or cluttered
+- [x] Go through every portal and keep all the major features (15 Dec)
+- [x] Remove anything irrelevant or cluttered (15 Dec: every no-risk row of `docs/CLEANUP-LIST.md`)
+
+Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
+tracker there), merging the benefits page into policy detail, renumbering seeded records (needs a re-seed, which wipes
+the live data), the landing hero counts, the role switcher and clock chip, and the two "Questions for you" at the end
+of the list.
 
 Candidates seen so far:
 
@@ -196,6 +227,12 @@ Candidates seen so far:
 - [x] The desk guide card shows on the partner home only, not on all 12 partner pages (14 Dec).
 - [x] Model registry: no tiles or side charts, plain wording, one "Governance gaps" warning when there is a gap
   (14 Dec).
+- [x] 15 Dec, from `docs/CLEANUP-LIST.md`: "Platform settings" off `/admin/health`; repeated tiles off `/ops/dashboards`,
+  `/ops/scorecard`, `/ops/adjudication`, `/admin` and `/p/profile`; side charts on `/ops/claims` only; agent insights on
+  `/p/worklist` only; "Your plans" off `/c/plans`; `/admin/plans` out of the menu; "AI insights" is "Ask the console";
+  `/design-system` not found in production; plain reason labels on `/ops/analytics`; the `?policy=` link now fills
+  the search on `/ops/claims`. Kill switches stay on `/ops/dashboards`: the claims manager suspends them there and
+  cannot open `/admin/health`.
 - The rest come from `docs/CLEANUP-LIST.md` (the other session's list of what repeats or looks unfinished). This
   session works through its no-risk items and ticks them there.
 
