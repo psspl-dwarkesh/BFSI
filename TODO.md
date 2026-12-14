@@ -176,6 +176,8 @@ Candidates seen so far:
   on retention (14 Dec).
 - [x] Raw rule codes on the claim page and scorecard ("rule:PREAUTH@2026.11", "STP") now read as names, and the
   customer page "Disclosure health-check" is "Update health details" (14 Dec).
+- [x] The value scorecard opens on its four tables (claims, customer servicing, operations, renewals and sales);
+  the six headline tiles above them repeated rows of the same tables (15 Dec).
 - [x] Manager dashboards drop the three 90-day tiles (median time to pay, rejection rate, straight-through rate)
   that copied claims analytics; a "Claims analytics" button in the header opens the full figures (15 Dec).
 - [x] One recent-activity feed per portal: My queue, the partner home and the customer home. The claims list and

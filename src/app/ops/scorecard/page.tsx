@@ -12,7 +12,7 @@ import {
   MEASURE_GROUPS, NO_DATA, SCORECARD_PERIODS, SCORECARD_PERIOD_LABELS, drawable, measureText, parseScorecardPeriod, plotted,
   scorecardCsvRows, type Measure,
 } from '@/server/read/scorecard-math';
-import { Card, CardBody, CardHeader, CsvExportButton, DataTable, EmptyState, PageHeader, Sparkline, StatTile, type DataTableColumn } from '@/ui';
+import { Card, CardBody, CardHeader, CsvExportButton, DataTable, EmptyState, PageHeader, Sparkline, type DataTableColumn } from '@/ui';
 import { FilterGroup } from '../analytics/FilterBar';
 import '../analytics/analytics.css';
 
@@ -20,10 +20,6 @@ export const metadata: Metadata = { title: 'Value scorecard' };
 export const dynamic = 'force-dynamic';
 
 const PATH = '/ops/scorecard';
-
-/** The six figures managers already know from the analytics pages, shown first. */
-const HEADLINE_IDS = ['settlement-time', 'straight-through', 'rejection-rate', 'renewal-conversion', 'complaints-resolved', 'fraud-confirmed'] as const;
-const HEADLINE_ICONS = { 'settlement-time': 'clock', 'straight-through': 'zap', 'rejection-rate': 'x-circle', 'renewal-conversion': 'refresh', 'complaints-resolved': 'gavel', 'fraud-confirmed': 'shield-check' } as const;
 
 function Value({ m }: { m: Measure }): ReactNode {
   const text = measureText(m);
@@ -42,7 +38,6 @@ export default async function ValueScorecardPage({ searchParams }: { searchParam
   const { s, at } = await read(async (db, now) => ({ s: await scorecard(db, now, period), at: now }));
 
   const periodLabel = SCORECARD_PERIOD_LABELS[period];
-  const byId = new Map(s.measures.map((m) => [m.id, m]));
   const columns: DataTableColumn<Measure>[] = [
     {
       key: 'measure', header: 'Measure', rowHeader: true,
@@ -72,14 +67,6 @@ export default async function ValueScorecardPage({ searchParams }: { searchParam
       />
       <div className="an-filters">
         <FilterGroup label="Period" current={String(period)} options={SCORECARD_PERIODS.map((p) => ({ key: String(p), label: SCORECARD_PERIOD_LABELS[p], href: analyticsHref(PATH, { period: p }) }))} />
-      </div>
-
-      <div className="ops-kpis">
-        {HEADLINE_IDS.map((id) => {
-          const m = byId.get(id);
-          if (!m) return null;
-          return <StatTile key={id} label={m.label} value={measureText(m)} icon={HEADLINE_ICONS[id]} hint={m.basis ?? 'Nothing to count in this period'} />;
-        })}
       </div>
 
       {MEASURE_GROUPS.map((g) => {
