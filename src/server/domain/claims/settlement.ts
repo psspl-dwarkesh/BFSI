@@ -207,7 +207,7 @@ export async function confirmPayment(ctx: Ctx, paymentId: string, bankRef: strin
   const bal = await balances(ctx, claim.id);
   await notifyParty(ctx, {
     partyId: claim.party_id, template: 'claim.paid', claimId: claim.id, recordRef: claim.claim_no,
-    vars: { claim_no: claim.claim_no, amount: formatINR(p.amount_paise), interest: p.interest_paise ? formatINR(p.interest_paise) : '', bank_ref: bankRef, account: `${acc.holder_name} ${maskTail(acc.account_last4)}`, total_paid: formatINR(bal.paid ?? 0) },
+    vars: { claim_no: claim.claim_no, amount: formatINR(p.amount_paise), interest: formatINR(p.interest_paise ?? 0), bank_ref: bankRef, account: `${acc.holder_name} ${maskTail(acc.account_last4)}`, total_paid: formatINR(bal.paid ?? 0) },
   });
   if (claim.hospital_id || claim.garage_id) {
     const partnerUsers = await ctx.db.query<{ id: string }>('select id from insure.users where partner_id = any($1::uuid[]) and active', [[claim.hospital_id, claim.garage_id].filter(Boolean)]);

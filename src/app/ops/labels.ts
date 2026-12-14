@@ -87,6 +87,11 @@ export const GRIEVANCE_LEVEL_LABELS: Record<string, string> = {
 export const RETENTION_PLAYBOOK_LABELS: Record<string, string> = {
   rejection_recovery: 'Rejection recovery', price_objection: 'Price objection', service_recovery: 'Service recovery',
   lapse_winback: 'Lapse win-back', proactive_save: 'Proactive save',
+  // Claims-to-renewal playbooks (engines/c2r.ts), named for the situation the specialist walks into.
+  RED_UNRESOLVED_CLAIM: 'Claim still open', RED_REJECTED_OR_REDUCED: 'Claim rejected or reduced',
+  AMBER_SLOW_PAID: 'Claim paid late', AMBER_PREMIUM_AFTER_CLAIM: 'Premium up after a claim',
+  AMBER_OPEN_COMPLAINT: 'Open complaint', GREEN_FAST_CLEAN: 'Claim paid quickly',
+  GREEN_NO_CLAIMS: 'No claims', GREEN_STANDARD: 'Standard renewal',
 };
 
 export function titleCase(value: string | null | undefined): string {

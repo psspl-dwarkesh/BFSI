@@ -176,6 +176,9 @@ Candidates seen so far:
   on retention (14 Dec).
 - [x] Raw rule codes on the claim page and scorecard ("rule:PREAUTH@2026.11", "STP") now read as names, and the
   customer page "Disclosure health-check" is "Update health details" (14 Dec).
+- [x] Payment messages say "Interest for delay, if any: ₹0" instead of leaving a blank before the full stop, and
+  retention names claims-to-renewal playbooks in words ("Claim still open", not RED_UNRESOLVED_CLAIM) (14 Dec).
+  Messages sent before this keep their original text.
 - [x] The customer's claims and notifications pages open on their lists: no tile row, donut or channel chart that
   counted the same claims and messages again (14 Dec).
 - [x] Fraud alerts and retention open on their queues at full width: no tile row, and no side column of a donut and
