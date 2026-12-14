@@ -199,6 +199,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   would rather keep the two pages apart: it is one commit to undo.
 - [x] The policy page's four tiles (sum insured, premium, bonus, cover ends) repeated the cards right under them, so
   they are gone; "With us since", which only the tile hint carried, is now a row in Policy details (15 Dec).
+- [x] Customer home: Quick actions no longer repeat "Start a claim" (the header button) or "Renew" (the renewal card's
+  buttons); it keeps the hospital or garage finder and the health details update (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the

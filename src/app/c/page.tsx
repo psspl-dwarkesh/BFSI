@@ -27,7 +27,7 @@ const COPY = {
   en: {
     title: 'Your cover at a glance', greet: 'Hello', policies: 'Your policies', claims: 'Claims in progress', none: 'No claims in progress',
     noneBody: 'If something happens, you can start a claim in a few minutes. We will tell you what we need up front.',
-    startClaim: 'Start a claim', renew: 'Renew', findHospital: 'Find a hospital or garage', sumInsured: 'Sum insured', bonus: 'Bonus earned',
+    startClaim: 'Start a claim', findHospital: 'Find a hospital or garage', sumInsured: 'Sum insured', bonus: 'Bonus earned',
     renewIn: (d: number) => (d > 0 ? `Renewal due in ${d} day${d === 1 ? '' : 's'}` : d === 0 ? 'Renewal due today' : `Renewal was due ${-d} day${d === -1 ? '' : 's'} ago`),
     ends: 'Cover ends', track: 'Track claim', with: 'With', pending: (n: number) => `${n} thing${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} your attention`,
     pendingBody: 'A claim is waiting for a document from you. Upload it to keep things moving.', unread: (n: number) => `${n} unread message${n === 1 ? '' : 's'}`,
@@ -41,7 +41,7 @@ const COPY = {
     activity: 'Recent activity', activityNone: 'Nothing new yet. Updates on your claims and messages show here.',
     allClaims: 'All claims', allMessages: 'All messages', newMessage: 'New message', claimUpdated: 'Claim updated',
     summary: 'Your numbers', paidOut: 'Paid to you so far', yearlyPremium: 'Yearly premium, active policies',
-    quickHint: { claim: 'Takes a few minutes', renew: 'Review and pay', hospital: 'Cashless network', docs: 'Keep your record current' },
+    quickHint: { hospital: 'Cashless network', docs: 'Keep your record current' },
     docs: 'Update health details',
     helpTitle: 'Need a hand?', helpBody: 'Ask the assistant, read the claim guides, or raise a complaint. We reply in plain words.', help: 'Open help',
     status: { active: 'Active', grace: 'In grace period', lapsed: 'Lapsed', renewed: 'Renewed', expired: 'Expired', cancelled: 'Cancelled', ported_out: 'Moved to another insurer' } as Record<string, string>,
@@ -49,7 +49,7 @@ const COPY = {
   hi: {
     title: 'आपका कवर एक नज़र में', greet: 'नमस्ते', policies: 'आपकी पॉलिसियाँ', claims: 'चल रहे क्लेम', none: 'कोई क्लेम नहीं चल रहा',
     noneBody: 'कुछ होने पर आप कुछ ही मिनटों में क्लेम शुरू कर सकते हैं। हम पहले ही बता देंगे कि क्या चाहिए।',
-    startClaim: 'क्लेम शुरू करें', renew: 'रिन्यू करें', findHospital: 'अस्पताल या गैराज खोजें', sumInsured: 'बीमा राशि', bonus: 'अर्जित बोनस',
+    startClaim: 'क्लेम शुरू करें', findHospital: 'अस्पताल या गैराज खोजें', sumInsured: 'बीमा राशि', bonus: 'अर्जित बोनस',
     renewIn: (d: number) => (d > 0 ? `${d} दिन में रिन्यूअल` : d === 0 ? 'आज रिन्यूअल है' : `रिन्यूअल ${-d} दिन पहले था`),
     ends: 'कवर समाप्त', track: 'क्लेम ट्रैक करें', with: 'किसके पास', pending: (n: number) => `${n} काम आपके ध्यान के लिए`,
     pendingBody: 'एक क्लेम आपके दस्तावेज़ का इंतज़ार कर रहा है। उसे अपलोड करें।', unread: (n: number) => `${n} अपठित संदेश`,
@@ -63,7 +63,7 @@ const COPY = {
     activity: 'हाल की गतिविधि', activityNone: 'अभी कुछ नया नहीं। क्लेम और संदेशों के अपडेट यहाँ दिखेंगे।',
     allClaims: 'सभी क्लेम', allMessages: 'सभी संदेश', newMessage: 'नया संदेश', claimUpdated: 'क्लेम अपडेट हुआ',
     summary: 'आपके आँकड़े', paidOut: 'अब तक आपको मिला भुगतान', yearlyPremium: 'सक्रिय पॉलिसियों का वार्षिक प्रीमियम',
-    quickHint: { claim: 'कुछ ही मिनट', renew: 'देखें और भुगतान करें', hospital: 'कैशलेस नेटवर्क', docs: 'रिकॉर्ड अद्यतन रखें' },
+    quickHint: { hospital: 'कैशलेस नेटवर्क', docs: 'रिकॉर्ड अद्यतन रखें' },
     docs: 'स्वास्थ्य जानकारी अपडेट',
     helpTitle: 'मदद चाहिए?', helpBody: 'सहायक से पूछें, क्लेम गाइड पढ़ें या शिकायत दर्ज करें। हम सरल शब्दों में जवाब देते हैं।', help: 'मदद खोलें',
     status: { active: 'सक्रिय', grace: 'ग्रेस अवधि में', lapsed: 'लैप्स', renewed: 'रिन्यू हुई', expired: 'समाप्त', cancelled: 'रद्द', ported_out: 'दूसरे बीमाकर्ता को गई' } as Record<string, string>,
@@ -193,8 +193,6 @@ export default async function CustomerHome() {
             <CardHeader title={t.quick} icon="zap" level={3} />
             <CardBody>
               <ul className="cp-quick" role="list">
-                <QuickLink href="/c/claims/new" icon="plus" label={t.startClaim} hint={t.quickHint.claim} />
-                <QuickLink href="/c/renew" icon="refresh" label={t.renew} hint={t.quickHint.renew} />
                 <QuickLink href="/c/network" icon="map-pin" label={t.findHospital} hint={t.quickHint.hospital} />
                 <QuickLink href="/c/disclosures" icon="heart-pulse" label={t.docs} hint={t.quickHint.docs} />
               </ul>
