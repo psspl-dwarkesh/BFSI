@@ -331,6 +331,7 @@ export type PartnerDetail = {
   name: string; partnerNo: string; type: string; city: string; region: string; category: string | null;
   empanelmentStatus: string; cashlessStatus: string; riskScore: number; scorecard: Record<string, unknown>;
   phoneMasked: string | null; gstin: string | null; agreementAcceptedAt: string | null;
+  address: string | null; lat: number | null; lng: number | null; details: Record<string, unknown>;
 };
 export type RateCard = { version: number; state: string; effectiveFrom: string; rates: Record<string, unknown> };
 export type BankAccount = { holderName: string; bankName: string; ifsc: string; accountLast4: string; status: string; verifiedAt: string | null };
@@ -340,7 +341,8 @@ export async function partnerProfile(db: Db, actor: UserActor): Promise<{ partne
     db.maybe<PartnerDetail>(
       `select name, partner_no as "partnerNo", type, city, region, category,
               empanelment_status as "empanelmentStatus", cashless_status as "cashlessStatus", risk_score as "riskScore",
-              scorecard, phone_masked as "phoneMasked", gstin, agreement_accepted_at::text as "agreementAcceptedAt"
+              scorecard, phone_masked as "phoneMasked", gstin, agreement_accepted_at::text as "agreementAcceptedAt",
+              address, lat::float8 as lat, lng::float8 as lng, details
          from insure.partners where id = $1::uuid`, [actor.partnerId]),
     db.query<RateCard>(
       `select version, state, effective_from::text as "effectiveFrom", rates

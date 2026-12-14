@@ -8,6 +8,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { LngLatBoundsLike, Map as MlMap, Marker, Popup, StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import './network-map.css';
+
+export type PartnerService = 'cashless' | 'reimbursement';
 
 export type MapPartner = {
   number: string;
@@ -20,6 +23,10 @@ export type MapPartner = {
   lng: number | null;
   /** Approved hospital rates in paise (room rent a day, package prices), keyed by item. */
   rates?: Record<string, number> | null;
+  /** What the partner offers: cashless, reimbursement or both. */
+  services?: PartnerService[];
+  /** On a location check the pin in force is grey ("current"); the one being checked follows `cashless`. */
+  pinTone?: 'current';
 };
 
 export type MapText = {
@@ -114,7 +121,7 @@ function boundsOf(points: Array<[number, number]>): LngLatBoundsLike | null {
   return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
 }
 
-export function NetworkMap({ partners, selected, onSelect, userAt, nearest, text, onFail }: {
+export function NetworkMap({ partners, selected, onSelect, userAt, nearest, text, onFail, size }: {
   partners: MapPartner[];
   /** Partner to fly to and open. Changes come from the list ("Show on map"). */
   selected: { number: string; seq: number } | null;
@@ -124,6 +131,8 @@ export function NetworkMap({ partners, selected, onSelect, userAt, nearest, text
   nearest: string[];
   text: MapText;
   onFail: () => void;
+  /** "pin": the smaller map used to check one location. */
+  size?: 'pin';
 }) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -232,7 +241,7 @@ export function NetworkMap({ partners, selected, onSelect, userAt, nearest, text
     const located = partners.filter((p) => p.lat !== null && p.lng !== null);
     for (const p of located) {
       seen.add(p.number);
-      const key = `${p.name}|${p.type}|${p.cashless}|${p.lat},${p.lng}|${p.address ?? ''}|${t.directions}`; // the last part changes with the language
+      const key = `${p.name}|${p.type}|${p.pinTone ?? p.cashless}|${p.lat},${p.lng}|${p.address ?? ''}|${t.directions}`; // the last part changes with the language
       const existing = pins.current.get(p.number);
       if (existing?.key === key) continue;
       existing?.marker.remove();
@@ -240,7 +249,7 @@ export function NetworkMap({ partners, selected, onSelect, userAt, nearest, text
       const pinEl = document.createElement('div');
       pinEl.className = 'cp-map__pin';
       pinEl.dataset.type = p.type;
-      pinEl.dataset.cashless = p.cashless;
+      pinEl.dataset.cashless = p.pinTone ?? p.cashless;
       pinEl.setAttribute('role', 'button');
       pinEl.setAttribute('tabindex', '0');
       pinEl.setAttribute('aria-expanded', 'false');
@@ -294,9 +303,10 @@ export function NetworkMap({ partners, selected, onSelect, userAt, nearest, text
     if (signature !== framed.current) {
       framed.current = signature;
       const bounds = boundsOf(located.map((p) => [p.lng!, p.lat!]));
-      if (bounds) map.fitBounds(bounds, { padding: rem(3), maxZoom: 13, duration: 0 });
+      // A location check frames close enough to read the street.
+      if (bounds) map.fitBounds(bounds, { padding: rem(3), maxZoom: size === 'pin' ? 16 : 13, duration: 0 });
     }
-  }, [partners, ready]);
+  }, [partners, ready, size]);
 
   // Distances in the popups follow the customer's location.
   useEffect(() => {
@@ -340,7 +350,7 @@ export function NetworkMap({ partners, selected, onSelect, userAt, nearest, text
   }, [selected, ready]);
 
   return (
-    <div className="cp-map">
+    <div className={size === 'pin' ? 'cp-map cp-map--pin' : 'cp-map'}>
       <div ref={box} className="cp-map__canvas" role="region" aria-label={text.region} />
       {!painted ? <div className="cp-map__loading" aria-hidden="true"><span className="pg-small pg-muted">{text.loading}</span></div> : null}
     </div>

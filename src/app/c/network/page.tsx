@@ -7,18 +7,20 @@ import { ButtonLink, Card, CardBody, CardHeader, Icon, PageHeader, StatTile } fr
 import { localTitle } from '@/app/c/_components/page-title';
 import { NetworkFinder } from './NetworkFinder';
 import type { MapPartner } from './NetworkMap';
+import { partnerServices, type PartnerService } from '@/server/domain/network';
 
 export const generateMetadata = () => localTitle('Find a hospital or garage', 'अस्पताल या गैराज खोजें');
 
-export default async function NetworkPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+export default async function NetworkPage({ searchParams }: { searchParams: Promise<{ type?: string; service?: string }> }) {
   const actor = await requirePortal('customer');
-  const [{ type }, locale, policies] = await Promise.all([searchParams, getLocale(), customerPolicies(readDb(), actor)]);
+  const [{ type, service }, locale, policies] = await Promise.all([searchParams, getLocale(), customerPolicies(readDb(), actor)]);
   const claimLines = [...new Set(policies.map((p) => p.line))];
   const filter = typeof type === 'string' && (type === 'hospital' || type === 'garage') ? type : null;
-  const partners = await readDb().query<MapPartner>(
+  const serviceFilter: PartnerService | null = service === 'cashless' || service === 'reimbursement' ? service : null;
+  const rows = await readDb().query<MapPartner & { details: unknown }>(
     // C9: the approved rate card in force (room rent, packages) is shown with each hospital.
     `select p.partner_no as number, p.name, p.city, p.type, p.cashless_status as cashless, p.address, p.lat::float8 as lat, p.lng::float8 as lng,
-            rc.rates
+            rc.rates, p.details
        from insure.partners p
        left join lateral (select rates from insure.partner_rate_cards rc
           where rc.partner_id = p.id and rc.state = 'live' and rc.effective_from <= current_date
@@ -27,12 +29,30 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
         and ($1::text is null or p.type = $1)
       order by p.city, p.name`, [filter],
   );
+  // What each partner offers. One that does not offer cashless shows no cashless status, whatever its contract says.
+  const partners: MapPartner[] = rows
+    .map(({ details, ...p }) => {
+      const services = partnerServices(details, p.cashless);
+      return { ...p, services, cashless: services.includes('cashless') ? p.cashless : 'not_applicable' as const };
+    })
+    .filter((p) => !serviceFilter || p.services.includes(serviceFilter));
   const hi = locale === 'hi';
   const filters = [
     { key: null, label: hi ? 'सभी' : 'All' },
     { key: 'hospital', label: hi ? 'अस्पताल' : 'Hospitals' },
     { key: 'garage', label: hi ? 'गैराज' : 'Garages' },
   ];
+  const serviceFilters = [
+    { key: null, label: hi ? 'सभी सेवाएँ' : 'Any service' },
+    { key: 'cashless', label: hi ? 'कैशलेस' : 'Cashless' },
+    { key: 'reimbursement', label: hi ? 'रीइम्बर्समेंट' : 'Reimbursement' },
+  ];
+  const href = (t: string | null, s: string | null) => {
+    const q = new URLSearchParams();
+    if (t) q.set('type', t);
+    if (s) q.set('service', s);
+    return q.size ? `/c/network?${q}` : '/c/network';
+  };
   const cities = new Set(partners.map((p) => p.city)).size;
   const hospitals = partners.filter((p) => p.type === 'hospital').length;
   const garages = partners.length - hospitals;
@@ -49,9 +69,15 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
 
       <div className="cp-cols">
         <div className="pg-stack pg-stack--loose">
-          <nav aria-label={hi ? 'नेटवर्क फ़िल्टर' : 'Network filters'} className="pg-actions">
-            {filters.map(({ key, label }) => <Link key={label} href={key ? `/c/network?type=${key}` : '/c/network'}
-              className="ui-btn ui-btn--secondary ui-btn--sm" aria-current={key === filter ? 'page' : undefined}>{label}</Link>)}
+          <nav aria-label={hi ? 'नेटवर्क फ़िल्टर' : 'Network filters'} className="pg-stack pg-stack--tight">
+            <div className="pg-actions" role="group" aria-label={hi ? 'प्रकार' : 'Type'}>
+              {filters.map(({ key, label }) => <Link key={label} href={href(key, serviceFilter)}
+                className="ui-btn ui-btn--secondary ui-btn--sm cp-filter" aria-current={key === filter ? 'true' : undefined}>{label}</Link>)}
+            </div>
+            <div className="pg-actions" role="group" aria-label={hi ? 'सेवा' : 'Service'}>
+              {serviceFilters.map(({ key, label }) => <Link key={label} href={href(filter, key)}
+                className="ui-btn ui-btn--secondary ui-btn--sm cp-filter" aria-current={key === serviceFilter ? 'true' : undefined}>{label}</Link>)}
+            </div>
           </nav>
           <NetworkFinder partners={partners} claimLines={claimLines} locale={hi ? 'hi' : 'en'} />
         </div>

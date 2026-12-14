@@ -1,5 +1,6 @@
 // P11 Partner profile (any partner): empanelment and cashless status, category, scorecard, rate cards and the
-// masked settlement bank account. Read-only.
+// masked settlement bank account. Hospitals and garages also set their pin on the customer network map (approved by
+// the network team) and the services they offer.
 import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
@@ -9,6 +10,8 @@ import {
   Badge, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, PageHeader, StatusChip,
   type DataTableColumn, type KeyValueItem, type StatusTone,
 } from '@/ui';
+import { choiceFromServices, partnerServices, type LocationRequest } from '@/server/domain/network';
+import { LocationCard } from './LocationCard';
 
 export const metadata: Metadata = { title: 'Partner profile' };
 export const dynamic = 'force-dynamic';
@@ -26,6 +29,7 @@ function scorecardItems(scorecard: Record<string, unknown>): KeyValueItem[] {
 
 export default async function ProfilePage() {
   const [actor, locale] = await Promise.all([requirePortal('partner'), getLocale()]);
+  // Headline figures and recent activity live on the partner home (/p), not here.
   const { partner, rateCards, accounts } = await read((db) => partnerProfile(db, actor));
 
   const details: KeyValueItem[] = partner ? [
@@ -38,6 +42,9 @@ export default async function ProfilePage() {
     { label: 'GSTIN', value: partner.gstin ?? '—' },
     { label: 'Agreement accepted', value: partner.agreementAcceptedAt ? formatDate(partner.agreementAcceptedAt, locale) : '—' },
   ] : [];
+
+  const mapped = partner && (partner.type === 'hospital' || partner.type === 'garage') && actor.roles.some((r) => r === 'hospital_desk' || r === 'garage');
+  const request = partner?.details?.location_request as LocationRequest | undefined;
 
   const rateColumns: DataTableColumn<RateCard>[] = [
     { key: 'version', header: 'Version', rowHeader: true, render: (r) => `v${r.version}` },
@@ -60,6 +67,18 @@ export default async function ProfilePage() {
           <CardHeader title="Partner details" icon="building" />
           <CardBody>{partner ? <KeyValueList items={details} columns={2} /> : <EmptyState title="Partner details unavailable" compact />}</CardBody>
         </Card>
+
+        {mapped && partner ? (
+          <LocationCard
+            partner={{
+              number: partner.partnerNo, name: partner.name, city: partner.city, type: partner.type as 'hospital' | 'garage',
+              cashless: partner.cashlessStatus as 'live' | 'suspended' | 'not_applicable', address: partner.address,
+              pin: partner.lat !== null && partner.lng !== null ? { lat: partner.lat, lng: partner.lng } : null,
+            }}
+            pending={request ? { lat: request.lat, lng: request.lng, source: request.source, requestedAt: request.requestedAt, requestedLabel: `on ${formatDate(request.requestedAt, locale)}` } : null}
+            services={choiceFromServices(partnerServices(partner.details, partner.cashlessStatus))}
+          />
+        ) : null}
 
       <Card>
         <CardHeader title="Rate cards" icon="file-text" />
