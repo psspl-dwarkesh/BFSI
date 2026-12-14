@@ -1,15 +1,14 @@
 // O2 · Claims list — every claim in the signed-in staff member's line and region, open work first.
 // Search, status filter and CSV export are handled client-side in ClaimsBrowser. The side column summarises the
-// same scope: where open claims sit, how the promise clocks stand and what moved last.
+// same scope: where open claims sit and how the promise clocks stand. Recent activity lives on My queue.
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { opsClaimsList } from '@/server/read/ops';
-import { opsClaimMix, opsRecentActivity } from '@/server/read/ops-overview';
-import { Amount, BarChart, Badge, Card, CardBody, CardHeader, Donut, EmptyState, PageHeader, StatTile, Timeline } from '@/ui';
+import { opsClaimMix } from '@/server/read/ops-overview';
+import { Amount, BarChart, Badge, Card, CardBody, Donut, EmptyState, PageHeader, StatTile } from '@/ui';
 import { CLAIM_TYPE_LABELS } from '../labels';
 import { LINE_LABELS, isOpenStatus } from '../parts';
 import { ClaimsBrowser } from './ClaimsBrowser';
@@ -19,14 +18,13 @@ export const dynamic = 'force-dynamic';
 
 export default async function OpsClaimsPage() {
   const actor = await requirePortal('ops');
-  const { rows, offsetMs, mix, activity } = await read(async (db, at) => {
-    const [rows, offsetMs, mix, activity] = await Promise.all([
+  const { rows, offsetMs, mix } = await read(async (db, at) => {
+    const [rows, offsetMs, mix] = await Promise.all([
       opsClaimsList(db, actor, at),
       clockOffsetMs(),
       opsClaimMix(db, actor, at),
-      opsRecentActivity(db, actor, at),
     ]);
-    return { rows, offsetMs, mix, activity };
+    return { rows, offsetMs, mix };
   });
   const open = rows.filter((r) => !['paid', 'closed', 'rejected', 'withdrawn', 'closed_awaiting_documents'].includes(r.status));
   const statusData = mix.byStatus.filter((s) => isOpenStatus(s.status)).map((s) => ({ label: CLAIM_STATUS_LABELS[s.status], value: s.count }));
@@ -71,20 +69,6 @@ export default async function OpsClaimsPage() {
               ? <BarChart title="Open claims by type" data={typeData} categoryLabel="Type" valueLabel="Claims" />
               : <EmptyState title="No open claims" compact icon="chart" />}
           </CardBody></Card>
-          <Card>
-            <CardHeader title="Recent activity" icon="activity" />
-            <CardBody>
-              {activity.length ? (
-                <Timeline
-                  label="Recent claim activity"
-                  items={activity.slice(0, 5).map((a) => ({
-                    id: a.id, at: a.at, state: 'done' as const, actorLabel: `by ${a.actor}`,
-                    title: <><Link href={`/ops/claims/${a.claimNo}`} className="pg-num">{a.claimNo}</Link> moved to {CLAIM_STATUS_LABELS[a.to]?.toLowerCase() ?? a.to}</>,
-                  }))}
-                />
-              ) : <EmptyState title="No recent activity" compact icon="activity" />}
-            </CardBody>
-          </Card>
         </div>
       </div>
       <p className="pg-sample">Open a claim to see the full case on one screen.</p>

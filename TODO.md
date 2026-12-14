@@ -176,6 +176,8 @@ Candidates seen so far:
   on retention (14 Dec).
 - [x] Raw rule codes on the claim page and scorecard ("rule:PREAUTH@2026.11", "STP") now read as names, and the
   customer page "Disclosure health-check" is "Update health details" (14 Dec).
+- [x] One recent-activity feed per portal: My queue, the partner home and the customer home. The claims list and
+  the partner profile no longer repeat it, and the profile no longer repeats the home's headline figures (15 Dec).
 - [x] "My queue" (`/ops`) shows only your own work: assigned claims, recent activity and your tasks. The six scope
   tiles, the status bar chart and the promise-clock donut were the same numbers `/ops/claims` shows (14 Dec).
 - [x] Payment messages say "Interest for delay, if any: ₹0" instead of leaving a blank before the full stop, and

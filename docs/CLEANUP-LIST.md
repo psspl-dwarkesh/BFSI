@@ -53,9 +53,9 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | Block | Where | Suggested |
 | --- | --- | --- |
 | **Done 14 Dec:** only on `/p`; the four desks it was alone on (estimates, repairs, surveys, pre-authorisation) now run full width. Desk guide (help card) | All 12 partner pages | Keep on `/p` only |
-| Partner headline figures and recent activity | `/p` and `/p/profile` | Keep on `/p` |
+| **Done 15 Dec.** Partner headline figures and recent activity | `/p` and `/p/profile` | Keep on `/p` |
 | Garage insights, agent insights | Two pages each | One page each |
-| Recent activity | `/ops`, `/ops/claims`, `/p`, `/p/profile`, `/c` | One per portal |
+| **Done 15 Dec:** `/ops` (My queue), `/p` and `/c`. Recent activity | `/ops`, `/ops/claims`, `/p`, `/p/profile`, `/c` | One per portal |
 | **Done 14 Dec:** removed from help, notifications and policy changes. Kept where it is part of the task: both payment forms, the profile security tips, the privacy page, the assistant's greeting and `/report` (no footer there). "We never ask for your OTP" | Customer footer plus 6 places | Footer and sign-in only |
 | Status, line and type side charts | `/ops/claims` and `/ops/adjudication` | One page |
 | **Done 14 Dec:** `/ops` keeps only your own work; fraud and retention lead with their queues at full width; `/c/claims` and `/c/notifications` lead with their lists (tiles, donut and channel chart gone); payments and approvals had none left. Donut charts that repeat a tile next to them | `/ops`, retention, fraud, payments, approvals, `/c/claims`, `/c/notifications` | Remove the donut |

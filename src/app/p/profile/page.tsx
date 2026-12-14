@@ -5,12 +5,10 @@ import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { partnerProfile, type RateCard } from '@/server/read/partner';
-import { partnerOverview } from '@/server/read/partner-overview';
 import {
   Badge, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, PageHeader, StatusChip,
   type DataTableColumn, type KeyValueItem, type StatusTone,
 } from '@/ui';
-import { OverviewKpis, RecentActivityCard } from '../_components/blocks';
 
 export const metadata: Metadata = { title: 'Partner profile' };
 export const dynamic = 'force-dynamic';
@@ -28,10 +26,7 @@ function scorecardItems(scorecard: Record<string, unknown>): KeyValueItem[] {
 
 export default async function ProfilePage() {
   const [actor, locale] = await Promise.all([requirePortal('partner'), getLocale()]);
-  const { partner, rateCards, accounts, overview } = await read(async (db, at) => {
-    const [profile, overview] = await Promise.all([partnerProfile(db, actor), partnerOverview(db, actor, at)]);
-    return { ...profile, overview };
-  });
+  const { partner, rateCards, accounts } = await read((db) => partnerProfile(db, actor));
 
   const details: KeyValueItem[] = partner ? [
     { label: 'Name', value: partner.name },
@@ -59,8 +54,6 @@ export default async function ProfilePage() {
           <StatusChip tone={CASHLESS_TONE[partner.cashlessStatus] ?? 'neutral'} size="sm">Cashless: {labelize(partner.cashlessStatus)}</StatusChip>
         </span> : undefined} />
 
-      <div className="pp-kpis"><OverviewKpis overview={overview} locale={locale} /></div>
-
       <div className="pp-layout">
         <div className="pp-main">
         <Card>
@@ -76,7 +69,6 @@ export default async function ProfilePage() {
         </CardBody>
       </Card>
 
-          <RecentActivityCard overview={overview} locale={locale} />
         </div>
         <aside className="pp-side">
         <Card>
