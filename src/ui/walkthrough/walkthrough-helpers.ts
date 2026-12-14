@@ -191,10 +191,11 @@ export function formatTimestamp(totalSeconds: number): string {
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * - open: the card is shown (the default on a portal's first visit, when nothing is stored).
- * - minimised: the card collapses to the "Watch overview" pill; a playing video keeps playing.
+ * - open: the card is shown, once someone opens it from the pill.
+ * - minimised: the card collapses to the "Watch overview" pill; a playing video keeps playing. The default on a
+ *   portal's first visit, so the card never covers the page until someone asks for it.
  * - closed: the card collapses to the same pill and the video is paused.
- * Minimised and closed both come back as the pill on the next visit; only "open" (or nothing stored) opens the card.
+ * Minimised and closed both come back as the pill on the next visit; only a remembered "open" opens the card.
  */
 export type WalkthroughState = 'open' | 'minimised' | 'closed';
 
@@ -204,9 +205,9 @@ export function storageKey(portal: WalkthroughPortal): string {
   return `walkthrough:${portal}`;
 }
 
-/** Reads a stored value; anything unknown (or nothing stored) means a first visit, which opens the card. */
+/** Reads a stored value; anything unknown (or nothing stored) means a first visit, which shows the pill. */
 export function parseStoredState(raw: string | null | undefined): WalkthroughState {
-  return WALKTHROUGH_STATES.includes(raw as WalkthroughState) ? (raw as WalkthroughState) : 'open';
+  return WALKTHROUGH_STATES.includes(raw as WalkthroughState) ? (raw as WalkthroughState) : 'minimised';
 }
 
 /** Recordings set `walkthrough=off` so the player stays out of the footage. */

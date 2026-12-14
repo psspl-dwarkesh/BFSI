@@ -151,7 +151,10 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 
 Candidates seen so far:
 
-- The walkthrough video panel opens on every portal page and covers half the screen on a phone.
+- [x] The walkthrough video panel opened on every portal page and covered half a phone screen. Now it starts as the
+  "Watch overview" button (14 Dec).
+- The rest come from `docs/CLEANUP-LIST.md` (the other session's list of what repeats or looks unfinished). This
+  session works through its no-risk items and ticks them there.
 
 The idea: this is how the real system works inside the company, shown in a form people can see. Do not write
 "prototype" anywhere and do not change the look. The colours stay.

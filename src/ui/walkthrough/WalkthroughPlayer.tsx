@@ -75,14 +75,14 @@ export interface WalkthroughPlayerProps {
  * Reads /video/<video>.json at runtime; videos whose file is missing or unusable are skipped, and with none left
  * (or with the `walkthrough=off` cookie that recordings set) nothing renders at all. It never autoplays.
  *
- * States, remembered per portal in localStorage (`walkthrough:<portal>`): open (default on the first visit),
- * minimised (collapses to the pill, playback continues) and closed (collapses to the pill, playback pauses).
+ * States, remembered per portal in localStorage (`walkthrough:<portal>`): open (shown after someone opens it),
+ * minimised (collapses to the pill, playback continues; the default on the first visit) and closed (collapses to the pill, playback pauses).
  */
 export function WalkthroughPlayer({ portal, locale = 'en' }: WalkthroughPlayerProps) {
   const t = COPY[locale] ?? COPY.en;
   const pathname = usePathname();
   const [manifests, setManifests] = useState<WalkthroughManifest[] | null>(null);
-  const [state, setState] = useState<WalkthroughState>('open');
+  const [state, setState] = useState<WalkthroughState>('minimised');
   const [active, setActive] = useState(0);
   const [view, setView] = useState<View>('video');
   const videoRef = useRef<HTMLVideoElement>(null);

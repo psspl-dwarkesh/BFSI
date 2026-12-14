@@ -132,10 +132,10 @@ describe('stored state', () => {
     assert.equal(storageKey('admin'), 'walkthrough:admin');
   });
 
-  it('opens on a first visit and restores a remembered choice', () => {
-    assert.equal(parseStoredState(null), 'open');
-    assert.equal(parseStoredState(undefined), 'open');
-    assert.equal(parseStoredState('garbage'), 'open');
+  it('starts as the pill on a first visit and restores a remembered choice', () => {
+    assert.equal(parseStoredState(null), 'minimised');
+    assert.equal(parseStoredState(undefined), 'minimised');
+    assert.equal(parseStoredState('garbage'), 'minimised');
     assert.equal(parseStoredState('open'), 'open');
     assert.equal(parseStoredState('minimised'), 'minimised');
     assert.equal(parseStoredState('closed'), 'closed');
