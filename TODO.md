@@ -117,8 +117,10 @@ there is no proper screen for it.
 - [x] 5a. Ops manager is the second person for admin changes (14 Dec). `/ops/approvals` has an "Admin changes" section:
   config changes the admin wrote and tested, and roles the admin granted. Approve, or send back / refuse with a reason.
   A role the admin grants now goes to the ops manager. A role the ops manager adds still goes to the admin.
-- [ ] 5b. Still needing a second person outside that inbox: policyholder import batches, model promotion, rate cards.
-  Route each to the ops manager before merging.
+- [x] 5b. Policyholder import batches now go to the ops manager's Approvals too, shown as a summary (file, rows
+  ready, rows with problems, source); customer details stay masked. Rate card approval tasks go to the ops manager
+  (there is no rate card screen yet). Champion model promotion is endorsed by the compliance auditor, as before.
+  Not tested by approving a real batch: that would create customers on the live database.
 - [ ] 5c. Merge all admin accounts into one admin with every admin function. Keep the compliance auditor as a separate
   read-only login: it reads every record in every portal, so folding it into the admin would give the admin that too.
 

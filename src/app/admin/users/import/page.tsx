@@ -79,7 +79,7 @@ export default async function ImportPolicyholdersPage() {
                 <li>
                   <div>
                     <p className="im-steps__title">A second person approves</p>
-                    <p className="im-steps__body">A security or user administrator other than you approves the batch. Customers, policies and sign-in accounts are then created together, and each new customer gets a welcome message.</p>
+                    <p className="im-steps__body">The operations manager approves the batch in Approvals. Customers, policies and sign-in accounts are then created together, and each new customer gets a welcome message.</p>
                   </div>
                 </li>
               </ol>

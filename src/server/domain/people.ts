@@ -30,6 +30,8 @@ import {
 } from '../import/policyholders.ts';
 
 export const IMPORT_ROLES: Role[] = ['user_admin', 'security_admin'];
+/** Who may approve or reject a batch: an admin other than the uploader, or the operations manager (the admin's checker). */
+export const IMPORT_DECIDER_ROLES: Role[] = [...IMPORT_ROLES, 'claims_manager'];
 const LINES: Line[] = ['health', 'motor'];
 
 // ================================================================================================ add a user
@@ -278,7 +280,7 @@ export async function stagePolicyholderImport(ctx: Ctx, input: StageInput): Prom
   if (readyCount > 0) {
     await createTask(ctx, {
       type: 'import_approval', title: `Approve policyholder import ${batch.batch_no}`, recordType: 'import_batch', recordId: batch.id, recordRef: batch.batch_no,
-      queueRole: 'security_admin', dueAt: new Date(ctx.now.getTime() + 86_400_000), priority: 2, payload: { rows: readyCount },
+      queueRole: 'claims_manager', dueAt: new Date(ctx.now.getTime() + 86_400_000), priority: 2, payload: { rows: readyCount },
     });
   }
   audit(ctx, 'people.import_staged', 'import_batch', batch.batch_no,
@@ -313,7 +315,7 @@ export async function withdrawPolicyholderImport(ctx: Ctx, batchNo: string, note
 
 /** A second person rejects the batch. Nothing is created. */
 export async function rejectPolicyholderImport(ctx: Ctx, batchNo: string, note: string) {
-  const actor = requireRole(ctx.actor, ...IMPORT_ROLES);
+  const actor = requireRole(ctx.actor, ...IMPORT_DECIDER_ROLES);
   const b = await lockBatch(ctx, batchNo);
   assertMakerChecker(b.uploaded_by, actor, 'import batch');
   if (note.trim().length < 5) throw new DomainError('invalid', 'Say why the batch is rejected (at least 5 characters).');
@@ -336,7 +338,7 @@ function signInPlace(): string | { en: string; hi: string } {
  * welcome message through the normal messaging outbox. All of it commits together or not at all.
  */
 export async function approvePolicyholderImport(ctx: Ctx, batchNo: string, note: string): Promise<ImportResult> {
-  const actor = requireRole(ctx.actor, ...IMPORT_ROLES);
+  const actor = requireRole(ctx.actor, ...IMPORT_DECIDER_ROLES);
   const b = await lockBatch(ctx, batchNo);
   assertMakerChecker(b.uploaded_by, actor, 'import batch');
   const at = ctx.now.toISOString();

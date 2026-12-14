@@ -194,7 +194,7 @@ export default async function ImportBatchPage({ params }: { params: Promise<{ ba
             <Card>
               <CardHeader title="Waiting for a second person" icon="clock" />
               <CardBody className="pg-stack">
-                <p className="pg-small">You uploaded this batch, so someone else must approve it. A security or user administrator sees it in their task queue.</p>
+                <p className="pg-small">You uploaded this batch, so someone else must approve it. The operations manager sees it in Approvals.</p>
                 <WithdrawBatch batchNo={batch.batchNo} />
               </CardBody>
             </Card>

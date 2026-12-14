@@ -39,7 +39,7 @@ export default async function OpsApprovalsPage() {
   const canDecideAbove = actor.roles.some((r) => ['senior_processor', 'claims_manager', 'review_committee'].includes(r));
   const isManager = actor.roles.includes('claims_manager');
   const isCommittee = actor.roles.includes('review_committee');
-  const adminCount = admin.configs.length + admin.roles.length;
+  const adminCount = admin.configs.length + admin.roles.length + admin.imports.length;
 
   return (
     <div className="pg">
@@ -69,6 +69,23 @@ export default async function OpsApprovalsPage() {
                   </CardBody>
                 </Card>
               ))}
+              {admin.imports.map((b) => (
+                <Card key={b.batchNo}>
+                  <CardHeader
+                    title={`Policyholder import ${b.batchNo}`}
+                    subtitle={`${b.fileName} · by ${b.uploadedBy} · ${formatDateTime(b.uploadedAt)}`}
+                    level={3}
+                  />
+                  <CardBody className="pg-stack">
+                    <p>
+                      {b.readyCount} of {b.rowCount} rows are ready. Approving creates their customers, policies and sign-in accounts, and sends each a welcome message.
+                      {b.errorCount ? ` ${b.errorCount} rows have problems and will be left out.` : ''}
+                    </p>
+                    <p className="pg-small pg-muted">{b.fromCore ? 'Every ready row was checked against the core policy system.' : 'The core policy system was not connected, so the rows come from the file only.'}</p>
+                    <AdminDecisionForm id={b.batchNo} kind="import" />
+                  </CardBody>
+                </Card>
+              ))}
               {admin.roles.map((r) => (
                 <Card key={r.id}>
                   <CardHeader
@@ -84,7 +101,7 @@ export default async function OpsApprovalsPage() {
               ))}
             </>
           ) : (
-            <Card><CardBody><EmptyState title="No admin changes waiting" body="Configuration changes and role grants made by the admin come here for your approval." icon="check-circle" compact /></CardBody></Card>
+            <Card><CardBody><EmptyState title="No admin changes waiting" body="Configuration changes, role grants and policyholder imports made by the admin come here for your approval." icon="check-circle" compact /></CardBody></Card>
           )}
         </section>
       ) : null}

@@ -338,7 +338,7 @@ export async function proposeRateCard(ctx: Ctx, partnerId: string, rates: Record
   const v = await ctx.db.maybe<{ v: number }>('select max(version) as v from insure.partner_rate_cards where partner_id = $1', [partnerId]);
   const row = await ctx.db.one<{ id: string }>("insert into insure.partner_rate_cards(partner_id, version, effective_from, rates, state, prepared_by) values ($1,$2,$3,$4,'pending_approval',$5) returning id",
     [partnerId, (v?.v ?? 0) + 1, effectiveFrom, JSON.stringify(rates), ctx.actor.id]);
-  await createTask(ctx, { type: 'rate_card_approval', title: 'Approve partner rate card', recordType: 'rate_card', recordId: row.id, queueRole: 'network_admin', dueAt: new Date(ctx.now.getTime() + 3 * 86400_000), priority: 3 });
+  await createTask(ctx, { type: 'rate_card_approval', title: 'Approve partner rate card', recordType: 'rate_card', recordId: row.id, queueRole: 'claims_manager', dueAt: new Date(ctx.now.getTime() + 3 * 86400_000), priority: 3 });
   audit(ctx, 'network.rate_card.proposed', 'partner', partnerId, { version: (v?.v ?? 0) + 1 });
   return row.id;
 }

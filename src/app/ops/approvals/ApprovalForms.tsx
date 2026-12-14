@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react';
 import { Alert } from '@/ui/Alert';
 import { Checkbox, Input, Select, Textarea } from '@/ui/Form';
 import { SubmitButton } from '@/ui/SubmitButton';
-import { adminConfigDecisionAction, adminRoleDecisionAction, committeeDecideAction, decideAboveLimitAction, managerReviewAction } from './actions';
+import { adminConfigDecisionAction, adminImportDecisionAction, adminRoleDecisionAction, committeeDecideAction, decideAboveLimitAction, managerReviewAction } from './actions';
 
 type CommitteeMember = { id: string; name: string };
 
@@ -94,16 +94,19 @@ export function CommitteeDecideForm({ recommendationId, members }: { recommendat
 }
 
 /** Approve, or send back with a reason, an admin change that needs a second person. */
-export function AdminDecisionForm({ id, kind }: { id: string; kind: 'config' | 'role' }) {
-  const [error, submit] = useActionState(kind === 'config' ? adminConfigDecisionAction : adminRoleDecisionAction, null);
+const ADMIN_ACTIONS = { config: adminConfigDecisionAction, role: adminRoleDecisionAction, import: adminImportDecisionAction } as const;
+const SEND_BACK = { config: 'Send back', role: 'Refuse', import: 'Reject' } as const;
+
+export function AdminDecisionForm({ id, kind }: { id: string; kind: keyof typeof ADMIN_ACTIONS }) {
+  const [error, submit] = useActionState(ADMIN_ACTIONS[kind], null);
   return (
     <form action={submit} className="pg-stack pg-stack--tight">
       <input type="hidden" name="id" value={id} />
       {error ? <Alert tone="critical" role="alert" compact>{error}</Alert> : null}
-      <Textarea name="note" label="Note" hint={kind === 'config' ? 'Needed if you send it back.' : 'Needed if you refuse it.'} rows={2} maxLength={500} />
+      <Textarea name="note" label="Note" hint={`Needed if you ${SEND_BACK[kind].toLowerCase()} it.`} rows={2} maxLength={500} />
       <div className="pg-actions">
         <SubmitButton name="decision" value="approve" variant="primary" pendingLabel="Saving…">Approve</SubmitButton>
-        <SubmitButton name="decision" value="reject" variant="secondary" pendingLabel="Saving…">{kind === 'config' ? 'Send back' : 'Refuse'}</SubmitButton>
+        <SubmitButton name="decision" value="reject" variant="secondary" pendingLabel="Saving…">{SEND_BACK[kind]}</SubmitButton>
       </div>
     </form>
   );

@@ -6,6 +6,7 @@ import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { decideAboveLimit, managerReview, committeeDecide } from '@/server/domain/claims/decisions';
 import { approveConfig, decideRole, rejectConfig } from '@/server/domain/admin';
+import { approvePolicyholderImport, rejectPolicyholderImport } from '@/server/domain/people';
 
 /** O5: an approver decides a pending above-limit recommendation. */
 export async function decideAboveLimitAction(_previous: string | null, form: FormData): Promise<string | null> {
@@ -88,6 +89,28 @@ export async function adminRoleDecisionAction(_previous: string | null, form: Fo
   const { id, decision, note } = parsed.data;
   if (decision === 'reject' && (note ?? '').length < 5) return 'Say why you are refusing it.';
   const result = await command('ops.decide_role', (ctx) => decideRole(ctx, id, decision === 'approve', note ?? ''));
+  if (!result.ok) return result.error;
+  revalidatePath('/ops/approvals');
+  return null;
+}
+
+const importDecisionFields = z.object({
+  id: z.string().trim().min(1).max(40),
+  decision: z.enum(['approve', 'reject']),
+  note: z.string().trim().max(500).optional(),
+});
+
+/** The operations manager approves or rejects a policyholder file the admin uploaded. Approval creates every ready row. */
+export async function adminImportDecisionAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_manager');
+  const parsed = importDecisionFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Choose approve or reject.';
+  const { id, decision, note } = parsed.data;
+  if (decision === 'reject' && (note ?? '').length < 5) return 'Say why you are rejecting it.';
+  const result = await command(`ops.import.${decision}`, async (ctx) => {
+    if (decision === 'approve') await approvePolicyholderImport(ctx, id, note ?? '');
+    else await rejectPolicyholderImport(ctx, id, note ?? '');
+  });
   if (!result.ok) return result.error;
   revalidatePath('/ops/approvals');
   return null;
