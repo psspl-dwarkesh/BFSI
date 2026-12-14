@@ -87,7 +87,7 @@ Maybe also (to decide): 24x7 emergency, ambulance, pick-up and drop for garages.
 
 Those pages should be just the form or list, and the action. Pages to check first:
 
-- Admin: users, network, rules, thresholds, templates, plans
+- Admin: ~~users~~ (done 14 Dec: tiles and side charts removed, add-user form beside the table), network, rules, thresholds, templates, plans
 - Ops: ~~team~~, ~~approvals~~, ~~payments~~ (done 14 Dec: tiles and charts removed; team copy now names the one administrator)
 - Partner: ~~pre-authorisation~~, ~~discharge~~, ~~estimates~~, ~~repairs~~, ~~surveys~~ (done 14 Dec: tiles and side charts removed; discharge keeps its billing summary)
 

@@ -71,29 +71,6 @@ export async function adminHomeOverview(db: Db, nowIso: string): Promise<AdminHo
   };
 }
 
-// ------------------------------------------------------------------ users
-
-export type AdminUserInsights = {
-  roleCounts: LabelCount[];
-  pendingGrants: number;
-  loginsPerDay: DayCount[];
-  loginMethods: LabelCount[];
-};
-
-export async function adminUserInsights(db: Db, nowIso: string): Promise<AdminUserInsights> {
-  const [roleCounts, pendingGrants, loginsPerDay, loginMethods] = await Promise.all([
-    db.query<LabelCount>(
-      `select role as label, count(*)::int as count from insure.role_assignments
-        where status = 'active' group by role order by count(*) desc, role`),
-    db.maybe<{ n: number }>(`select count(*)::int as n from insure.role_assignments where status = 'pending_approval'`),
-    perDay(db, 'login_events', 'at', nowIso, 14),
-    db.query<LabelCount>(
-      `select coalesce(method, 'other') as label, count(*)::int as count from insure.login_events
-        where at >= $1::timestamptz - interval '14 days' group by 1 order by count(*) desc`, [nowIso]),
-  ]);
-  return { roleCounts, pendingGrants: pendingGrants?.n ?? 0, loginsPerDay, loginMethods };
-}
-
 // ------------------------------------------------------------------ audit
 
 export type AdminAuditInsights = {
