@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { assignBlock, handlerRoles, managerCovers, type AssignTarget } from '../src/server/domain/claims/assignment.ts';
+import { assignBlock, handlerRoles, managerCovers, pickAutoAssignee, type AssignTarget, type AutoCandidate } from '../src/server/domain/claims/assignment.ts';
 
 const processor: AssignTarget = { kind: 'staff', active: true, roles: ['claims_processor'], lines: ['health', 'motor'], regions: ['west'] };
 const healthClaim = { line: 'health', region: 'west', status: 'under_assessment' };
@@ -51,5 +51,40 @@ describe('claim assignment', () => {
 
   it('names no handlers for an unknown line', () => {
     assert.deepEqual(handlerRoles('travel'), []);
+  });
+});
+
+describe('automatic assignment', () => {
+  const person = (id: string, over: Partial<AutoCandidate> = {}): AutoCandidate =>
+    ({ ...processor, id, name: id, openClaims: 0, coversAmount: true, ...over });
+
+  it('gives standard claims to the least busy claims processor', () => {
+    const picked = pickAutoAssignee([person('Asha', { openClaims: 3 }), person('Bina', { openClaims: 1 }), person('Chetan', { openClaims: 1 })], healthClaim, 'standard');
+    assert.equal(picked?.id, 'Bina', 'fewest open claims, then the name');
+  });
+
+  it('prefers a senior processor for complex and suspicious claims, and falls back to a processor', () => {
+    const senior = person('Senior', { roles: ['senior_processor'], openClaims: 5 });
+    const junior = person('Junior', { openClaims: 0 });
+    assert.equal(pickAutoAssignee([junior, senior], healthClaim, 'complex')?.id, 'Senior');
+    assert.equal(pickAutoAssignee([junior, senior], healthClaim, 'suspicious')?.id, 'Senior');
+    assert.equal(pickAutoAssignee([junior, senior], healthClaim, 'standard')?.id, 'Junior');
+    assert.equal(pickAutoAssignee([junior], healthClaim, 'complex')?.id, 'Junior');
+  });
+
+  it('puts people whose approval limit covers the amount first', () => {
+    assert.equal(pickAutoAssignee([person('Low', { coversAmount: false }), person('High', { coversAmount: true, openClaims: 4 })], healthClaim, 'standard')?.id, 'High');
+  });
+
+  it('never picks someone outside the region, off the line, switched off or not a processor', () => {
+    const outsiders = [
+      person('North', { regions: ['north'] }),
+      person('MotorOnly', { lines: ['motor'] }),
+      person('Off', { active: false }),
+      person('Doctor', { roles: ['medical_officer'] }),
+      person('Manager', { roles: ['claims_manager'] }),
+    ];
+    assert.equal(pickAutoAssignee(outsiders, healthClaim, 'standard'), null, 'the claim waits for the manager instead');
+    assert.equal(pickAutoAssignee([...outsiders, person('West')], healthClaim, 'standard')?.id, 'West');
   });
 });

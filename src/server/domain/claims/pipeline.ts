@@ -20,6 +20,7 @@ import { loadClaim, moveClaim, pauseClock, resumeClock, shortRef, type ClaimRow 
 import { missingMandatory } from './documents.ts';
 import { recordApproval } from './decisions.ts';
 import { billLineFacts } from './bill-entry.ts';
+import { AUTO_ASSIGN_RULE, CLOSED_CLAIM_STATUSES, pickAutoAssignee, type AutoCandidate } from './assignment.ts';
 import { toEngineLines } from './bill-lines.ts';
 
 export const VALIDATION_ACTOR = systemActor('rule:VALIDATION@2026.11', 'Validation rules');
@@ -225,27 +226,32 @@ export async function runFraud(ctx: Ctx, claim: ClaimRow) {
   return out;
 }
 
-/** Skill, authority, language, region and workload-aware assignment (§6.5). */
+/**
+ * Skill, authority, region and workload-aware assignment (§6.5), under the same rule the claims manager works with
+ * (assignment.ts). When nobody fits, the claim is left unassigned: it then waits in the manager's "Claims waiting for a
+ * person" queue instead of going to someone outside the region or with a conflict.
+ */
 export async function assignClaim(ctx: Ctx, claim: ClaimRow, lane: Lane, amountPaise: number): Promise<string | null> {
-  const role = lane === 'complex' || lane === 'suspicious' ? 'senior_processor' : 'claims_processor';
-  const candidate = await ctx.db.maybe<{ id: string }>(
-    `select u.id from insure.users u join insure.role_assignments r on r.user_id = u.id and r.role = $1 and r.status = 'active'
-      where u.active and $2 = any(u.lines) and (cardinality(u.regions) = 0 or $3 = any(u.regions))
-        and not exists (select 1 from insure.user_conflicts uc where uc.user_id = u.id and uc.party_id = $4)
-        and u.id is distinct from $6
-      order by (u.authority_limit_paise >= $5) desc,
-               (select count(*) from insure.claims c2 where c2.assigned_to = u.id and c2.status in ('under_assessment','under_validation','documents_pending')) asc,
-               u.display_name
-      limit 1`,
-    [role, claim.line, claim.region ?? '', claim.party_id, amountPaise, claim.filed_by]);
-  const fallback = candidate ?? await ctx.db.maybe<{ id: string }>(
-    `select u.id from insure.users u join insure.role_assignments r on r.user_id = u.id and r.role = 'claims_processor' and r.status = 'active'
-      where u.active and $1 = any(u.lines) order by u.display_name limit 1`, [claim.line]);
-  if (fallback) {
-    await ctx.db.query('update insure.claims set assigned_to = $2 where id = $1', [claim.id, fallback.id]);
-    emit(ctx, 'claim.assigned', { claimId: claim.id, recordRef: claim.claim_no }, { to: fallback.id, lane });
-  }
-  return fallback?.id ?? null;
+  const people = await ctx.db.query<AutoCandidate>(
+    `select u.id, u.display_name as name, u.kind, u.active, u.lines, u.regions, array_agg(distinct r.role) as roles,
+            coalesce(u.authority_limit_paise >= $4, false) as "coversAmount",
+            (select count(*)::int from insure.claims c2 where c2.assigned_to = u.id and c2.status <> all($5::text[])) as "openClaims"
+       from insure.users u
+       join insure.role_assignments r on r.user_id = u.id and r.status = 'active' and r.role in ('claims_processor', 'senior_processor')
+      where u.active and u.kind = 'staff' and $1 = any(u.lines)
+        and not exists (select 1 from insure.user_conflicts uc where uc.user_id = u.id and uc.party_id = $2)
+        and u.id is distinct from $3::uuid
+      group by u.id`,
+    [claim.line, claim.party_id, claim.filed_by, amountPaise, CLOSED_CLAIM_STATUSES]);
+  const picked = pickAutoAssignee(people, claim, lane);
+  audit(ctx, 'decision.assignment', 'claim', claim.claim_no, {
+    ruleRef: AUTO_ASSIGN_RULE, lane, amountPaise, region: claim.region, considered: people.length, to: picked?.id ?? null,
+    outcome: picked ? `Assigned to ${picked.name} (${picked.openClaims} open claims)` : 'Nobody on the team fits; left for the claims manager',
+  });
+  if (!picked) return null;
+  await ctx.db.query('update insure.claims set assigned_to = $2 where id = $1', [claim.id, picked.id]);
+  emit(ctx, 'claim.assigned', { claimId: claim.id, recordRef: claim.claim_no }, { to: picked.id, lane, ruleRef: AUTO_ASSIGN_RULE });
+  return picked.id;
 }
 
 /**

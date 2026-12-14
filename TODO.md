@@ -108,8 +108,14 @@ queue of unassigned and overdue claims with assign in place.
 
 **Done 14 Dec, step 2:** `/ops/team` opens on "Claims waiting for a person": open claims in the manager's lines and regions
 that nobody holds, that are past their promise date, or whose holder is switched off. Each row has the people who may
-take it (least busy first) and a reason box; the server rule above checks it again. Next: step 4, rules for automatic
-assignment.
+take it (least busy first) and a reason box; the server rule above checks it again.
+
+**Done 14 Dec, automatic assignment:** new claims are now given out under the same rule (`pickAutoAssignee`, rule
+`claim-assignment@2`): a processor on the line and region, never someone with a declared conflict or whoever filed the
+claim, senior processor first for complex and suspicious claims, then approval limit, then fewest open claims. The old
+fallback that ignored region and conflicts is gone: when nobody fits, the claim waits in the manager's queue. Each
+automatic assignment is audited with its rule and inputs. Next: step 4, rules the manager sets, for example "motor
+claims in Pune go to this group".
 
 **Flow to work out:**
 
