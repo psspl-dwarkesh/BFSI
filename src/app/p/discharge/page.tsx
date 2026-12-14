@@ -12,7 +12,6 @@ import {
   Amount, Card, KeyValueList, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, LineItemTable, PageHeader, PromiseClock,
   type DataTableColumn,
 } from '@/ui';
-import { HelpCard } from '../_components/blocks';
 import { copyFor } from '../_components/copy';
 import { DischargeForm } from './DischargeForm';
 
@@ -107,7 +106,6 @@ export default async function DischargePage() {
               ]} />
             </CardBody>
           </Card>
-          <HelpCard role="hospital" locale={locale} />
         </aside>
       </div>
     </div>

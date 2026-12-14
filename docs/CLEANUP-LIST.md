@@ -52,7 +52,7 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 
 | Block | Where | Suggested |
 | --- | --- | --- |
-| Desk guide (help card) | All 12 partner pages | Keep on `/p` only |
+| **Done 14 Dec:** only on `/p`; the four desks it was alone on (estimates, repairs, surveys, pre-authorisation) now run full width. Desk guide (help card) | All 12 partner pages | Keep on `/p` only |
 | Partner headline figures and recent activity | `/p` and `/p/profile` | Keep on `/p` |
 | Garage insights, agent insights | Two pages each | One page each |
 | Recent activity | `/ops`, `/ops/claims`, `/p`, `/p/profile`, `/c` | One per portal |

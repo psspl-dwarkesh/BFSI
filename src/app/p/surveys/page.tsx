@@ -10,7 +10,6 @@ import {
   Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, PromiseClock, StatusChip,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
-import { HelpCard } from '../_components/blocks';
 import { OfferedActions, OpenActions } from './SurveyActions';
 
 export const metadata: Metadata = { title: 'Survey assignments' };
@@ -51,7 +50,7 @@ export default async function SurveysPage() {
     <div className="pg">
       <PageHeader title="Survey assignments" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pp-layout pg-flow">
+      <div className="pp-layout pp-layout--single">
         <div className="pp-main">
       <Card><CardBody>
         <DataTable caption="Survey assignments" captionHidden rowKey={(r, i) => `${r.claimNo ?? 'survey'}-${i}`} rows={rows} columns={columns}
@@ -70,9 +69,6 @@ export default async function SurveysPage() {
         </Card>
       ))}
         </div>
-        <aside className="pp-side">
-          <HelpCard role="surveyor" locale={locale} />
-        </aside>
       </div>
     </div>
   );

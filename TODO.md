@@ -176,6 +176,7 @@ Candidates seen so far:
   on retention (14 Dec).
 - [x] Raw rule codes on the claim page and scorecard ("rule:PREAUTH@2026.11", "STP") now read as names, and the
   customer page "Disclosure health-check" is "Update health details" (14 Dec).
+- [x] The desk guide card shows on the partner home only, not on all 12 partner pages (14 Dec).
 - [x] Model registry: no tiles or side charts, plain wording, one "Governance gaps" warning when there is a gap
   (14 Dec).
 - The rest come from `docs/CLEANUP-LIST.md` (the other session's list of what repeats or looks unfinished). This

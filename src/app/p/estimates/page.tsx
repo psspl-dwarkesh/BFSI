@@ -9,7 +9,6 @@ import {
   Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, PageHeader,
   type DataTableColumn,
 } from '@/ui';
-import { HelpCard } from '../_components/blocks';
 import { EstimateForm } from './EstimateForm';
 
 export const metadata: Metadata = { title: 'Estimate desk' };
@@ -39,7 +38,7 @@ export default async function EstimatesPage() {
     <div className="pg">
       <PageHeader title="Estimate desk" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pp-layout">
+      <div className="pp-layout pp-layout--single">
         <div className="pp-main">
       {estimateOptions.length ? (
         <Card>
@@ -79,9 +78,6 @@ export default async function EstimatesPage() {
         <Card><CardBody><EmptyState title="No motor claims at this garage" body="Assigned own-damage claims will appear here for estimation." icon="car" compact /></CardBody></Card>
       )}
         </div>
-        <aside className="pp-side">
-          <HelpCard role="garage" locale={locale} />
-        </aside>
       </div>
     </div>
   );

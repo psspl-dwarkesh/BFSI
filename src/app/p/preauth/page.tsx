@@ -11,7 +11,6 @@ import {
   Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, PromiseClock, StatusChip, Tabs,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
-import { HelpCard } from '../_components/blocks';
 import { AnswerQueryForm, EnhancementForm, NewPreauthCard } from './PreauthForms';
 import { roomLabel } from './rooms';
 
@@ -74,7 +73,7 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
     <div className="pg">
       <PageHeader title="Pre-authorisation desk" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pp-layout pg-flow">
+      <div className="pp-layout pp-layout--single">
         <div className="pp-main">
 
       <Card>
@@ -108,9 +107,6 @@ export default async function PreauthPage({ searchParams }: { searchParams: Prom
         ) : null}
       </div>
         </div>
-        <aside className="pp-side">
-          <HelpCard role="hospital" locale={locale} />
-        </aside>
       </div>
     </div>
   );

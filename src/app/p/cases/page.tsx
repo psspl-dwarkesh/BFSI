@@ -8,7 +8,7 @@ import { requirePageRole } from '@/server/portal';
 import { investigatorCases, type InvestigationCase } from '@/server/read/partner';
 import { investigatorStats } from '@/server/read/partner-overview';
 import { Alert, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
-import { HelpCard, InvestigatorInsights } from '../_components/blocks';
+import { InvestigatorInsights } from '../_components/blocks';
 import { copyFor } from '../_components/copy';
 import { CaseActions } from './CaseActions';
 
@@ -93,7 +93,6 @@ export default async function CasesPage() {
         </div>
         <aside className="pp-side">
           <InvestigatorInsights stats={stats} locale={locale} />
-          <HelpCard role="investigator" locale={locale} />
         </aside>
       </div>
     </div>

@@ -10,7 +10,7 @@ import {
   Amount, Badge, Card, CardBody, DataTable, EmptyState, PageHeader, RenewalStatusChip, StatTile,
   type DataTableColumn,
 } from '@/ui';
-import { AgentInsights, HelpCard } from '../_components/blocks';
+import { AgentInsights } from '../_components/blocks';
 import { copyFor } from '../_components/copy';
 
 export const metadata: Metadata = { title: 'Renewal worklist' };
@@ -82,7 +82,6 @@ export default async function WorklistPage() {
         </div>
         <aside className="pp-side">
           <AgentInsights stats={stats} locale={locale} />
-          <HelpCard role="agent" locale={locale} />
         </aside>
       </div>
     </div>

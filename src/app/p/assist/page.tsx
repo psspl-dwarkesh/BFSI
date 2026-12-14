@@ -9,7 +9,7 @@ import {
   Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, PageHeader,
   type DataTableColumn,
 } from '@/ui';
-import { CommissionCard, HelpCard } from '../_components/blocks';
+import { CommissionCard } from '../_components/blocks';
 import { ContactLogForm } from './ContactLogForm';
 
 export const metadata: Metadata = { title: 'Assist a customer' };
@@ -70,7 +70,6 @@ export default async function AssistPage() {
           ) : null}
 
           <CommissionCard accruedPaise={data.accruedPaise} paidPaise={data.paidPaise} locale={locale} />
-          <HelpCard role="agent" locale={locale} />
         </aside>
       </div>
     </div>

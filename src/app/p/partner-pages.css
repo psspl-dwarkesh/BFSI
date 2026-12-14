@@ -34,3 +34,6 @@
   .pp-side { display: none; }
   .pp-layout, .pp-insights, .pp-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A desk with no side column: the main column takes the full width at every size. */
+.pp-layout.pp-layout--single { grid-template-columns: minmax(0, 1fr); }

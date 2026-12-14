@@ -10,7 +10,7 @@ import {
   Badge, Card, CardBody, CardHeader, DataTable, EmptyState, KeyValueList, PageHeader, StatusChip,
   type DataTableColumn, type KeyValueItem, type StatusTone,
 } from '@/ui';
-import { HelpCard, OverviewKpis, RecentActivityCard, guideRole } from '../_components/blocks';
+import { OverviewKpis, RecentActivityCard } from '../_components/blocks';
 
 export const metadata: Metadata = { title: 'Partner profile' };
 export const dynamic = 'force-dynamic';
@@ -105,7 +105,6 @@ export default async function ProfilePage() {
           ) : <EmptyState title="No settlement account on file" compact icon="bank" />}
         </CardBody>
       </Card>
-          <HelpCard role={guideRole(actor.roles)} locale={locale} />
         </aside>
       </div>
     </div>

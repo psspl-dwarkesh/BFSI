@@ -10,7 +10,7 @@ import {
   Amount, Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatTile, StatusChip,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
-import { HelpCard, PaidTrendCard, guideRole } from '../_components/blocks';
+import { PaidTrendCard } from '../_components/blocks';
 import { copyFor } from '../_components/copy';
 
 export const metadata: Metadata = { title: 'Payments' };
@@ -89,7 +89,6 @@ export default async function PaymentsPage() {
         </div>
         <aside className="pp-side">
           <PaidTrendCard overview={overview} locale={locale} />
-          <HelpCard role={guideRole(actor.roles)} locale={locale} />
         </aside>
       </div>
     </div>

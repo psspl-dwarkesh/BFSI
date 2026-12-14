@@ -7,7 +7,6 @@ import { garageRepairs, type RepairCase } from '@/server/read/partner';
 import {
   Amount, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Input, PageHeader, ProgressSteps, StatusChip, SubmitButton,
 } from '@/ui';
-import { HelpCard } from '../_components/blocks';
 import { markReadyAction, startRepairAction } from './actions';
 import { InvoiceForm } from './InvoiceForm';
 
@@ -31,7 +30,7 @@ export default async function RepairsPage() {
     <div className="pg">
       <PageHeader title="Repairs & delivery" subtitle={actor.partnerName ?? undefined} />
 
-      <div className="pp-layout pg-flow">
+      <div className="pp-layout pp-layout--single">
         <div className="pp-main">
       {cases.length ? cases.map((c: RepairCase, i) => {
         const idx = c.repairStage ? STAGES.indexOf(c.repairStage as (typeof STAGES)[number]) : 0;
@@ -80,9 +79,6 @@ export default async function RepairsPage() {
         </Card>
       ) : null}
         </div>
-        <aside className="pp-side">
-          <HelpCard role="garage" locale={locale} />
-        </aside>
       </div>
     </div>
   );

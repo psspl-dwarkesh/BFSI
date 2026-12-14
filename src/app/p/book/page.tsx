@@ -10,7 +10,7 @@ import {
   Amount, Badge, Card, CardBody, DataTable, EmptyState, PageHeader, RenewalStatusChip, StatTile, StatusChip,
   type DataTableColumn, type StatusTone,
 } from '@/ui';
-import { AgentInsights, HelpCard } from '../_components/blocks';
+import { AgentInsights } from '../_components/blocks';
 import { copyFor } from '../_components/copy';
 
 export const metadata: Metadata = { title: 'Customer book' };
@@ -60,7 +60,6 @@ export default async function BookPage() {
         </div>
         <aside className="pp-side">
           <AgentInsights stats={stats} locale={locale} />
-          <HelpCard role="agent" locale={locale} />
         </aside>
       </div>
     </div>
