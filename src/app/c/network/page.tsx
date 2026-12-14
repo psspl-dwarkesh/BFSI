@@ -3,7 +3,7 @@ import { getLocale } from '@/i18n';
 import { readDb } from '@/server/db';
 import { requirePortal } from '@/server/portal';
 import { customerPolicies } from '@/server/read/customer';
-import { ButtonLink, Card, CardBody, CardHeader, Icon, PageHeader, StatTile } from '@/ui';
+import { ButtonLink, Card, CardBody, CardHeader, Icon, PageHeader } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 import { NetworkFinder } from './NetworkFinder';
 import type { MapPartner } from './NetworkMap';
@@ -53,20 +53,9 @@ export default async function NetworkPage({ searchParams }: { searchParams: Prom
     if (s) q.set('service', s);
     return q.size ? `/c/network?${q}` : '/c/network';
   };
-  const cities = new Set(partners.map((p) => p.city)).size;
-  const hospitals = partners.filter((p) => p.type === 'hospital').length;
-  const garages = partners.length - hospitals;
-  const cashless = partners.filter((p) => p.cashless === 'live').length;
   return (
     <div className="pg">
       <PageHeader title={hi ? 'अस्पताल या गैराज खोजें' : 'Find a hospital or garage'} subtitle={hi ? 'नक्शे पर या सूची में हमारे नेटवर्क के सक्रिय अस्पताल और गैराज देखें।' : 'Active hospitals and garages in our network, on the map and by city.'} />
-      <section className="cp-kpis" aria-label={hi ? 'नेटवर्क सारांश' : 'Network summary'}>
-        <StatTile icon="network" label={hi ? 'नेटवर्क पार्टनर' : 'Network partners'} value={partners.length} />
-        <StatTile icon="hospital" label={hi ? 'अस्पताल' : 'Hospitals'} value={hospitals} />
-        <StatTile icon="wrench" label={hi ? 'गैराज' : 'Garages'} value={garages} />
-        <StatTile icon="check-circle" tone="good" label={hi ? 'कैशलेस उपलब्ध' : 'Cashless available'} value={cashless} hint={hi ? `${cities} शहरों में` : `Across ${cities} ${cities === 1 ? 'city' : 'cities'}`} />
-      </section>
-
       <div className="cp-cols">
         <div className="pg-stack pg-stack--loose">
           <nav aria-label={hi ? 'नेटवर्क फ़िल्टर' : 'Network filters'} className="pg-stack pg-stack--tight">
