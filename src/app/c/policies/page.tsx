@@ -4,8 +4,11 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerPolicies } from '@/server/read/customer';
 import { customerOverview, customerPolicyExtras } from '@/server/read/customer-overview';
-import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, Meter, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
+import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
+
+// Active policies and total cover are on the home page (/c); how much cover is used is on each policy's page. This
+// list keeps the yearly premium and the people covered, which show nowhere else as totals.
 
 const TONE: Record<string, StatusTone> = { active: 'good', grace: 'warning', lapsed: 'critical', renewed: 'info', expired: 'neutral', cancelled: 'neutral', ported_out: 'neutral' };
 
@@ -24,7 +27,6 @@ export default async function PoliciesPage() {
   const status: Record<string, string> = hi
     ? { active: 'सक्रिय', grace: 'ग्रेस अवधि में', lapsed: 'लैप्स', renewed: 'रिन्यू हुई', expired: 'समाप्त', cancelled: 'रद्द', ported_out: 'दूसरे बीमाकर्ता को गई' }
     : { active: 'Active', grace: 'In grace period', lapsed: 'Lapsed', renewed: 'Renewed', expired: 'Expired', cancelled: 'Cancelled', ported_out: 'Moved to another insurer' };
-  const usage = new Map(overview.usage.map((u) => [u.policyNo, u]));
   const members = policies.reduce((n, p) => n + (extras[p.policyNo]?.memberCount ?? 0), 0);
   const healthCount = policies.filter((p) => p.line === 'health').length;
   const motorCount = policies.length - healthCount;
@@ -38,8 +40,6 @@ export default async function PoliciesPage() {
       {policies.length ? (
         <>
           <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-            <StatTile icon="umbrella" label={hi ? 'सक्रिय पॉलिसियाँ' : 'Active policies'} value={overview.totals.activePolicies} hint={hi ? `कुल ${overview.totals.totalPolicies}` : `${overview.totals.totalPolicies} in total`} />
-            <StatTile icon="shield-check" label={hi ? 'कुल कवर' : 'Total cover'} value={<Amount paise={overview.totals.activeSumInsuredPaise} locale={locale} size="lg" />} hint={hi ? 'सक्रिय पॉलिसियाँ' : 'Active policies'} />
             <StatTile icon="rupee" label={hi ? 'वार्षिक प्रीमियम' : 'Yearly premium'} value={<Amount paise={overview.totals.activePremiumPaise} locale={locale} size="lg" />} hint={hi ? 'सक्रिय पॉलिसियाँ' : 'Active policies'} />
             <StatTile icon="users" label={hi ? 'कवर किए गए सदस्य' : 'People covered'} value={members} hint={hi ? `${healthCount} स्वास्थ्य, ${motorCount} मोटर` : `${healthCount} health, ${motorCount} motor`} />
           </section>
@@ -47,8 +47,6 @@ export default async function PoliciesPage() {
           <ul className="cp-grid cp-grid--lg" role="list">
             {policies.map((policy) => {
               const x = extras[policy.policyNo];
-              const u = usage.get(policy.policyNo);
-              const pct = u && u.sumInsuredPaise > 0 ? Math.min(100, Math.round((u.paidPaise / u.sumInsuredPaise) * 100)) : 0;
               return (
                 <li key={policy.id}>
                   <Card>
@@ -67,8 +65,6 @@ export default async function PoliciesPage() {
                         {x && policy.line === 'health' ? <div><dt>{hi ? 'कवर किए गए सदस्य' : 'People covered'}</dt><dd>{x.memberCount}</dd></div> : null}
                         {x ? <div><dt>{hi ? 'कवर की अवधि' : 'Cover period'}</dt><dd>{formatDate(x.periodStart, locale)} – {formatDate(policy.periodEnd, locale)}</dd></div> : <div><dt>{hi ? 'कवर समाप्त' : 'Cover ends'}</dt><dd>{formatDate(policy.periodEnd, locale)}</dd></div>}
                       </dl>
-                      {u ? <Meter value={pct} label={hi ? 'कवर के मुकाबले भुगतान' : 'Paid out against cover'} tone="good" bands={[{ upTo: 100, label: '%' }]} locale={locale}
-                        hint={hi ? `इस पॉलिसी पर ${u.claimCount} क्लेम` : `${u.claimCount} claim${u.claimCount === 1 ? '' : 's'} on this policy`} /> : null}
                       {x && x.addOns.length ? (
                         <div className="pg-cluster">
                           <span className="pg-small pg-muted">{hi ? 'ऐड-ऑन' : 'Add-ons'}</span>

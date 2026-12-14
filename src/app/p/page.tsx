@@ -8,7 +8,7 @@ import { partnerHome } from '@/server/read/portal-home';
 import { Card, CardBody, CardHeader, EmptyState, PageHeader, RenewalStatusChip } from '@/ui';
 import { HomeClaimQueue } from '../_shell/HomeClaimQueue';
 import {
-  ClaimMixCard, ClaimsTrendCard, HelpCard, OverviewKpis, PaidTrendCard, RecentActivityCard, AnnouncementsCard, guideRole,
+  ClaimMixCard, ClaimsTrendCard, HelpCard, OverviewKpis, RecentActivityCard, AnnouncementsCard, guideRole,
 } from './_components/blocks';
 import { copyFor } from './_components/copy';
 
@@ -57,9 +57,9 @@ export default async function PartnerHome() {
         </aside>
       </div>
 
+      {/* The payments-received trend lives on /p/payments only. */}
       <div className="pp-insights">
         <ClaimsTrendCard overview={overview} locale={locale} />
-        <PaidTrendCard overview={overview} locale={locale} />
         <HelpCard role={guideRole(actor.roles)} locale={locale} />
       </div>
     </div>

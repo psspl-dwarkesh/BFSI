@@ -1,16 +1,17 @@
-// C2 Home dashboard: summary stats, policy cards with usage, open-claim tracker, renewal, recent activity and help.
+// C2 Home dashboard: summary stats, policy cards, open-claim tracker, renewal, recent activity and help. How much of
+// the cover is used shows on the policy page only.
 import Link from 'next/link';
 import { requirePortal } from '@/server/portal';
 import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { customerDashboard, type PolicyCard } from '@/server/read/customer';
-import { customerOverview, type CustomerOverview } from '@/server/read/customer-overview';
+import { customerOverview } from '@/server/read/customer-overview';
 import { renewalCtas, type RenewalCta } from '@/server/domain/renewals/checkout';
 import { randomUUID } from 'node:crypto';
 import { OneStepRenew } from './renew/OneStepRenew';
 import { getLocale, formatDate, getDictionary } from '@/i18n';
 import {
-  PageHeader, Card, CardHeader, CardBody, StatTile, Meter, Timeline, StatusChip, ClaimStatusChip, PromiseClock, Amount, ButtonLink, EmptyState, Alert, Icon,
+  PageHeader, Card, CardHeader, CardBody, StatTile, Timeline, StatusChip, ClaimStatusChip, PromiseClock, Amount, ButtonLink, EmptyState, Alert, Icon,
   type StatusTone, type IconName,
 } from '@/ui';
 import type { ClaimStatus } from '@/server/core/types';
@@ -34,7 +35,6 @@ const COPY = {
     kpiPolicies: 'Active policies', kpiOf: (n: number) => `${n} on your account`, kpiCover: 'Total cover', kpiCoverHint: 'Sum insured across active policies',
     kpiClaims: 'Open claims', kpiClaimsHint: (n: number) => `${n} settled so far`, kpiRenewal: 'Next renewal', kpiNoRenewal: 'Nothing due', kpiNoRenewalHint: 'No renewal is open right now',
     kpiDays: (d: number) => (d > 0 ? `In ${d} day${d === 1 ? '' : 's'}` : d === 0 ? 'Due today' : `${-d} day${d === -1 ? '' : 's'} overdue`),
-    usedLabel: 'Paid out against cover', usedHint: (n: number) => `${n} claim${n === 1 ? '' : 's'} on this policy`,
     renewalTitle: 'Renewal', renewalBody: 'Renew early to keep your benefits and bonus running without a break.', renewalNone: 'No renewal is open. We will remind you before your cover ends.',
     reviewRenewal: 'Review and renew',
     specialist: (name: string | null) => (name ? `${name} will help you with this renewal.` : 'A specialist from our team will help you with this renewal.'),
@@ -57,7 +57,6 @@ const COPY = {
     kpiPolicies: 'सक्रिय पॉलिसियाँ', kpiOf: (n: number) => `आपके खाते पर ${n}`, kpiCover: 'कुल कवर', kpiCoverHint: 'सक्रिय पॉलिसियों की कुल बीमा राशि',
     kpiClaims: 'खुले क्लेम', kpiClaimsHint: (n: number) => `अब तक ${n} निपटे`, kpiRenewal: 'अगला रिन्यूअल', kpiNoRenewal: 'कुछ बाकी नहीं', kpiNoRenewalHint: 'अभी कोई रिन्यूअल खुला नहीं है',
     kpiDays: (d: number) => (d > 0 ? `${d} दिन में` : d === 0 ? 'आज देय' : `${-d} दिन की देरी`),
-    usedLabel: 'कवर के मुकाबले भुगतान', usedHint: (n: number) => `इस पॉलिसी पर ${n} क्लेम`,
     renewalTitle: 'रिन्यूअल', renewalBody: 'जल्दी रिन्यू करें ताकि आपके लाभ और बोनस बिना रुकावट चलते रहें।', renewalNone: 'कोई रिन्यूअल खुला नहीं है। कवर खत्म होने से पहले हम याद दिलाएँगे।',
     reviewRenewal: 'देखें और रिन्यू करें',
     specialist: (name: string | null) => (name ? `${name} इस रिन्यूअल में आपकी मदद करेंगे।` : 'हमारी टीम का एक विशेषज्ञ इस रिन्यूअल में आपकी मदद करेगा।'),
@@ -86,7 +85,6 @@ export default async function CustomerHome() {
   });
   const firstName = actor.name.split(' ')[0];
   const labels = getDictionary(locale).claimStatus;
-  const usage = new Map(overview.usage.map((u) => [u.policyNo, u]));
   const renewal = overview.nextRenewal;
   const renewalCta = renewal ? ctas[renewal.renewalNo] : undefined;
 
@@ -122,7 +120,7 @@ export default async function CustomerHome() {
             <h2 id="policies-title" className="pg-section-title">{t.policies}</h2>
             {data.policies.length ? (
               <ul className="cp-grid" role="list">
-                {data.policies.map((p) => <li key={p.id}><PolicyTile p={p} usage={usage.get(p.policyNo)} locale={locale} t={t} /></li>)}
+                {data.policies.map((p) => <li key={p.id}><PolicyTile p={p} locale={locale} t={t} /></li>)}
               </ul>
             ) : <EmptyState title={t.noPolicies} icon="umbrella" headingLevel={3} />}
           </section>
@@ -227,8 +225,7 @@ function QuickLink({ href, icon, label, hint }: { href: string; icon: IconName; 
   );
 }
 
-function PolicyTile({ p, usage, locale, t }: { p: PolicyCard; usage: CustomerOverview['usage'][number] | undefined; locale: 'en' | 'hi'; t: Copy }) {
-  const pct = usage && usage.sumInsuredPaise > 0 ? Math.min(100, Math.round((usage.paidPaise / usage.sumInsuredPaise) * 100)) : 0;
+function PolicyTile({ p, locale, t }: { p: PolicyCard; locale: 'en' | 'hi'; t: Copy }) {
   return (
     <Link href={`/c/policies/${p.policyNo}`} className="cp-policy">
       <div className="cp-policy__top">
@@ -248,7 +245,6 @@ function PolicyTile({ p, usage, locale, t }: { p: PolicyCard; usage: CustomerOve
       {p.bonusPaise > 0 ? (
         <div className="cp-policy__figure"><span className="pg-small pg-muted">{t.bonus}</span><Amount paise={p.bonusPaise} locale={locale} variant="payable" /></div>
       ) : null}
-      {usage ? <Meter value={pct} label={t.usedLabel} tone="good" bands={[{ upTo: 100, label: '%' }]} locale={locale} hint={t.usedHint(usage.claimCount)} /> : null}
       <div className="cp-policy__foot">
         {p.daysToRenewal !== null && p.renewalNo ? (
           <StatusChip tone={p.daysToRenewal < 0 ? 'critical' : p.daysToRenewal <= 30 ? 'warning' : 'info'} icon="refresh" size="sm">{t.renewIn(p.daysToRenewal)}</StatusChip>

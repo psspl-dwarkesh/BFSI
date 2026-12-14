@@ -48,32 +48,22 @@ export type ProposalCard = {
 };
 
 export type PlansOverview = {
-  policies: Array<PolicyBenefits & { renewalNo: string | null }>;
   proposals: ProposalCard[];
   catalogue: Array<{ code: string; line: Line; name: Bilingual; summary: Bilingual; fromPaise: number; assumption: Bilingual; own: boolean }>;
 };
 
+/** The plans we sell, each marked when the customer already holds it, and the customer's applications. */
 export async function customerPlansOverview(db: Db, actor: UserActor, at: Date): Promise<PlansOverview> {
-  if (!actor.partyId) return { policies: [], proposals: [], catalogue: [] };
+  if (!actor.partyId) return { proposals: [], catalogue: [] };
   const today = isoDate(at);
-  const [rows, proposals, { catalogue }] = await Promise.all([
-    db.query<PolicyRow & { renewalNo: string | null }>(
-      `select ${POLICY_COLUMNS},
-              (select r.renewal_no from insure.renewals r where r.policy_id = p.id and r.status not in ('issued','lost','ported_out','cancelled','declined') order by r.due_date desc limit 1) as "renewalNo"
-         from insure.policies p join insure.products pr on pr.code = p.product_code
-        where p.party_id = $1 and p.status in ('active', 'grace')
-        order by p.line, p.period_end`, [actor.partyId]),
+  const [held, proposals, { catalogue }] = await Promise.all([
+    db.query<{ line: Line; planName: string; risk: Record<string, unknown> }>(
+      `select line, plan_name as "planName", risk from insure.policies where party_id = $1 and status in ('active', 'grace')`, [actor.partyId]),
     customerProposals(db, actor),
     loadPlanCatalogue(db),
   ]);
-  const members = await membersOf(db, rows.map((r) => r.id));
-  const policies = rows.map((r) => {
-    const plan = planForPolicy(catalogue, { line: r.line, planName: r.planName, planCode: planCodeOf(r.risk) });
-    return { ...policyBenefits({ ...r, members: members.get(r.id) ?? [] }, plan, today), renewalNo: r.renewalNo };
-  });
-  const own = new Set(policies.map((p) => p.plan?.code).filter(Boolean));
+  const own = new Set(held.map((h) => planForPolicy(catalogue, { line: h.line, planName: h.planName, planCode: planCodeOf(h.risk) })?.code).filter(Boolean));
   return {
-    policies,
     proposals,
     catalogue: catalogue.plans.map((plan) => {
       const ex = examplePrice(plan, today);

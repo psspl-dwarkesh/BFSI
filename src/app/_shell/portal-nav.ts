@@ -103,7 +103,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
   admin: () => [
     { label: 'Overview', links: [
       { href: '/admin', label: 'Dashboard', icon: 'home' },
-      { href: '/admin/assistant', label: 'AI insights', icon: 'sparkle' },
+      { href: '/admin/assistant', label: 'Ask the console', icon: 'sparkle' },
     ] },
     { label: 'People', links: [
       { href: '/admin/users', label: 'Users & roles', icon: 'users', roles: ['user_admin', 'security_admin'] },
@@ -115,7 +115,6 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/admin/thresholds', label: 'Thresholds', icon: 'toggle', roles: ['threshold_owner'] },
       { href: '/admin/templates', label: 'Templates', icon: 'mail', roles: ['template_admin'] },
       { href: '/admin/models', label: 'Model registry', icon: 'activity', roles: ['model_owner'] },
-      { href: '/admin/plans', label: 'Plans & pricing', icon: 'layers', roles: ['rules_configurator', 'threshold_owner', 'model_owner'] },
     ] },
     { label: 'Network', links: [
       { href: '/admin/network', label: 'Partner network', icon: 'hospital', roles: ['network_admin'] },

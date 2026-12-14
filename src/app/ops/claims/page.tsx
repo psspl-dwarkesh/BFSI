@@ -1,6 +1,7 @@
 // O2 · Claims list — every claim in the signed-in staff member's line and region, open work first.
 // Search, status filter and CSV export are handled client-side in ClaimsBrowser. The side column summarises the
-// same scope: where open claims sit and how the promise clocks stand. Recent activity lives on My queue.
+// same scope: where open claims sit and how the promise clocks stand. Recent activity is on My queue (/ops) and the
+// claimed value of open claims on the manager dashboards, so neither repeats here.
 import type { Metadata } from 'next';
 import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { clockOffsetMs } from '@/server/clock';
@@ -8,7 +9,7 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { opsClaimsList } from '@/server/read/ops';
 import { opsClaimMix } from '@/server/read/ops-overview';
-import { Amount, BarChart, Badge, Card, CardBody, Donut, EmptyState, PageHeader, StatTile } from '@/ui';
+import { BarChart, Card, CardBody, Donut, EmptyState, PageHeader, StatTile } from '@/ui';
 import { CLAIM_TYPE_LABELS } from '../labels';
 import { LINE_LABELS, isOpenStatus } from '../parts';
 import { ClaimsBrowser } from './ClaimsBrowser';
@@ -16,8 +17,11 @@ import { ClaimsBrowser } from './ClaimsBrowser';
 export const metadata: Metadata = { title: 'Claims' };
 export const dynamic = 'force-dynamic';
 
-export default async function OpsClaimsPage() {
+export default async function OpsClaimsPage({ searchParams }: { searchParams: Promise<{ policy?: string | string[] }> }) {
   const actor = await requirePortal('ops');
+  // A link from another desk (service requests) can open the list already searched for one policy number.
+  const policyParam = (await searchParams).policy;
+  const initialQuery = typeof policyParam === 'string' ? policyParam.trim().slice(0, 40) : '';
   const { rows, offsetMs, mix } = await read(async (db, at) => {
     const [rows, offsetMs, mix] = await Promise.all([
       opsClaimsList(db, actor, at),
@@ -26,7 +30,6 @@ export default async function OpsClaimsPage() {
     ]);
     return { rows, offsetMs, mix };
   });
-  const open = rows.filter((r) => !['paid', 'closed', 'rejected', 'withdrawn', 'closed_awaiting_documents'].includes(r.status));
   const statusData = mix.byStatus.filter((s) => isOpenStatus(s.status)).map((s) => ({ label: CLAIM_STATUS_LABELS[s.status], value: s.count }));
   const typeData = mix.byType.map((t) => ({ label: CLAIM_TYPE_LABELS[t.type] ?? t.type, value: t.count }));
   const lineSegments = mix.byLine.map((l) => ({ label: LINE_LABELS[l.line] ?? l.line, value: l.count }));
@@ -36,7 +39,7 @@ export default async function OpsClaimsPage() {
       <PageHeader
         title="Claims"
         subtitle="Every claim in your line and region. Open work is listed first, then closed claims."
-        meta={[<span key="n"><Badge tone="outline">{open.length} open</Badge></span>, <span key="t">{rows.length} in scope</span>]}
+        meta={[<span key="t">{rows.length} in scope</span>]}
       />
 
       <div className="ops-kpis">
@@ -44,13 +47,12 @@ export default async function OpsClaimsPage() {
         <StatTile label="On track" value={mix.onTrack} tone="good" icon="check-circle" />
         <StatTile label="At risk, under 12h" value={mix.atRisk} tone={mix.atRisk ? 'warning' : 'neutral'} icon="clock" />
         <StatTile label="Breached" value={mix.breached} tone={mix.breached ? 'critical' : 'good'} icon="alert" />
-        <StatTile label="Claimed, open claims" value={<Amount paise={mix.openClaimedPaise} />} icon="bank" />
         <StatTile label="Closed or paid" value={mix.closedRecently} icon="check-circle" />
       </div>
 
       <div className="ops-split">
         <Card><CardBody>
-          <ClaimsBrowser rows={rows} offsetMs={offsetMs} />
+          <ClaimsBrowser key={initialQuery} rows={rows} offsetMs={offsetMs} initialQuery={initialQuery} />
         </CardBody></Card>
 
         <div className="ops-side">

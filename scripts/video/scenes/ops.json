@@ -1053,7 +1053,7 @@
         {
           "do": "hover",
           "target": {
-            "text": "Breaching now",
+            "text": "Open claims",
             "exact": true
           },
           "hold": 1000

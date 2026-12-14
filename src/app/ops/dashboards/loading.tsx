@@ -9,7 +9,7 @@ export default function Loading() {
       </div>
       <section className="pg-grid pg-grid--wide" aria-busy="true">
         <span className="visually-hidden" role="status">Loading dashboards…</span>
-        {Array.from({ length: 5 }, (_, i) => (
+        {Array.from({ length: 4 }, (_, i) => (
           <Card key={i}><CardBody><Skeleton width="50%" height={14} /><Skeleton width="30%" height={28} /></CardBody></Card>
         ))}
       </section>

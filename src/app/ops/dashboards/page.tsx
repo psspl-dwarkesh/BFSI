@@ -1,5 +1,6 @@
 // O12 · Manager dashboards: the bottleneck view (claims by status), an SLA heat map by stage, team workload, and the
-// kill switches a claims manager pulls to send every case at a decision point to a person.
+// kill switches a claims manager pulls to send every case at a decision point to a person. Breaches show in the heat
+// map and complaint counts on /ops/grievances, so neither has a headline tile here.
 import type { Metadata } from 'next';
 import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { read } from '@/server/command';
@@ -47,8 +48,6 @@ export default async function OpsDashboardsPage() {
         actions={<ButtonLink href="/ops/analytics" variant="secondary" icon="chart">Claims analytics</ButtonLink>} />
       <div className="ops-kpis">
         <StatTile label="Open claims" value={d.openClaims} href="/ops/claims" icon="file-text" trend={x.intakeWeekly} trendLabel="Claims registered per week, last 8 weeks" />
-        <StatTile label="Breaching now" value={d.breaching} tone={d.breaching ? 'critical' : 'good'} icon="alert" />
-        <StatTile label="Open grievances" value={d.openGrievances} tone={d.openGrievances ? 'warning' : 'neutral'} href="/ops/grievances" icon="gavel" />
         <StatTile label="Payments pending" value={d.pendingPayments} tone={d.pendingPayments ? 'info' : 'neutral'} href="/ops/payments" icon="bank" />
         <StatTile label="Open fraud alerts" value={d.openFraud} tone={d.openFraud ? 'warning' : 'neutral'} href="/ops/fraud" icon="shield-check" />
         <StatTile label="Claimed, open claims" value={<Amount paise={x.openClaimedPaise} />} icon="rupee" />

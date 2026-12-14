@@ -1,12 +1,11 @@
-// Plans: the customer's current plans and benefits in plain words, their applications, and the plans we sell.
+// Plans: the customer's applications and the plans we sell. Their own cover is on Policies (/c/policies).
 import Link from 'next/link';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerPlansOverview } from '@/server/read/plans';
-import { Amount, Badge, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, StatusChip } from '@/ui';
+import { Amount, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, StatusChip } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
-import { BenefitSummary } from './_components/Benefits';
 import { PROPOSAL_STATUS, statusLabel, t } from './copy';
 import './plans.css';
 
@@ -25,7 +24,7 @@ export default async function PlansPage() {
     <div className="pg">
       <PageHeader
         title={hi ? 'प्लान' : 'Plans'}
-        subtitle={hi ? 'आपके प्लान और उनके लाभ आसान शब्दों में, और हमारे दूसरे प्लान।' : 'Your plans and what they cover, in plain words, and the other plans we offer.'}
+        subtitle={hi ? 'हमारे प्लान और आपके आवेदन। आपका अपना कवर पॉलिसी में है।' : 'The plans we offer and your applications. Your own cover is under Policies.'}
         actions={<ButtonLink href="/c/plans/compare" icon="scale">{hi ? 'प्लान की तुलना करें' : 'Compare plans'}</ButtonLink>}
       />
 
@@ -50,39 +49,6 @@ export default async function PlansPage() {
           </CardBody>
         </Card>
       ) : null}
-
-      <section className="pg-stack" aria-labelledby="pl-mine">
-        <h2 id="pl-mine" className="pg-section-title">{hi ? 'आपके प्लान' : 'Your plans'}</h2>
-        {v.policies.length ? (
-          <div className="pg-stack pg-stack--loose">
-            {v.policies.map((b) => (
-              <Card key={b.policyNo}>
-                <CardHeader
-                  title={b.plan ? t(b.plan.name, hi) : b.planName}
-                  subtitle={<><span className="pg-num">{b.policyNo}</span>{b.plan ? ` · ${t(b.plan.summary, hi)}` : ''}</>}
-                  icon={b.line === 'health' ? 'heart-pulse' : 'car'}
-                  actions={<ButtonLink href={`/c/plans/benefits/${b.policyNo}`} size="sm" iconEnd="arrow-right">{hi ? 'सभी लाभ देखें' : 'See all benefits'}</ButtonLink>}
-                />
-                <CardBody className="pg-stack">
-                  <BenefitSummary b={b} locale={locale} />
-                  {b.status === 'grace' || b.renewalNo ? (
-                    <div className="pg-cluster">
-                      {b.status === 'grace' ? <StatusChip tone="warning" size="sm">{hi ? 'ग्रेस अवधि में' : 'In grace period'}</StatusChip> : null}
-                      {b.renewalNo ? <ButtonLink href={`/c/renew/${b.renewalNo}`} size="sm" variant="secondary" icon="refresh">{hi ? 'रिन्यूअल देखें' : 'See your renewal'}</ButtonLink> : null}
-                    </div>
-                  ) : null}
-                </CardBody>
-              </Card>
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon="umbrella"
-            title={hi ? 'अभी आपके पास कोई सक्रिय प्लान नहीं है' : 'You have no active plan right now'}
-            body={hi ? 'नीचे कोई प्लान चुनें, कीमत देखें और कुछ ही मिनटों में खरीदें।' : 'Pick a plan below, see the price and buy it in a few minutes.'}
-          />
-        )}
-      </section>
 
       <section className="pg-stack" aria-labelledby="pl-buy">
         <div className="pg-cluster pg-cluster--between">

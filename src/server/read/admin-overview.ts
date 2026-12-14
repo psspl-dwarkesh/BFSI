@@ -2,7 +2,6 @@
 // audit and event volume. Read-only aggregates, called through read() by the admin server components.
 import 'server-only';
 import type { Db } from '../db.ts';
-import { withKnownPoints, type KillSwitchRow } from '../domain/kill-switches.ts';
 
 export type DayCount = { day: string; count: number };
 export type LabelCount = { label: string; count: number };
@@ -21,23 +20,22 @@ function perDay(db: Db, table: 'audit_events' | 'domain_events' | 'login_events'
 
 export type AdminHomeOverview = {
   roleCounts: LabelCount[];
-  people: { total: number; active: number; mfaEnrolled: number };
+  people: { active: number; mfaEnrolled: number };
   pendingGrants: number;
   reviews: { total: number; pending: number; overdue: number };
   inFlight: Array<{ id: string; kind: string; key: string; version: number; state: string; reason: string; authorName: string | null; at: string }>;
   configByKind: Array<{ kind: string; live: number; inFlight: number }>;
-  killSwitches: { total: number; paused: number };
   auditPerDay: DayCount[];
   audit7d: number;
 };
 
 export async function adminHomeOverview(db: Db, nowIso: string): Promise<AdminHomeOverview> {
-  const [roleCounts, people, pendingGrants, reviews, inFlight, configByKind, killSwitches, auditPerDay] = await Promise.all([
+  const [roleCounts, people, pendingGrants, reviews, inFlight, configByKind, auditPerDay] = await Promise.all([
     db.query<LabelCount>(
       `select role as label, count(*)::int as count from insure.role_assignments
         where status = 'active' group by role order by count(*) desc, role`),
-    db.maybe<{ total: number; active: number; mfaEnrolled: number }>(
-      `select count(*)::int as total, count(*) filter (where active)::int as active,
+    db.maybe<{ active: number; mfaEnrolled: number }>(
+      `select count(*) filter (where active)::int as active,
               count(*) filter (where active and mfa_enrolled)::int as "mfaEnrolled" from insure.users`),
     db.maybe<{ n: number }>(`select count(*)::int as n from insure.role_assignments where status = 'pending_approval'`),
     db.maybe<{ total: number; pending: number; overdue: number }>(
@@ -54,18 +52,14 @@ export async function adminHomeOverview(db: Db, nowIso: string): Promise<AdminHo
       `select kind, count(distinct key) filter (where state = 'live')::int as live,
               count(*) filter (where state in ('draft','tested','approved','scheduled'))::int as "inFlight"
          from insure.config_items group by kind order by kind`),
-    db.query<KillSwitchRow>(
-      `select decision_point as "decisionPoint", scope, active, reason, changed_at::text as "changedAt" from insure.kill_switches`)
-      .then((rows) => { const all = withKnownPoints(rows); return { total: all.length, paused: all.filter((k) => k.active).length }; }),
     perDay(db, 'audit_events', 'at', nowIso, 14),
   ]);
   return {
     roleCounts,
-    people: people ?? { total: 0, active: 0, mfaEnrolled: 0 },
+    people: people ?? { active: 0, mfaEnrolled: 0 },
     pendingGrants: pendingGrants?.n ?? 0,
     reviews: reviews ?? { total: 0, pending: 0, overdue: 0 },
     inFlight, configByKind,
-    killSwitches,
     auditPerDay,
     audit7d: auditPerDay.slice(-7).reduce((n, d) => n + d.count, 0),
   };

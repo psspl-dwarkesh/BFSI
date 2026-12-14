@@ -10,7 +10,7 @@ export default async function Loading() {
         <Skeleton width="16rem" height="1.75rem" />
       </div>
       <div className="pg-stack" aria-busy="true">
-        <SkeletonCard label={hi ? 'आपके प्लान लोड हो रहे हैं…' : 'Loading your plans…'} />
+        <SkeletonCard label={hi ? 'प्लान लोड हो रहे हैं…' : 'Loading plans…'} />
         <Card><CardBody><Skeleton width="30%" height="1.125rem" /><Skeleton lines={4} /></CardBody></Card>
       </div>
     </div>
