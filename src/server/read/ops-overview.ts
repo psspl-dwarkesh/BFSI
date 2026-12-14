@@ -117,74 +117,6 @@ export function opsRecentActivity(db: Db, actor: UserActor, at: Date) {
 }
 
 // ================================================================ Approvals (scoped)
-export type OpsApprovalMix = {
-  total: number;
-  totalPaise: number;
-  byKind: Array<{ kind: string; count: number; paise: number }>;
-  byStatus: Array<{ status: string; count: number }>;
-  decidedRecently: Array<{ status: string; count: number }>;
-};
-
-export async function opsApprovalMix(db: Db, actor: UserActor, at: Date): Promise<OpsApprovalMix> {
-  const nowIso = at.toISOString();
-  const scope = claimScope(actor, 2, nowIso);
-  const rows = await db.query<{ kind: string; status: string; count: number; paise: number }>(
-    `select rc.kind, rc.status, count(*)::int as count, coalesce(sum(rc.amount_paise), 0)::float8 as paise
-       from insure.recommendations rc
-       join insure.claims c on c.id = rc.claim_id
-       join insure.policies p on p.id = c.policy_id
-       join insure.parties py on py.id = p.party_id
-      where (rc.status in ('pending_manager','pending_committee') or rc.recommended_at > $1::timestamptz - interval '30 days') and ${scope.sql}
-      group by 1, 2`,
-    [nowIso, ...scope.params],
-  );
-  const pending = rows.filter((r) => r.status === 'pending_manager' || r.status === 'pending_committee');
-  const kinds = new Map<string, { count: number; paise: number }>();
-  const statuses = new Map<string, number>();
-  for (const r of pending) {
-    const k = kinds.get(r.kind) ?? { count: 0, paise: 0 };
-    kinds.set(r.kind, { count: k.count + r.count, paise: k.paise + r.paise });
-    statuses.set(r.status, (statuses.get(r.status) ?? 0) + r.count);
-  }
-  const recent = new Map<string, number>();
-  for (const r of rows.filter((x) => x.status === 'decided' || x.status === 'returned')) recent.set(r.status, (recent.get(r.status) ?? 0) + r.count);
-  return {
-    total: pending.reduce((n, r) => n + r.count, 0),
-    totalPaise: pending.reduce((n, r) => n + r.paise, 0),
-    byKind: [...kinds.entries()].map(([kind, v]) => ({ kind, ...v })).sort((a, b) => b.count - a.count),
-    byStatus: [...statuses.entries()].map(([status, count]) => ({ status, count })),
-    decidedRecently: [...recent.entries()].map(([status, count]) => ({ status, count })),
-  };
-}
-
-// ================================================================ Fraud (scoped)
-export type OpsFraudMix = {
-  byBand: Array<{ band: string; count: number }>;
-  byStatus: Array<{ status: string; count: number }>;
-  byLayer: Array<{ layer: string; count: number }>;
-  avgOpenScore: number | null;
-  oldestOpenAt: string | null;
-};
-
-export async function opsFraudMix(db: Db, actor: UserActor, at: Date): Promise<OpsFraudMix> {
-  const scope = claimScope(actor, 1, at.toISOString());
-  const base = `from insure.fraud_alerts fa
-       join insure.claims c on c.id = fa.claim_id
-       join insure.policies p on p.id = c.policy_id
-       join insure.parties py on py.id = p.party_id
-      where ${scope.sql}`;
-  const [byBand, byStatus, byLayer, open] = await Promise.all([
-    db.query<{ band: string; count: number }>(`select fa.band, count(*)::int as count ${base} group by 1`, [...scope.params]),
-    db.query<{ status: string; count: number }>(`select fa.status, count(*)::int as count ${base} group by 1`, [...scope.params]),
-    db.query<{ layer: string; count: number }>(
-      `select l.layer, count(*)::int as count ${base.replace('where', ', unnest(fa.layers) as l(layer) where')} group by 1 order by 2 desc`, [...scope.params]),
-    db.maybe<{ avg: number | null; oldest: string | null }>(
-      `select avg(fa.score)::float8 as avg, min(fa.raised_at)::text as oldest ${base} and fa.status = 'open'`, [...scope.params]),
-  ]);
-  return { byBand, byStatus, byLayer, avgOpenScore: open?.avg ?? null, oldestOpenAt: open?.oldest ?? null };
-}
-
-// ================================================================ Pre-authorisation
 export type OpsPreauthMix = {
   byStatus: Array<{ status: string; count: number }>;
   overdue: number;
@@ -254,29 +186,6 @@ export async function opsGrievanceMix(db: Db, at: Date): Promise<OpsGrievanceMix
 }
 
 // ================================================================ Retention
-export type OpsRetentionMix = {
-  byClass: Array<{ class: string; count: number }>;
-  byPlaybook: Array<{ playbook: string; count: number }>;
-  outcomes: Array<{ outcome: string; count: number }>;
-  firstContactOverdue: number;
-  contacted: number;
-};
-
-export async function opsRetentionMix(db: Db, at: Date): Promise<OpsRetentionMix> {
-  const nowIso = at.toISOString();
-  const [byClass, byPlaybook, outcomes, totals] = await Promise.all([
-    db.query<{ class: string; count: number }>(`select class, count(*)::int as count from insure.retention_cases where status <> 'closed' group by 1`),
-    db.query<{ playbook: string; count: number }>(`select playbook, count(*)::int as count from insure.retention_cases where status <> 'closed' group by 1 order by 2 desc`),
-    db.query<{ outcome: string; count: number }>(`select outcome, count(*)::int as count from insure.retention_cases where status = 'closed' and outcome is not null group by 1 order by 2 desc`),
-    db.maybe<{ overdue: number; contacted: number }>(
-      `select count(*) filter (where first_contact_at is null and first_contact_due_at < $1::timestamptz)::int as overdue,
-              count(*) filter (where first_contact_at is not null)::int as contacted
-         from insure.retention_cases where status <> 'closed'`, [nowIso]),
-  ]);
-  return { byClass, byPlaybook, outcomes, firstContactOverdue: totals?.overdue ?? 0, contacted: totals?.contacted ?? 0 };
-}
-
-// ================================================================ Renewals
 export type OpsRenewalMix = {
   /** Open renewals falling due: overdue, then the next weeks, then later. */
   dueBuckets: Array<{ label: string; count: number }>;

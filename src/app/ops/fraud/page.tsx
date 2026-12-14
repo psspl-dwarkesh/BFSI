@@ -6,9 +6,8 @@ import { formatDate } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsFraudAlerts, opsInvestigations } from '@/server/read/ops';
-import { opsFraudMix } from '@/server/read/ops-overview';
 import { opsFraudNetwork } from '@/server/read/fraud-network';
-import { BarChart, Badge, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
 import { CASE_OUTCOME_LABELS, FRAUD_CATEGORY_LABELS, FRAUD_STATUS_LABELS, titleCase } from '../labels';
 import { FraudDispositionForm } from './FraudDispositionForm';
 import { ApproveOutcomeForm, RecordOutcomeForm } from './InvestigationForms';
@@ -21,21 +20,12 @@ const BAND_TONE = { high: 'critical', medium: 'warning', low: 'neutral' } as con
 
 export default async function OpsFraudPage() {
   const actor = await requirePageRole('ops', 'fraud_investigator', 'claims_manager');
-  const { rows, mix, cases, network, nowMs } = await read(async (db, at) => {
-    const [rows, mix, cases, network] = await Promise.all([opsFraudAlerts(db, actor, at), opsFraudMix(db, actor, at), opsInvestigations(db, actor, at), opsFraudNetwork(db, actor, at)]);
-    return { rows, mix, cases, network, nowMs: at.getTime() };
+  const { rows, cases, network, nowMs } = await read(async (db, at) => {
+    const [rows, cases, network] = await Promise.all([opsFraudAlerts(db, actor, at), opsInvestigations(db, actor, at), opsFraudNetwork(db, actor, at)]);
+    return { rows, cases, network, nowMs: at.getTime() };
   });
   const isInvestigator = actor.roles.includes('fraud_investigator');
   const isManager = actor.roles.includes('claims_manager');
-  const BAND_ORDER = ['high', 'medium', 'low'];
-  const bandSegments = [...mix.byBand].sort((a, b) => BAND_ORDER.indexOf(a.band) - BAND_ORDER.indexOf(b.band)).map((b) => ({ label: titleCase(b.band), value: b.count }));
-  const layerData = mix.byLayer.map((l) => ({ label: titleCase(l.layer), value: l.count }));
-  const statusData = mix.byStatus.map((s) => ({ label: FRAUD_STATUS_LABELS[s.status] ?? titleCase(s.status), value: s.count }));
-  const statusCount = (st: string) => mix.byStatus.find((s) => s.status === st)?.count ?? 0;
-  const total = mix.byStatus.reduce((n, s) => n + s.count, 0);
-  const open = rows.filter((r) => r.status === 'open').length;
-  const high = rows.filter((r) => r.band === 'high').length;
-
   const columns: DataTableColumn<(typeof rows)[number]>[] = [
     { key: 'alertNo', header: 'Alert', rowHeader: true, render: (r) => <span className="pg-num">{r.alertNo}</span> },
     { key: 'claimNo', header: 'Claim', render: (r) => <Link href={`/ops/claims/${r.claimNo}`} className="pg-num">{r.claimNo}</Link> },
@@ -51,15 +41,6 @@ export default async function OpsFraudPage() {
   return (
     <div className="pg">
       <PageHeader title="Fraud alerts" subtitle="Model-raised alerts for claims in your scope. Highest score and open alerts first." />
-      <div className="ops-kpis">
-        <StatTile label="Open alerts" value={open} tone={open ? 'warning' : 'neutral'} icon="shield-check" />
-        <StatTile label="High band" value={high} tone={high ? 'critical' : 'neutral'} icon="alert" />
-        <StatTile label="Average open score" value={mix.avgOpenScore != null ? Math.round(mix.avgOpenScore) : '0'} icon="activity" />
-        <StatTile label="Cases opened" value={statusCount('case_opened')} icon="briefcase" />
-        <StatTile label="Dismissed" value={statusCount('dismissed')} icon="x-circle" />
-        <StatTile label="Total in scope" value={total} icon="list" />
-      </div>
-      <div className="ops-split">
       <Card><CardBody>
         <DataTable
           caption="Fraud alert queue"
@@ -70,24 +51,6 @@ export default async function OpsFraudPage() {
           columns={columns}
         />
       </CardBody></Card>
-        <div className="ops-side">
-          <Card><CardBody>
-            {bandSegments.length
-              ? <Donut title="Alerts by band" segments={bandSegments} centerLabel="Alerts" />
-              : <EmptyState title="No alerts" compact icon="shield-check" />}
-          </CardBody></Card>
-          <Card><CardBody>
-            {layerData.length
-              ? <BarChart title="Alerts by detection layer" data={layerData} categoryLabel="Layer" valueLabel="Alerts" />
-              : <EmptyState title="No layers fired" compact icon="layers" />}
-          </CardBody></Card>
-          <Card><CardBody>
-            {statusData.length
-              ? <BarChart title="Alerts by outcome" data={statusData} categoryLabel="Status" valueLabel="Alerts" />
-              : <EmptyState title="No alerts" compact icon="list" />}
-          </CardBody></Card>
-        </div>
-      </div>
 
       <Card id="network">
         <CardHeader title="Network view" icon="network"
