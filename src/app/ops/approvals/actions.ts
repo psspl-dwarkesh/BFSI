@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { decideAboveLimit, managerReview, committeeDecide } from '@/server/domain/claims/decisions';
+import { approveConfig, decideRole, rejectConfig } from '@/server/domain/admin';
 
 /** O5: an approver decides a pending above-limit recommendation. */
 export async function decideAboveLimitAction(_previous: string | null, form: FormData): Promise<string | null> {
@@ -55,6 +56,38 @@ export async function committeeDecideAction(_previous: string | null, form: Form
   if (amount && (!Number.isFinite(amountPaise) || (amountPaise ?? 0) < 0)) return 'Enter a valid amount in rupees.';
   if (outcome !== 'approved' && memberIds.length < 2) return 'Select at least two other committee members present (quorum of three).';
   const result = await command('ops.committee_decide', (ctx) => committeeDecide(ctx, recommendationId, { outcome, memberIds, minutes, amountPaise }));
+  if (!result.ok) return result.error;
+  revalidatePath('/ops/approvals');
+  return null;
+}
+
+const adminDecisionFields = z.object({
+  id: z.uuid(),
+  decision: z.enum(['approve', 'reject']),
+  note: z.string().trim().max(500).optional(),
+});
+
+/** The operations manager approves or sends back a configuration change the admin wrote and tested. */
+export async function adminConfigDecisionAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_manager');
+  const parsed = adminDecisionFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Choose approve or reject.';
+  const { id, decision, note } = parsed.data;
+  if (decision === 'reject' && (note ?? '').length < 5) return 'Say why you are sending it back.';
+  const result = await command(`ops.config.${decision}`, (ctx) => (decision === 'approve' ? approveConfig(ctx, id, note ?? '') : rejectConfig(ctx, id, note ?? '')));
+  if (!result.ok) return result.error;
+  revalidatePath('/ops/approvals');
+  return null;
+}
+
+/** The operations manager approves or refuses a role the admin granted. */
+export async function adminRoleDecisionAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_manager');
+  const parsed = adminDecisionFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Choose approve or reject.';
+  const { id, decision, note } = parsed.data;
+  if (decision === 'reject' && (note ?? '').length < 5) return 'Say why you are refusing it.';
+  const result = await command('ops.decide_role', (ctx) => decideRole(ctx, id, decision === 'approve', note ?? ''));
   if (!result.ok) return result.error;
   revalidatePath('/ops/approvals');
   return null;

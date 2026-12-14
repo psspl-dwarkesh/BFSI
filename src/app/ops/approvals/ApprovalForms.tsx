@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react';
 import { Alert } from '@/ui/Alert';
 import { Checkbox, Input, Select, Textarea } from '@/ui/Form';
 import { SubmitButton } from '@/ui/SubmitButton';
-import { decideAboveLimitAction, managerReviewAction, committeeDecideAction } from './actions';
+import { adminConfigDecisionAction, adminRoleDecisionAction, committeeDecideAction, decideAboveLimitAction, managerReviewAction } from './actions';
 
 type CommitteeMember = { id: string; name: string };
 
@@ -90,5 +90,21 @@ export function CommitteeDecideForm({ recommendationId, members }: { recommendat
         <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Saving…">Record decision</SubmitButton></div>
       </form>
     </details>
+  );
+}
+
+/** Approve, or send back with a reason, an admin change that needs a second person. */
+export function AdminDecisionForm({ id, kind }: { id: string; kind: 'config' | 'role' }) {
+  const [error, submit] = useActionState(kind === 'config' ? adminConfigDecisionAction : adminRoleDecisionAction, null);
+  return (
+    <form action={submit} className="pg-stack pg-stack--tight">
+      <input type="hidden" name="id" value={id} />
+      {error ? <Alert tone="critical" role="alert" compact>{error}</Alert> : null}
+      <Textarea name="note" label="Note" hint={kind === 'config' ? 'Needed if you send it back.' : 'Needed if you refuse it.'} rows={2} maxLength={500} />
+      <div className="pg-actions">
+        <SubmitButton name="decision" value="approve" variant="primary" pendingLabel="Saving…">Approve</SubmitButton>
+        <SubmitButton name="decision" value="reject" variant="secondary" pendingLabel="Saving…">{kind === 'config' ? 'Send back' : 'Refuse'}</SubmitButton>
+      </div>
+    </form>
   );
 }

@@ -60,13 +60,15 @@ export async function requestRole(ctx: Ctx, userId: string, role: Role, input: {
      on conflict (user_id, role) do update set status = 'pending_approval', granted_by = excluded.granted_by, approved_by = null, granted_at = excluded.granted_at, expires_at = excluded.expires_at
      returning id`,
     [userId, role, ctx.actor.id, ctx.now.toISOString(), input.expiresAt ?? null, new Date(ctx.now.getTime() + 90 * 86400_000).toISOString()]);
-  await createTask(ctx, { type: 'role_approval', title: `Approve ${ROLE_LABELS[role]} for a user`, recordType: 'role_assignment', recordId: row.id, queueRole: 'security_admin', dueAt: new Date(ctx.now.getTime() + 86400_000), priority: 2 });
+  // An admin's grant goes to the operations manager; a manager's grant goes to the admin. Never the proposer.
+  const approverQueue: Role = hasRole(ctx.actor, 'security_admin', 'user_admin') ? 'claims_manager' : 'security_admin';
+  await createTask(ctx, { type: 'role_approval', title: `Approve ${ROLE_LABELS[role]} for a user`, recordType: 'role_assignment', recordId: row.id, queueRole: approverQueue, dueAt: new Date(ctx.now.getTime() + 86400_000), priority: 2 });
   audit(ctx, 'role.requested', 'user', userId, { role, expiresAt: input.expiresAt ?? null }, input.reason);
   return row.id;
 }
 
 export async function decideRole(ctx: Ctx, assignmentId: string, approve: boolean, note: string) {
-  const actor = requireRole(ctx.actor, 'security_admin');
+  const actor = requireRole(ctx.actor, 'security_admin', 'claims_manager');
   const r = await ctx.db.one<{ user_id: string; role: Role; granted_by: string; status: string }>('select user_id, role, granted_by, status from insure.role_assignments where id = $1 for update', [assignmentId]);
   if (r.status !== 'pending_approval') throw new DomainError('state', 'Already decided');
   if (r.granted_by === actor.id || r.user_id === actor.id) throw new DomainError('four_eyes', 'Four-eyes: someone else must approve this', 403);
@@ -136,10 +138,11 @@ const AUTHOR_ROLES: Record<ConfigKind, Role[]> = {
   threshold: ['threshold_owner'], sla: ['threshold_owner'], offer: ['threshold_owner'], cadence: ['template_admin', 'threshold_owner'],
   template: ['template_admin'], branding: ['template_admin'], authority_matrix: ['security_admin'], feature_flag: ['integration_admin'],
 };
+// The operations manager is the second person for every kind: the admin writes a change, the manager approves it.
 const APPROVER_ROLES: Record<ConfigKind, Role[]> = {
-  rule_set: ['rules_configurator', 'compliance_auditor', 'claims_manager'], checklist: ['rules_configurator', 'claims_manager'], reason_codes: ['rules_configurator', 'compliance_auditor'],
-  threshold: ['threshold_owner', 'claims_manager'], sla: ['threshold_owner', 'compliance_auditor'], offer: ['threshold_owner', 'claims_manager'], cadence: ['template_admin', 'threshold_owner'],
-  template: ['template_admin', 'compliance_auditor'], branding: ['template_admin'], authority_matrix: ['security_admin', 'claims_manager'], feature_flag: ['integration_admin', 'security_admin'],
+  rule_set: ['rules_configurator', 'compliance_auditor', 'claims_manager'], checklist: ['rules_configurator', 'claims_manager'], reason_codes: ['rules_configurator', 'compliance_auditor', 'claims_manager'],
+  threshold: ['threshold_owner', 'claims_manager'], sla: ['threshold_owner', 'compliance_auditor', 'claims_manager'], offer: ['threshold_owner', 'claims_manager'], cadence: ['template_admin', 'threshold_owner', 'claims_manager'],
+  template: ['template_admin', 'compliance_auditor', 'claims_manager'], branding: ['template_admin', 'claims_manager'], authority_matrix: ['security_admin', 'claims_manager'], feature_flag: ['integration_admin', 'security_admin', 'claims_manager'],
 };
 
 type ConfigRow = { id: string; kind: ConfigKind; key: string; version: number; state: string; body: unknown; author: string; approver: string | null; emergency: boolean; third_eye: string | null; effective_from: string | null; test_report: unknown };

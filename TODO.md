@@ -88,7 +88,7 @@ Maybe also (to decide): 24x7 emergency, ambulance, pick-up and drop for garages.
 Those pages should be just the form or list, and the action. Pages to check first:
 
 - Admin: users, network, rules, thresholds, templates, plans
-- Ops: team, approvals, payments
+- Ops: team, ~~approvals~~ (done 14 Dec: tiles and charts removed), payments
 - Partner: pre-authorisation, estimates, surveys, discharge
 
 ---
@@ -114,7 +114,13 @@ there is no proper screen for it.
 
 ## 5. One admin only
 
-- [ ] Merge all admin accounts into one admin with every admin function
+- [x] 5a. Ops manager is the second person for admin changes (14 Dec). `/ops/approvals` has an "Admin changes" section:
+  config changes the admin wrote and tested, and roles the admin granted. Approve, or send back / refuse with a reason.
+  A role the admin grants now goes to the ops manager. A role the ops manager adds still goes to the admin.
+- [ ] 5b. Still needing a second person outside that inbox: policyholder import batches, model promotion, rate cards.
+  Route each to the ops manager before merging.
+- [ ] 5c. Merge all admin accounts into one admin with every admin function. Keep the compliance auditor as a separate
+  read-only login: it reads every record in every portal, so folding it into the admin would give the admin that too.
 
 **Today:** There are nine admin logins: users, security, rules, thresholds, templates, network, models, integrations and
 the compliance auditor.
@@ -133,6 +139,10 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 
 - [ ] Go through every portal and keep all the major features
 - [ ] Remove anything irrelevant or cluttered
+
+Candidates seen so far:
+
+- The walkthrough video panel opens on every portal page and covers half the screen on a phone.
 
 The idea: this is how the real system works inside the company, shown in a form people can see. Do not write
 "prototype" anywhere and do not change the look. The colours stay.

@@ -78,7 +78,7 @@ export function UserAdminPanel({ users, grantable }: { users: PanelUser[]; grant
               <Input type="date" name="expiresAt" label="Expires on (optional)" />
               <div className="pg-actions"><SubmitButton pendingLabel="Requesting…">Request role (needs approval)</SubmitButton></div>
             </form>
-            <p className="pg-small pg-muted">A different security admin must approve the grant (four-eyes). Segregation-of-duties clashes are blocked.</p>
+            <p className="pg-small pg-muted">The operations manager approves the grant in Approvals (four-eyes). Segregation-of-duties clashes are blocked.</p>
 
             <h3 className="pg-section-title">Revoke a role</h3>
             {currentRoles.length ? (
