@@ -174,6 +174,8 @@ Candidates seen so far:
   that did not match their pages (14 Dec).
 - [x] Raw configuration keys as titles in the admin console ("threshold / claims", "Live body keys") and "weight N"
   on retention (14 Dec).
+- [x] Model registry: no tiles or side charts, plain wording, one "Governance gaps" warning when there is a gap
+  (14 Dec).
 - The rest come from `docs/CLEANUP-LIST.md` (the other session's list of what repeats or looks unfinished). This
   session works through its no-risk items and ticks them there.
 

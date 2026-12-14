@@ -1,7 +1,7 @@
 // A5 Model registry: every model with its stage (shadow/challenger/champion/retired), model owner, named business
-// owner, headline metrics, PSI drift trend and risk tier, and below it every automated decision maker the code uses
-// with the exact reference records carry and how many records carry it. Metrics and drift are figures the owner typed
-// in, and say so. Stage changes go through the actions beside this page.
+// owner, headline metrics, PSI drift trend and risk tier, and below it every automated decision with the exact
+// reference its records carry and how many carry it. Metrics and drift are figures the owner reported, and say so.
+// Stage changes go through the actions in each row. Governance gaps show as one warning, only when there is one.
 import type { Metadata } from 'next';
 import { formatDate } from '@/i18n';
 import { read } from '@/server/command';
@@ -9,7 +9,7 @@ import { requirePageRole } from '@/server/portal';
 import { adminModels, modelStageTone, riskTierTone, type AdminModelRow } from '@/server/read/admin';
 import { decisionMakerRegister, type DecisionMakerRow } from '@/server/read/decision-makers';
 import { REF_SOURCE_LABELS, noRecordsText } from '@/server/read/decision-refs';
-import { Badge, BarChart, Card, CardBody, CardHeader, DataTable, Donut, EmptyState, Meter, PageHeader, Sparkline, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { Alert, Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, Sparkline, StatusChip, type DataTableColumn } from '@/ui';
 import { ModelActions } from './ModelActions';
 
 export const metadata: Metadata = { title: 'Model registry' };
@@ -18,49 +18,26 @@ export const dynamic = 'force-dynamic';
 export default async function AdminModelsPage() {
   await requirePageRole('admin', 'model_owner');
   const [rows, register] = await read(async (db, at) => Promise.all([adminModels(db), decisionMakerRegister(db, at)]));
-  const withRecords = register.makers.filter((m) => (m.headline ?? 0) > 0).length;
   const unregistered = register.makers.filter((m) => m.maker.kind === 'model' && m.registry.length === 0).length;
   const noOwner = register.makers.filter((m) => !m.ownerName).length;
-
-  const champions = rows.filter((r) => r.stage === 'champion').length;
-  const shadow = rows.filter((r) => r.stage === 'shadow' || r.stage === 'challenger').length;
-  const highRisk = rows.filter((r) => r.riskTier === 'high').length;
-  const pct = (n: number) => (rows.length ? Math.round((n / rows.length) * 100) : 0);
-  const logging = rows.filter((r) => r.decisionLogging).length;
-  const validated = rows.filter((r) => r.validationReport).length;
-  const stages = ['champion', 'challenger', 'shadow', 'retired']
-    .map((st) => ({ label: st.charAt(0).toUpperCase() + st.slice(1), value: rows.filter((r) => r.stage === st).length }))
-    .filter((x) => x.value > 0);
-  const tiers = ['low', 'medium', 'high']
-    .map((t) => ({ label: t.charAt(0).toUpperCase() + t.slice(1), value: rows.filter((r) => r.riskTier === t).length }))
-    .filter((x) => x.value > 0);
-  const latestPsi = rows
-    .map((r) => {
-      const pts = (r.drift ?? []).map((d) => d.psi).filter((n): n is number => typeof n === 'number');
-      return pts.length ? { label: `${r.modelKey} ${r.version}`, value: pts[pts.length - 1] } : null;
-    })
-    .filter((x): x is { label: string; value: number } => x !== null)
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 8);
+  const notLogging = rows.filter((r) => !r.decisionLogging).length;
+  const notValidated = rows.filter((r) => !r.validationReport).length;
+  const gaps = [
+    notValidated ? `${notValidated} of ${rows.length} models have no validation report` : null,
+    notLogging ? `${notLogging} of ${rows.length} models do not log their decisions` : null,
+    noOwner ? `${noOwner} automated ${noOwner === 1 ? 'decision has' : 'decisions have'} no business owner` : null,
+    unregistered ? `${unregistered} scoring ${unregistered === 1 ? 'model is' : 'models are'} not in the register` : null,
+  ].filter((g): g is string => g !== null);
 
   return (
     <div className="pg">
       <PageHeader title="Model registry" subtitle="Every scoring model, its stage, owner, metrics and drift. Every model logs its decisions." />
 
-      <section aria-label="Model summary" className="pg-grid pg-grid--tiles">
-        <StatTile label="Registered models" value={rows.length} icon="activity" />
-        <StatTile label="In production (champion)" value={champions} tone="good" icon="check-circle" />
-        <StatTile label="Shadow / challenger" value={shadow} tone="info" icon="layers" />
-        <StatTile label="High risk tier" value={highRisk} tone={highRisk ? 'warning' : 'neutral'} icon="alert-circle" />
-        <StatTile label="Decision logging on" value={`${logging} of ${rows.length}`} tone={logging === rows.length ? 'good' : 'warning'} icon="history" />
-        <StatTile label="Decision makers in the code" value={register.makers.length} icon="zap" hint={`${withRecords} with records in the last ${register.windowDays} days`} />
-        <StatTile label="Without a named owner" value={noOwner} tone={noOwner || unregistered ? 'warning' : 'good'} icon="user-check" hint={unregistered ? `${unregistered} scoring ${unregistered === 1 ? 'model is' : 'models are'} not in the register` : 'Every scoring model is registered'} />
-      </section>
+      {gaps.length ? <Alert tone="warning" title="Governance gaps">{gaps.join('. ')}.</Alert> : null}
 
-      <div className="pg-split ad-split pg-flow">
       <div className="pg-stack">
       <Card>
-        <CardHeader title="Models" icon="activity" subtitle="Accuracy and drift are figures the model owner reported. They are not computed here yet." />
+        <CardHeader title="Models" icon="activity" subtitle="Accuracy and drift are as reported by the model owner." />
         <CardBody>
           <DataTable
             caption="Model registry"
@@ -92,8 +69,8 @@ export default async function AdminModelsPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Decision makers in the code" icon="zap"
-          subtitle={`Each reference is exactly what the code writes on a record. Counts are records carrying it in the last ${register.windowDays} days.`} />
+        <CardHeader title="Automated decisions" icon="zap"
+          subtitle={`The reference each one stores on a record, and how many records carry it in the last ${register.windowDays} days.`} />
         <CardBody>
           <DataTable
             caption="Automated decision makers, the reference they store and the records that carry it"
@@ -119,7 +96,7 @@ export default async function AdminModelsPage() {
           />
           {register.unmatched.length ? (
             <div className="pg-stack pg-stack--tight">
-              <h3 className="pg-section-title">Stored references no decision maker above writes</h3>
+              <h3 className="pg-section-title">References on records that none of the decisions above writes</h3>
               <ul className="pg-stack pg-stack--tight">
                 {register.unmatched.map((u) => (
                   <li key={`${u.source}-${u.ref}`} className="pg-small">
@@ -132,52 +109,6 @@ export default async function AdminModelsPage() {
           ) : null}
         </CardBody>
       </Card>
-      </div>
-
-      <aside className="ad-side" aria-label="Model summaries">
-        <Card>
-          <CardBody>
-            <Donut
-              title="Models by stage"
-              description="Where each registered model sits in its lifecycle."
-              segments={stages}
-              centerLabel="Models"
-              labels={{ part: 'Stage', value: 'Models', share: 'Share' }}
-            />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            {latestPsi.length ? (
-              <BarChart
-                title="Latest PSI drift"
-                description="Most recent drift reading per model. Higher means more drift."
-                data={latestPsi}
-                format="number"
-                categoryLabel="Model"
-                valueLabel="PSI"
-              />
-            ) : <EmptyState title="No drift readings" compact />}
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Governance coverage" icon="shield-check" />
-          <CardBody className="ad-meters">
-            <Meter value={pct(logging)} label="Models logging decisions" tone={logging === rows.length ? 'good' : 'warning'} bands={[{ upTo: 100, label: `${logging} of ${rows.length}` }]} />
-            <Meter value={pct(validated)} label="Models with a validation report" tone={validated === rows.length ? 'good' : 'warning'} bands={[{ upTo: 100, label: `${validated} of ${rows.length}` }]} />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <Donut
-              title="Models by risk tier"
-              segments={tiers}
-              centerLabel="Models"
-              labels={{ part: 'Tier', value: 'Models', share: 'Share' }}
-            />
-          </CardBody>
-        </Card>
-      </aside>
       </div>
     </div>
   );

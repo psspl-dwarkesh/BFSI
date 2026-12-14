@@ -81,7 +81,7 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | **Done 14 Dec:** "Order and next steps come from the renewal score." "model suggestions" | `/p/worklist` | "suggested by the renewal score" |
 | **Done 14 Dec.** "weight N" | `/ops/retention` | Remove |
 | **Done 14 Dec:** "Claim thresholds", "Plan catalogue", "Live version 1 holds: Plans, 5 entries", template keys as "Account · bank changed". Raw keys as titles ("threshold / claims", "Live body keys", "(empty)") | Admin rules, thresholds, templates, overview feed | Plain names |
-| "not computed here yet", "Decision makers in the code" | `/admin/models` | Remove or reword |
+| **Done 14 Dec:** reworded to "as reported by the model owner" and "Automated decisions"; the tiles and side charts are gone and governance gaps show as one warning. "not computed here yet", "Decision makers in the code" | `/admin/models` | Remove or reword |
 | "rule:PREAUTH" and raw version strings | Scorecard, ops claim page | "Pre-authorisation rules, version …" |
 | Raw reason codes | `/ops/analytics` | Plain labels |
 | "Disclosure health-check" (Hindi says "update health details") | `/c/disclosures` | "Update health details" |
