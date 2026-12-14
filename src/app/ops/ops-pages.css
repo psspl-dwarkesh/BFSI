@@ -82,3 +82,10 @@
   .ops-read__table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
   .ops-read__table td:last-child:not(:nth-child(3)) { grid-column: 1 / -1; }
 }
+
+/* Team & access: a claim waiting for a person, with its assign form. Person, reason and button share a row on wide
+   screens and stack on a phone; the error or confirmation runs under them. */
+.ops-queue__row { display: grid; gap: var(--space-2); }
+.ops-assign { display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: start; }
+.ops-assign > :is(.ui-alert, p) { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 40rem) { .ops-assign { grid-template-columns: minmax(0, 1fr); } }

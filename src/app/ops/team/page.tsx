@@ -1,29 +1,38 @@
-// O · Team & access (claims manager): the claims team the manager can add to, their roles, and the role requests the
-// manager raised that are waiting for the administrator. Adding someone creates their operations account and
+// O · Team & access (claims manager): the claims that need a person, with assign in place; the claims team the manager
+// can add to, their roles and open claims; and the role requests the manager raised that are waiting for the administrator. Adding someone creates their operations account and
 // requests one role below the manager's own (role-ladder.ts); nothing becomes active without a second person.
 import type { Metadata } from 'next';
-import { formatDateTime } from '@/i18n';
+import Link from 'next/link';
+import { formatDate, formatDateTime } from '@/i18n';
 import { formatINR } from '@/server/core/money';
 import { ROLE_LABELS } from '@/server/core/types';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { proposableRoles } from '@/server/domain/role-ladder';
 import { authorityCaps } from '@/server/domain/people';
-import { teamForManager, type PendingProposal, type TeamMember } from '@/server/read/people';
+import { claimsToAssign, teamForManager, type ClaimToAssign, type PendingProposal, type TeamMember } from '@/server/read/people';
 import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
+import { AssignClaimForm } from './AssignClaimForm';
 import { AddPersonForm } from '@/app/admin/users/AddPersonForm';
 import { addTeamMember } from './actions';
 import '@/app/admin/users/people.css';
 
 export const metadata: Metadata = { title: 'Team & access' };
+
+const WHY: Record<ClaimToAssign['why'], { label: string; tone: 'warning' | 'critical' }> = {
+  unassigned: { label: 'Unassigned', tone: 'warning' },
+  overdue: { label: 'Past promise date', tone: 'critical' },
+  holder_inactive: { label: 'Holder switched off', tone: 'warning' },
+};
 export const dynamic = 'force-dynamic';
 
 export default async function TeamPage() {
   const actor = await requirePageRole('ops', 'claims_manager');
   const roles = proposableRoles(actor.roles);
-  const [{ members, proposals }, caps] = await Promise.all([
+  const [{ members, proposals }, caps, queue] = await Promise.all([
     read((db) => teamForManager(db, actor)),
     read((db) => authorityCaps(db, actor, roles)),
+    read((db, at) => claimsToAssign(db, actor, at)),
   ]);
   const lines = actor.lines.filter((l): l is 'health' | 'motor' => l === 'health' || l === 'motor');
 
@@ -31,11 +40,35 @@ export default async function TeamPage() {
     <div className="pg">
       <PageHeader
         title="Team & access"
-        subtitle="Add people to your claims team. Each role you propose starts working once the administrator approves it."
+        subtitle="Give claims to your team and add people to it. Each role you propose starts working once the administrator approves it."
       />
 
       <div className="pg-split ops-split">
         <div className="pg-stack">
+          <Card>
+            <CardHeader title="Claims waiting for a person" subtitle="Unassigned, past their promise date, or held by a switched-off account, in your lines and regions." icon="inbox" />
+            <CardBody>
+              {queue.length ? (
+                <ul className="pg-list pg-list--divided" role="list" aria-label="Claims waiting for a person">
+                  {queue.map((c) => (
+                    <li key={c.claimNo} className="ops-queue__row">
+                      <div className="pg-stack pg-stack--tight">
+                        <span className="pg-cluster">
+                          <Link href={`/ops/claims/${c.claimNo}`} className="pg-num">{c.claimNo}</Link>
+                          <StatusChip tone={WHY[c.why].tone} size="sm">{WHY[c.why].label}</StatusChip>
+                        </span>
+                        <span className="pg-small pg-muted">
+                          {[c.customer, c.line === 'health' ? 'Health' : 'Motor', c.holder ? `with ${c.holder}` : null, c.slaDueAt ? `${c.pastDue ? 'was due' : 'due'} ${formatDate(c.slaDueAt)}` : null].filter(Boolean).join(' · ')}
+                        </span>
+                      </div>
+                      <AssignClaimForm claimNo={c.claimNo} people={c.candidates} />
+                    </li>
+                  ))}
+                </ul>
+              ) : <EmptyState title="Every open claim has someone on it" icon="check-circle" compact />}
+            </CardBody>
+          </Card>
+
           <Card>
             <CardHeader title="Your team" subtitle={`Claims staff on ${lines.map((l) => (l === 'health' ? 'health' : 'motor')).join(' and ')}${actor.regions.length ? ` in ${actor.regions.join(', ')}` : ''}.`} icon="users" />
             <CardBody>

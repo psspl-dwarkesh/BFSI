@@ -106,6 +106,11 @@ manager's "Assign to" list offers only active staff who handle that line and reg
 first, and `reassignClaim` refuses anyone else on the server (`domain/claims/assignment.ts`, tested). Next: step 2, the
 queue of unassigned and overdue claims with assign in place.
 
+**Done 14 Dec, step 2:** `/ops/team` opens on "Claims waiting for a person": open claims in the manager's lines and regions
+that nobody holds, that are past their promise date, or whose holder is switched off. Each row has the people who may
+take it (least busy first) and a reason box; the server rule above checks it again. Next: step 4, rules for automatic
+assignment.
+
 **Flow to work out:**
 
 1. Manager sees the team: who is on it, what they handle (health or motor), their approval limit, how many open claims

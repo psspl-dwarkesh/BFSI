@@ -4,9 +4,9 @@
 import 'server-only';
 import type { Db } from '../db.ts';
 import type { Role, UserActor } from '../core/types.ts';
-import { maskEmail, maskMobile } from '../policy.ts';
+import { claimScope, maskEmail, maskMobile } from '../policy.ts';
 import { ADDS } from '../domain/role-ladder.ts';
-import { CLOSED_CLAIM_STATUSES, handlerRoles } from '../domain/claims/assignment.ts';
+import { CLOSED_CLAIM_STATUSES, assignBlock, handlerRoles } from '../domain/claims/assignment.ts';
 import { describePlan, type ImportRowData, type RowPlan } from '../import/policyholders.ts';
 import type { CoreCheck, ImportResult } from '../domain/people.ts';
 
@@ -203,4 +203,70 @@ export async function assignableStaffForClaim(db: Db, claimNo: string): Promise<
   if (!claim || CLOSED_CLAIM_STATUSES.includes(claim.status)) return [];
   const people = await assignableStaff(db, claim);
   return people.map((p) => ({ ...p, current: p.id === claim.assignedTo }));
+}
+
+export type ClaimToAssign = {
+  claimNo: string;
+  line: string;
+  region: string | null;
+  status: string;
+  customer: string;
+  slaDueAt: string | null;
+  /** The promise date has passed and the clock is running. */
+  pastDue: boolean;
+  holder: string | null;
+  /** Why the claim is in the queue: nobody has it, its promise date has passed, or its holder's account is switched off. */
+  why: 'unassigned' | 'overdue' | 'holder_inactive';
+  /** People who may take it, least busy first. */
+  candidates: Array<{ id: string; name: string; openClaims: number }>;
+};
+
+/**
+ * The claims manager's queue of claims that need a person (TODO item 4, step 2): open claims in the manager's lines and
+ * regions that nobody holds, that are past their promise date, or whose holder's account is switched off. Each comes
+ * with the people who may take it under the same rule reassignClaim enforces (assignment.ts), without anyone holding a
+ * declared conflict with the customer, and without the person who already has it.
+ */
+export async function claimsToAssign(db: Db, actor: UserActor, at: Date): Promise<ClaimToAssign[]> {
+  const scope = claimScope(actor, 3, at.toISOString());
+  const claims = await db.query<Omit<ClaimToAssign, 'candidates'> & { partyId: string; assignedTo: string | null }>(
+    `select c.claim_no as "claimNo", c.line, py.region, c.status, py.name as customer, p.party_id as "partyId",
+            c.sla_due_at::text as "slaDueAt", coalesce(c.sla_paused_at is null and c.sla_due_at < $2::timestamptz, false) as "pastDue",
+            c.assigned_to as "assignedTo", u.display_name as holder,
+            case when c.assigned_to is null then 'unassigned'
+                 when not u.active then 'holder_inactive'
+                 else 'overdue' end as why
+       from insure.claims c
+       join insure.policies p on p.id = c.policy_id
+       join insure.parties py on py.id = p.party_id
+       left join insure.users u on u.id = c.assigned_to
+      where c.claim_no is not null and c.status <> 'draft' and c.status <> all($1::text[]) and ${scope.sql}
+        and (c.assigned_to is null or not u.active or (c.sla_paused_at is null and c.sla_due_at < $2::timestamptz))
+      order by (c.assigned_to is null) desc, c.sla_due_at nulls last, c.created_at
+      limit 50`,
+    [CLOSED_CLAIM_STATUSES, at.toISOString(), ...scope.params]);
+  if (!claims.length) return [];
+
+  const lines = [...new Set(claims.map((c) => c.line))];
+  const [people, conflicts] = await Promise.all([
+    db.query<{ id: string; name: string; kind: string; active: boolean; lines: string[]; regions: string[]; roles: string[]; openClaims: number }>(
+      `select u.id, u.display_name as name, u.kind, u.active, u.lines, u.regions, array_agg(distinct r.role) as roles,
+              (select count(*)::int from insure.claims c where c.assigned_to = u.id and c.status <> all($3::text[])) as "openClaims"
+         from insure.users u
+         join insure.role_assignments r on r.user_id = u.id and r.status = 'active' and r.role = any($1::text[])
+        where u.kind = 'staff' and u.active and u.lines && $2::text[]
+        group by u.id
+        order by "openClaims", u.display_name`,
+      [[...new Set(lines.flatMap((l) => [...handlerRoles(l)]))], lines, CLOSED_CLAIM_STATUSES]),
+    db.query<{ userId: string; partyId: string }>(
+      `select user_id as "userId", party_id as "partyId" from insure.user_conflicts where party_id = any($1::uuid[])`,
+      [[...new Set(claims.map((c) => c.partyId))]]),
+  ]);
+  const conflicted = new Set(conflicts.map((c) => `${c.userId}:${c.partyId}`));
+  return claims.map(({ partyId, assignedTo, ...claim }) => ({
+    ...claim,
+    candidates: people
+      .filter((p) => p.id !== assignedTo && !conflicted.has(`${p.id}:${partyId}`) && !assignBlock(p, claim))
+      .map((p) => ({ id: p.id, name: p.name, openClaims: p.openClaims })),
+  }));
 }
