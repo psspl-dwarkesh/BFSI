@@ -21,14 +21,25 @@ export default async function DocumentsPage({ params }: { params: Promise<{ clai
   const title = hi ? 'क्लेम के दस्तावेज़' : 'Claim documents';
   const openQueries = record.queries.filter((q) => q.addressedTo === 'customer' && q.status === 'open');
   const readable = record.documents.filter((d) => d.state === 'verified' || d.state === 'readable').length;
+  // Before anyone raises a query, the required documents still missing are the ones the claim waits for.
+  const usable = new Set(record.documents.filter((d) => d.state !== 'unreadable' && d.state !== 'rejected_infected').map((d) => d.checklistCode));
+  const asked = new Set(openQueries.flatMap((q) => q.items.map((i) => i.code)));
+  const waitingForDocs = record.claim.type !== 'cashless' && ['registered', 'documents_pending', 'reopened'].includes(record.claim.status);
+  const required = waitingForDocs ? checklist.filter((c) => c.mandatory && !usable.has(c.code) && !asked.has(c.code)) : [];
+  const stillNeeded = required.length + openQueries.reduce((n, q) => n + q.items.length, 0);
   return (
     <div className="pg">
       <PageHeader title={title} subtitle={hi ? 'भेजे गए दस्तावेज़ और जो हमें अभी चाहिए।' : 'What you have sent and what we still need.'} breadcrumbs={[{ label: claimNo, href: `/c/claims/${claimNo}` }, { label: title }]} />
       <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
         <StatTile icon="paperclip" label={hi ? 'प्राप्त दस्तावेज़' : 'Received'} value={record.documents.length} />
         <StatTile icon="check-circle" label={hi ? 'पढ़ने योग्य या सत्यापित' : 'Readable or verified'} value={readable} />
-        <StatTile icon="clipboard" label={hi ? 'हमें अभी चाहिए' : 'Still needed'} value={openQueries.reduce((n, q) => n + q.items.length, 0)} tone={openQueries.length ? 'warning' : undefined} />
+        <StatTile icon="clipboard" label={hi ? 'हमें अभी चाहिए' : 'Still needed'} value={stillNeeded} tone={stillNeeded ? 'warning' : undefined} />
       </section>
+      {required.length ? (
+        <Alert tone="info" title={hi ? 'क्लेम आगे बढ़ाने के लिए ये भेजें' : 'Send these so we can assess your claim'}>
+          <ul>{required.map((item) => <li key={item.code}>{item.label}{item.why ? ` · ${item.why}` : ''}</li>)}</ul>
+        </Alert>
+      ) : null}
       {openQueries.map((query) => (
         <Alert key={query.id} tone="warning" title={hi ? 'आपसे माँगे गए दस्तावेज़' : 'Requested from you'}>
           {query.deadlineAt ? <p>{hi ? 'इस समय तक भेजें' : 'Send by'} {formatDateTime(query.deadlineAt, locale)}</p> : null}

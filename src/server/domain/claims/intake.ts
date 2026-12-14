@@ -192,6 +192,8 @@ export async function amendClaim(ctx: Ctx, claimId: string, input: { description
 
 export async function withdrawClaim(ctx: Ctx, claimId: string, reason: string) {
   const claim = await loadClaim(ctx, claimId, { lock: true });
+  // A customer can withdraw only their own claim; staff (contact centre) are held to the transition table's roles.
+  if (ctx.actor.kind === 'user' && ctx.actor.userKind === 'customer' && ctx.actor.partyId !== claim.party_id) throw new ForbiddenError();
   await moveClaim(ctx, claim, 'withdrawn', reason || 'Withdrawn by customer');
   const balance = await ctx.db.one<{ reserve: number }>("select coalesce(sum(amount_paise),0)::bigint as reserve from insure.ledger_entries where claim_id = $1 and account = 'reserve'", [claimId]);
   await post(ctx, [{ claimId, policyId: claim.policy_id, account: 'reserve', amountPaise: -balance.reserve, reason: 'Reserve released on withdrawal' }]);

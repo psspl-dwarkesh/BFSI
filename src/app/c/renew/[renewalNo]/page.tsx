@@ -214,7 +214,7 @@ function StateBanner({ v, locale }: { v: CheckoutView; locale: Locale }) {
   if (v.status === 'lapsed') {
     return (
       <Alert tone="critical" title={hi ? 'यह पॉलिसी लैप्स हो गई है' : 'This policy has lapsed'}
-        actions={<ButtonLink href="/c/assistant" size="sm" variant="secondary" icon="message">{hi ? 'पुनः चालू करने के लिए कहें' : 'Ask to reinstate'}</ButtonLink>}>
+        actions={<ButtonLink href={`/c/requests?kind=reinstatement&policy=${v.policyNo}`} size="sm" variant="secondary" icon="refresh">{hi ? 'पुनः चालू करने के लिए कहें' : 'Ask to reinstate'}</ButtonLink>}>
         <p>{hi ? `कवर ${formatDate(v.lapse?.lastDate ?? v.dueDate, locale)} को खत्म हुआ। अब इसे भुगतान से रिन्यू नहीं किया जा सकता।` : `Cover ended on ${formatDate(v.lapse?.lastDate ?? v.dueDate, locale)}. It can no longer be renewed by payment.`}</p>
         <ol className="pg-small">
           <li>{hi ? 'लैप्स के 90 दिनों के भीतर हमसे पुनः चालू करने के लिए कहें।' : 'Ask us to reinstate it within 90 days of the lapse.'}</li>
@@ -319,7 +319,7 @@ function Review({ v, locale }: { v: CheckoutView; locale: Locale }) {
         </section>
       ) : r.vehicle ? (
         <section className="rn-review__block" aria-labelledby="rv-vehicle">
-          <div className="rn-review__head"><h3 id="rv-vehicle" className="rn-review__title">{hi ? 'वाहन' : 'Vehicle'}</h3>{change('/c/help', hi ? 'सुधार के लिए कहें' : 'Ask for a correction')}</div>
+          <div className="rn-review__head"><h3 id="rv-vehicle" className="rn-review__title">{hi ? 'वाहन' : 'Vehicle'}</h3>{change(`/c/requests?kind=correction&policy=${v.policyNo}`, hi ? 'सुधार के लिए कहें' : 'Ask for a correction')}</div>
           <KeyValue dense items={[
             ...(r.vehicle.registration ? [{ label: hi ? 'पंजीकरण' : 'Registration', value: <span className="pg-num">{r.vehicle.registration}</span> }] : []),
             ...(r.vehicle.makeModel ? [{ label: hi ? 'मेक और मॉडल' : 'Make and model', value: r.vehicle.makeModel }] : []),
@@ -331,7 +331,7 @@ function Review({ v, locale }: { v: CheckoutView; locale: Locale }) {
       ) : null}
 
       <section className="rn-review__block" aria-labelledby="rv-nominees">
-        <div className="rn-review__head"><h3 id="rv-nominees" className="rn-review__title">{hi ? 'नामित व्यक्ति' : 'Nominee'}</h3>{change('/c/help', hi ? 'बदलाव के लिए कहें' : 'Ask for a change')}</div>
+        <div className="rn-review__head"><h3 id="rv-nominees" className="rn-review__title">{hi ? 'नामित व्यक्ति' : 'Nominee'}</h3>{change(`/c/requests?kind=nominee&policy=${v.policyNo}`, hi ? 'बदलाव के लिए कहें' : 'Ask for a change')}</div>
         {r.nominees.length ? (
           <ul className="pg-list pg-list--divided" role="list">
             {r.nominees.map((n) => (
@@ -345,7 +345,7 @@ function Review({ v, locale }: { v: CheckoutView; locale: Locale }) {
       </section>
 
       <section className="rn-review__block" aria-labelledby="rv-contact">
-        <div className="rn-review__head"><h3 id="rv-contact" className="rn-review__title">{hi ? 'संपर्क' : 'Contact details'}</h3>{change('/c/profile')}</div>
+        <div className="rn-review__head"><h3 id="rv-contact" className="rn-review__title">{hi ? 'संपर्क' : 'Contact details'}</h3>{change(`/c/requests?kind=correction&policy=${v.policyNo}`)}</div>
         <KeyValue dense items={[
           { label: hi ? 'नाम' : 'Name', value: r.contact.name },
           { label: hi ? 'मोबाइल' : 'Mobile', value: r.contact.mobile ? <span className="pg-num">{r.contact.mobile}</span> : (hi ? 'दर्ज नहीं' : 'Not recorded') },

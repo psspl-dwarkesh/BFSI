@@ -106,6 +106,15 @@ export async function notifyParty(ctx: Ctx, input: {
   return { status: rowStatus, channel };
 }
 
+/** A policyholder opened their notifications: their in-app messages count as read. Only read_at changes (the trigger keeps the rest). */
+export async function markAppMessagesRead(ctx: Ctx): Promise<number> {
+  if (ctx.actor.kind !== 'user' || !ctx.actor.partyId) return 0;
+  const rows = await ctx.db.query<{ id: string }>(
+    "update insure.communications set read_at = $2 where party_id = $1 and channel = 'app' and read_at is null and status in ('sent','delivered') returning id",
+    [ctx.actor.partyId, ctx.now.toISOString()]);
+  return rows.length;
+}
+
 export async function notifyUser(ctx: Ctx, input: { userId: string; template: string; vars?: Vars; claimId?: string | null; recordRef?: string | null }) {
   const tpl = await liveConfig<MessageTemplate>('template', input.template, ctx.db).catch(() => null);
   const subject = tpl ? render(tpl.body.en.subject, input.vars ?? {}) : input.template;

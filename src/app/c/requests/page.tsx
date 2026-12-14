@@ -26,7 +26,8 @@ const STATUS_TONE: Record<string, 'good' | 'warning' | 'neutral' | 'critical'> =
   open: 'warning', in_progress: 'warning', completed: 'good', rejected: 'critical', withdrawn: 'neutral',
 };
 
-export default async function RequestsPage() {
+export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ kind?: string; policy?: string }> }) {
+  const query = await searchParams;
   const actor = await requirePortal('customer');
   const hi = (await getLocale()) === 'hi';
   const { policies, requests } = await read(async (db) => ({
@@ -43,7 +44,9 @@ export default async function RequestsPage() {
         <Card>
           <CardHeader title={hi ? 'नया अनुरोध' : 'Raise a request'} icon="plus" level={2} />
           <CardBody>
-            <PolicyChangeForm policies={options} locale={hi ? 'hi' : 'en'} />
+            <PolicyChangeForm policies={options} locale={hi ? 'hi' : 'en'}
+              initialKind={['correction', 'nominee', 'endorsement', 'cancellation', 'reinstatement'].includes(query.kind ?? '') ? query.kind : undefined}
+              initialPolicy={options.some((o) => o.policyNo === query.policy) ? query.policy : undefined} />
           </CardBody>
         </Card>
         <aside className="cp-side">

@@ -37,7 +37,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ cla
       {outcome ? (
         <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
           {claimed !== null ? <StatTile icon="file-text" label={hi ? 'क्लेम की गई राशि' : 'Claimed'} value={<Amount paise={claimed} locale={locale} size="lg" />} /> : null}
-          <StatTile icon="check-circle" tone="good" label={hi ? 'स्वीकृत राशि' : 'Approved'} value={<Amount paise={outcome.amountPaise} locale={locale} size="lg" />} />
+          {outcome.amountPaise > 0 ? <StatTile icon="check-circle" tone="good" label={hi ? 'स्वीकृत राशि' : 'Approved'} value={<Amount paise={outcome.amountPaise} locale={locale} size="lg" />} /> : null}
           {claimed !== null && payable !== null ? <StatTile icon="minus" label={hi ? 'कुल कटौती' : 'Total deducted'} value={<Amount paise={Math.max(0, claimed - payable)} locale={locale} size="lg" variant="deduction" />} /> : null}
           <StatTile icon="bank" label={hi ? 'अब तक भुगतान' : 'Paid so far'} value={<Amount paise={paid} locale={locale} size="lg" />} />
         </section>
@@ -93,7 +93,10 @@ export default async function SettlementPage({ params }: { params: Promise<{ cla
                   {confirmed.map((p) => (
                     <li key={p.paymentNo} className="pg-cluster pg-cluster--between">
                       <span className="pg-stack pg-stack--tight"><span>{p.bankRef ?? p.paymentNo}</span>{p.settledAt ? <span className="pg-small pg-muted">{formatDateTime(p.settledAt, locale)}</span> : null}</span>
-                      <Amount paise={p.amountPaise} locale={locale} />
+                      <span className="pg-stack pg-stack--tight">
+                        <Amount paise={p.amountPaise + p.interestPaise} locale={locale} />
+                        {p.interestPaise > 0 ? <span className="pg-small pg-muted">{hi ? 'देरी का ब्याज शामिल: ' : 'Includes interest for the delay: '}<Amount paise={p.interestPaise} locale={locale} /></span> : null}
+                      </span>
                     </li>
                   ))}
                 </ul>

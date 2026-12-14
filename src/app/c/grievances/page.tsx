@@ -5,15 +5,19 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerGrievances } from '@/server/read/customer';
 import Link from 'next/link';
-import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Alert, Icon, ProgressSteps, type StatusTone } from '@/ui';
+import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Alert, Icon, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 import { GrievanceForm } from './GrievanceForm';
+import { EscalateForm, ReplyForm } from './ComplaintActions';
 
 export const generateMetadata = () => localTitle('Complaints', 'शिकायत केंद्र');
 export const dynamic = 'force-dynamic';
 
 const STATUS_TONE: Record<string, StatusTone> = { open: 'warning', acknowledged: 'info', investigating: 'info', awaiting_customer: 'warning', resolved: 'good', closed: 'neutral', escalated: 'critical' };
-const LADDER = ['gro', 'bima_bharosa', 'ombudsman'] as const;
+const LEVEL: Record<string, [string, string]> = {
+  gro: ['our grievance officer', 'हमारे शिकायत अधिकारी'], bima_bharosa: ['Bima Bharosa (IRDAI)', 'Bima Bharosa (IRDAI)'], ombudsman: ['the Insurance Ombudsman', 'बीमा लोकपाल'],
+};
+const NEXT_LEVEL: Record<string, string | null> = { gro: 'bima_bharosa', bima_bharosa: 'ombudsman', ombudsman: null };
 
 export default async function GrievancesPage() {
   const actor = await requirePortal('customer');
@@ -31,7 +35,6 @@ export default async function GrievancesPage() {
 
       {grievances.length ? (
         <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-          <StatTile icon="gavel" label={hi ? 'कुल शिकायतें' : 'All complaints'} value={grievances.length} />
           <StatTile icon="activity" label={hi ? 'खुली' : 'Open'} value={openList.length} tone={overdueCount ? 'critical' : undefined} hint={overdueCount ? (hi ? `${overdueCount} की समयसीमा पार` : `${overdueCount} past the response date`) : undefined} />
           <StatTile icon="check-circle" label={hi ? 'हल हुईं' : 'Resolved'} value={resolved.length} />
           <StatTile icon="calendar" label={hi ? 'अगला जवाब' : 'Next reply due'} value={nextDue ? formatDate(nextDue, locale) : '-'} hint={nextDue ? formatRelative(nextDue, locale, now) : undefined} />
@@ -42,7 +45,10 @@ export default async function GrievancesPage() {
         <div className="pg-stack">
           {grievances.length ? grievances.map((g) => {
             const overdue = g.dueAt && !g.resolvedAt && Date.parse(g.dueAt) < now;
-            const ladderIdx = LADDER.indexOf(g.level as (typeof LADDER)[number]);
+            const next = NEXT_LEVEL[g.level] ?? null;
+            // Same rule as the domain: from our grievance officer once we reply or the 14 days pass; after that, any time.
+            const canEscalate = next !== null && (g.level !== 'gro' || Boolean(g.resolvedAt) || ['resolved', 'closed'].includes(g.status) || Boolean(overdue));
+            const level = LEVEL[g.level] ?? LEVEL.gro;
             return (
               <Card key={g.complaintNo}>
                 <CardHeader
@@ -63,19 +69,13 @@ export default async function GrievancesPage() {
                     {g.resolvedAt ? <span>{hi ? 'हल' : 'Resolved'}: {formatDate(g.resolvedAt, locale)}</span> : null}
                   </div>
                   {g.resolution ? <Alert tone="success" title={hi ? 'समाधान' : 'Resolution'}>{g.resolution}</Alert> : null}
-                  <div>
-                    <p className="pg-small pg-muted" style={{ marginBottom: 'var(--space-2)' }}>{hi ? 'एस्केलेशन सीढ़ी' : 'Escalation ladder'}</p>
-                    <ProgressSteps
-                      current={ladderIdx < 0 ? 0 : ladderIdx}
-                      steps={[
-                        { label: hi ? 'शिकायत अधिकारी (GRO)' : 'Grievance officer (GRO)', description: hi ? '14 दिन' : 'Within 14 days' },
-                        { label: 'Bima Bharosa', description: hi ? 'IRDAI पोर्टल' : 'IRDAI portal' },
-                        { label: hi ? 'बीमा लोकपाल' : 'Insurance Ombudsman', description: hi ? 'सीमा ₹50 लाख' : 'Up to ₹50 lakh' },
-                      ]}
-                      locale={locale}
-                      label={hi ? 'एस्केलेशन सीढ़ी' : 'Escalation ladder'}
-                    />
-                  </div>
+                  <p className="pg-small pg-muted">{hi ? `अभी ${level[1]} के पास` : `Now with ${level[0]}`}</p>
+                  {g.status === 'awaiting_customer' ? (
+                    <Alert tone="warning" title={hi ? 'हमें आपसे कुछ जानना है' : 'We need something from you'}>
+                      <ReplyForm id={g.id} locale={locale} />
+                    </Alert>
+                  ) : null}
+                  {canEscalate && next ? <EscalateForm id={g.id} nextLevel={hi ? LEVEL[next][1] : LEVEL[next][0]} locale={locale} /> : null}
                 </CardBody>
               </Card>
             );

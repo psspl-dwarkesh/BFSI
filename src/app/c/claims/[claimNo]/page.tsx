@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatDateTime, getDictionary, getLocale } from '@/i18n';
+import { formatDate, formatDateTime, getDictionary, getLocale } from '@/i18n';
 import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import type { ClaimStatus } from '@/server/core/types';
@@ -12,6 +12,7 @@ import { slaLabel } from '@/app/_shell/sla-labels';
 import { billView } from '@/server/domain/claims/bill-entry';
 import { motorOfferView } from '@/server/domain/claims/motor';
 import { localTitle } from '@/app/c/_components/page-title';
+import { WithdrawClaim } from './WithdrawClaim';
 import { CashOfferCard } from './CashOfferCard';
 
 export const generateMetadata = async ({ params }: { params: Promise<{ claimNo: string }> }) =>
@@ -54,7 +55,6 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
         <StatTile icon="rupee" label={hi ? 'क्लेम राशि' : 'Claimed amount'} value={claim.claimedPaise !== null ? <Amount paise={claim.claimedPaise} locale={locale} size="lg" /> : (hi ? 'तय नहीं' : 'Not set')} />
         <StatTile icon="paperclip" label={hi ? 'दस्तावेज़' : 'Documents'} value={extra?.documentCount ?? 0} href={`${path}/documents`} />
         <StatTile icon="check-circle" label={hi ? 'अब तक भुगतान' : 'Paid so far'} value={<Amount paise={extra?.paidPaise ?? 0} locale={locale} size="lg" />} />
-        <StatTile icon="message" label={hi ? 'हमारे संदेश' : 'Messages from us'} value={extra?.messageCount ?? 0} href="/c/notifications" />
       </section>
 
       <div className="cp-cols cp-cols--stack">
@@ -121,7 +121,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
               <CardHeader title={hi ? 'घटना का विवरण' : 'What happened'} icon="file-text" level={3} />
               <CardBody className="pg-stack">
                 <dl className="cp-facts">
-                  {claim.incidentAt ? <div><dt>{hi ? 'घटना की तारीख' : 'Date of incident'}</dt><dd>{formatDateTime(claim.incidentAt, locale)}</dd></div> : null}
+                  {claim.incidentAt ? <div><dt>{hi ? 'घटना की तारीख' : 'Date of incident'}</dt><dd>{formatDate(claim.incidentAt, locale)}</dd></div> : null}
                   {claim.place ? <div><dt>{hi ? 'स्थान' : 'Place'}</dt><dd>{claim.place}</dd></div> : null}
                 </dl>
                 {claim.description ? <p className="pg-muted">{claim.description}</p> : null}
@@ -144,9 +144,10 @@ export default async function ClaimPage({ params }: { params: Promise<{ claimNo:
             <CardBody className="pg-stack">
               <p className="pg-muted">{hi ? 'सहायक से पूछें या शिकायत दर्ज करें। हम जवाब देंगे।' : 'Ask the assistant or raise a complaint. We will reply.'}</p>
               <div className="pg-actions">
-                <ButtonLink href="/c/assistant" size="sm" variant="secondary" icon="sparkle">{hi ? 'AI इनसाइट्स से पूछें' : 'Ask AI insights'}</ButtonLink>
+                <ButtonLink href="/c/assistant" size="sm" variant="secondary" icon="sparkle">{hi ? 'सहायक से पूछें' : 'Ask the assistant'}</ButtonLink>
                 <ButtonLink href="/c/grievances" size="sm" variant="ghost" icon="gavel">{hi ? 'शिकायत' : 'Complaint'}</ButtonLink>
               </div>
+              {['registered', 'documents_pending', 'under_validation', 'under_assessment'].includes(claim.status) ? <WithdrawClaim claimNo={claimNo} locale={locale} /> : null}
             </CardBody>
           </Card>
         </aside>

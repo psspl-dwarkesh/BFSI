@@ -4,6 +4,7 @@ import { requirePortal } from '@/server/portal';
 import { customerNotifications } from '@/server/read/customer';
 import { ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, StatusChip } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
+import { MarkRead } from './MarkRead';
 
 export const generateMetadata = () => localTitle('Notifications', 'सूचनाएँ');
 
@@ -11,9 +12,11 @@ export default async function NotificationsPage() {
   const actor = await requirePortal('customer');
   const [locale, messages] = await Promise.all([getLocale(), customerNotifications(readDb(), actor)]);
   const hi = locale === 'hi';
+  const unread = messages.filter((m) => m.channel === 'app' && !m.readAt).length;
   const channelNames: Record<string, string> = { app: hi ? 'ऐप' : 'In-app', sms: 'SMS', whatsapp: 'WhatsApp', email: hi ? 'ईमेल' : 'Email', voice: hi ? 'फ़ोन' : 'Phone', letter: hi ? 'पत्र' : 'Letter' };
   return (
     <div className="pg">
+      <MarkRead unread={unread} />
       <PageHeader title={hi ? 'सूचनाएँ' : 'Notifications'} subtitle={hi ? 'हमने आपको हर माध्यम पर जो भेजा, एक जगह।' : 'Everything we have sent you on every channel, in one place.'} />
       <div className="cp-cols">
         {messages.length ? (

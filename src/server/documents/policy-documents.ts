@@ -156,7 +156,7 @@ export async function renderSchedule(data: PolicyDocumentData, now: Date): Promi
   if (data.nominees.length) {
     pdf.table([{ header: 'Name', width: 0.5 }, { header: 'Relation', width: 0.3 }, { header: 'Share', width: 0.2, align: 'right' }],
       data.nominees.map((n) => [n.name, relation(n.relation), `${n.share_percent}%`]));
-  } else pdf.paragraph('No nominee recorded. You can add one from Profile in your Abhaya account.', { muted: true });
+  } else pdf.paragraph('No nominee recorded. You can add one under Policy changes in your Abhaya account.', { muted: true });
 
   pdf.heading('Premium');
   const split = premiumSplit(p);

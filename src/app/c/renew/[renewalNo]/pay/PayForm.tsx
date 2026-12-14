@@ -41,8 +41,8 @@ export function PayForm({ renewalNo, quoteId, amountPaise, defaultMethod, reques
         <Checkbox id="auto-debit" name="autoDebit"
           label={hi ? 'अगले साल के लिए ऑटो-डेबिट चालू करें' : 'Set up auto-debit for next year'}
           hint={hi
-            ? 'हर कटौती से कम से कम 24 घंटे पहले हम राशि और तारीख बताएँगे। आप इसे कभी भी रोक या रद्द कर सकते हैं।'
-            : 'We tell you the amount and date at least 24 hours before each debit. You can pause or cancel it at any time.'} />
+            ? 'हर कटौती से कम से कम 24 घंटे पहले हम राशि और तारीख बताएँगे।'
+            : 'We tell you the amount and date at least 24 hours before each debit.'} />
       ) : null}
       <p className="pg-small pg-muted">{hi ? 'भुगतान की पुष्टि आपका बैंक करता है। हम आपका कार्ड नंबर, PIN या वन-टाइम कोड कभी नहीं माँगते।' : 'Your bank confirms the payment. We never ask for your card number, PIN or one-time code.'}</p>
       <div className="pg-actions">

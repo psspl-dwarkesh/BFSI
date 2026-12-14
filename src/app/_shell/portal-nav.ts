@@ -40,7 +40,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
       { href: '/c/renew', label: 'Renew', hi: 'रिन्यूअल', icon: 'refresh' },
       { href: '/c/network', label: 'Find a hospital or garage', hi: 'अस्पताल या गैराज खोजें', icon: 'map-pin' },
       { href: '/c/payments', label: 'Payments & mandates', hi: 'भुगतान और मैंडेट', icon: 'bank' },
-      { href: '/c/assistant', label: 'AI insights', hi: 'AI इनसाइट्स', icon: 'sparkle' },
+      { href: '/c/assistant', label: 'Assistant', hi: 'सहायक', icon: 'sparkle' },
     ] },
     { label: 'Account', hi: 'खाता', links: [
       { href: '/c/requests', label: 'Policy changes', hi: 'पॉलिसी में बदलाव', icon: 'edit' },

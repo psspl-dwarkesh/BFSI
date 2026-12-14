@@ -31,8 +31,6 @@ export default async function DisclosuresPage() {
       {data.members.length ? (
         <>
         <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-          <StatTile icon="users" label={hi ? 'कवर किए गए सदस्य' : 'Members covered'} value={data.members.length} />
-          <StatTile icon="clipboard" label={hi ? 'घोषणाएँ' : 'Declarations'} value={all.length} />
           <StatTile icon="clock" label={hi ? 'प्रतीक्षा अवधि जारी' : 'In a waiting period'} value={waiting} tone={waiting ? 'warning' : undefined} />
           <StatTile icon="eye" label={hi ? 'समीक्षा में' : 'Under review'} value={review} tone={review ? 'info' : undefined} />
         </section>

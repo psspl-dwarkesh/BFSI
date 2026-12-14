@@ -39,8 +39,6 @@ export default async function PaymentsPage() {
       <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
         <StatTile icon="rupee" tone={total > 0 ? 'good' : undefined} label={hi ? 'अब तक मिला भुगतान' : 'Paid to you so far'} value={<Amount paise={total} locale={locale} size="lg" />}
           hint={lastPaid ? `${hi ? 'अंतिम' : 'Last'} ${formatDate(lastPaid, locale)}` : (hi ? 'अभी कोई भुगतान नहीं' : 'No payments yet')} />
-        <StatTile icon="receipt" label={hi ? 'भुगतान की संख्या' : 'Payments'} value={data.received.length} />
-        <StatTile icon="bank" label={hi ? 'बैंक खाते' : 'Bank accounts'} value={data.accounts.length} />
         <StatTile icon="refresh" label={hi ? 'सक्रिय मैंडेट' : 'Active mandates'} value={activeMandates}
           hint={nextDebit ? `${hi ? 'अगला डेबिट' : 'Next debit'} ${formatDate(nextDebit, locale)}` : undefined} />
       </section>
@@ -141,7 +139,7 @@ export default async function PaymentsPage() {
                   })}
                 </ul>
               ) : <EmptyState compact title={hi ? 'कोई बैंक खाता नहीं' : 'No bank accounts on file'} icon="bank" headingLevel={4} />}
-              <p className="pg-sample">{hi ? 'नया खाता जोड़ने या बदलने पर अतिरिक्त सत्यापन और कूलिंग-ऑफ अवधि लागू होती है।' : 'Adding or changing an account needs extra verification and a short cooling-off period before we pay into it.'}</p>
+              <p className="pg-sample">{hi ? 'खाता जोड़ना या बदलना है? पॉलिसी में बदलाव में अनुरोध भेजें। नए खाते की अतिरिक्त जाँच होती है और उसमें भुगतान से पहले थोड़ा इंतज़ार होता है।' : 'To add or change an account, raise a request under Policy changes. A new account gets extra checks and a short wait before we pay into it.'}</p>
             </CardBody>
           </Card>
           <Card tone="muted">
