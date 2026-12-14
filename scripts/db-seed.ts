@@ -78,6 +78,14 @@ async function audit(at: string, actor: string, action: string, recordType: stri
   await ins('audit_events', { at, actor, actor_label: null, action, record_type: recordType, record_ref: recordRef, reason, detail, prev_hash: prevHash, hash });
   prevHash = hash;
 }
+// What each seeded cashless admission was for, so the hospital desk reads like a real one.
+const PREAUTH_CASE: Record<string, { diagnosis: string; procedure: string; days: number }> = {
+  reg1: { diagnosis: 'Dengue fever with thrombocytopenia', procedure: 'Medical management and platelet monitoring', days: 4 },
+  appr1: { diagnosis: 'Acute appendicitis', procedure: 'Laparoscopic appendectomy', days: 3 },
+  payproc1: { diagnosis: 'Symptomatic gallstones', procedure: 'Laparoscopic cholecystectomy', days: 2 },
+  preauthrule1: { diagnosis: 'Viral fever with dehydration', procedure: 'IV fluids and observation (package)', days: 2 },
+};
+
 
 async function claimHistory(claimId: string, chain: Array<{ to: string; from: string | null; actor: string; reason?: string; at: string }>) {
   for (const h of chain) await ins('claim_status_history', { claim_id: claimId, from_status: h.from, to_status: h.to, actor: h.actor, reason: h.reason ?? null, at: h.at });
@@ -561,13 +569,13 @@ async function claim(c: ClaimSpec) {
     const txn = randomUUID();
     await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'payable', amount_paise: c.payment.amount, reason: 'Approved payable', posted_by: U.finance, posted_at: onDay(5) });
     if (c.payment.status === 'confirmed') await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'paid', amount_paise: c.payment.amount, reason: 'Settlement paid', posted_by: U.finance, posted_at: onDay(6) });
-    await ins('payments', { payment_no: `PAY-${recordNo(c)}`, claim_id: id, purpose: 'claim_settlement', payee_account_id: payeeId, payee_label: c.payment.to === 'hospA' ? 'Sunrise Multispecialty Hospital' : 'Customer bank a/c ••••', amount_paise: c.payment.amount, rail: 'imps', instruction_id: `INSTR-${recordNo(c)}`, status: c.payment.status, bank_ref: c.payment.status === 'confirmed' ? `UTR${recordNo(c)}${String(c.payment.amount).slice(-4)}` : null, created_by: U.finance, created_at: onDay(5), instructed_at: onDay(5), settled_at: c.payment.status === 'confirmed' ? onDay(6) : null });
+    await ins('payments', { payment_no: `PAY-${recordNo(c)}`, claim_id: id, purpose: 'claim_settlement', payee_account_id: payeeId, payee_label: c.payment.to === 'hospA' ? 'Sunrise Multispecialty Hospital' : 'Customer bank a/c ••••', amount_paise: c.payment.amount, rail: 'imps', instruction_id: `INSTR-${recordNo(c)}`, status: c.payment.status, bank_ref: c.payment.status === 'confirmed' ? `6${String(parseInt(createHash('sha1').update(`rrn:${c.key}`).digest('hex').slice(0, 10), 16) % 1e11).padStart(11, '0')}` : null, created_by: U.finance, created_at: onDay(5), instructed_at: onDay(5), settled_at: c.payment.status === 'confirmed' ? onDay(6) : null });
   }
   if (c.settlement && c.status === 'partly_approved') {
     await ins('disputes', { claim_id: id, raised_by: c.party, raised_by_kind: 'customer', reason: 'Room-rent deduction disputed', raised_at: onDay(6), due_at: ahead(days(10)), status: 'open' });
   }
   if (c.hospital && (c.type === 'cashless')) {
-    await ins('preauth_requests', { request_no: `PA-${recordNo(c)}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: 'Acute condition', procedure_name: 'Inpatient treatment', room_category: 'general', expected_days: 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: onDay(0), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : onDay(0) });
+    await ins('preauth_requests', { request_no: `PA-${recordNo(c)}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: PREAUTH_CASE[c.key]?.diagnosis ?? 'Acute febrile illness', procedure_name: PREAUTH_CASE[c.key]?.procedure ?? 'Medical management', room_category: 'general', expected_days: PREAUTH_CASE[c.key]?.days ?? 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: onDay(0), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : onDay(0) });
   }
 }
 
