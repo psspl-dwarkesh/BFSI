@@ -8,7 +8,6 @@ import { requirePortal } from '@/server/portal';
 import { homeClaims } from '@/server/read/portal-home';
 import { opsClaimMix, opsMyTasks, opsRecentActivity } from '@/server/read/ops-overview';
 import { Amount, BarChart, ButtonLink, Card, CardBody, CardHeader, Donut, EmptyState, PageHeader, StatTile, Timeline } from '@/ui';
-import { navFor } from '../_shell/portal-nav';
 import { HomeClaimQueue } from '../_shell/HomeClaimQueue';
 import { roleLabel } from '../_shell/PortalFrame';
 import { MixRows, isOpenStatus } from './parts';
@@ -34,7 +33,6 @@ export default async function OpsHome() {
     { label: 'At risk', value: mix.atRisk },
     { label: 'Breached', value: mix.breached },
   ].filter((s) => s.value > 0);
-  const desks = navFor('ops', actor).flatMap((s) => s.links).filter((l) => l.href !== '/ops' && l.href !== '/ops/claims');
 
   return (
     <div className="pg">
@@ -107,16 +105,6 @@ export default async function OpsHome() {
               ) : <EmptyState title="No open tasks" compact icon="check-circle" />}
             </CardBody>
           </Card>
-          {desks.length ? (
-            <Card>
-              <CardHeader title="Your desks" icon="layers" />
-              <CardBody>
-                <div className="ops-links">
-                  {desks.map((d) => <ButtonLink key={d.href} href={d.href} variant="secondary" size="sm" icon={d.icon}>{d.label}</ButtonLink>)}
-                </div>
-              </CardBody>
-            </Card>
-          ) : null}
         </div>
       </div>
     </div>

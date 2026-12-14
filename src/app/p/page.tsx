@@ -5,7 +5,7 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { partnerOverview } from '@/server/read/partner-overview';
 import { partnerHome } from '@/server/read/portal-home';
-import { ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, RenewalStatusChip, type IconName } from '@/ui';
+import { Card, CardBody, CardHeader, EmptyState, PageHeader, RenewalStatusChip } from '@/ui';
 import { HomeClaimQueue } from '../_shell/HomeClaimQueue';
 import {
   ClaimMixCard, ClaimsTrendCard, HelpCard, OverviewKpis, PaidTrendCard, RecentActivityCard, AnnouncementsCard, guideRole,
@@ -14,20 +14,6 @@ import { copyFor } from './_components/copy';
 
 export const metadata: Metadata = { title: 'Partner dashboard' };
 
-const QUICK: Array<{ href: string; icon: IconName; en: string; hi: string; roles: string[] }> = [
-  { href: '/p/preauth', icon: 'heart-pulse', en: 'Pre-authorisation', hi: 'पूर्व-स्वीकृति', roles: ['hospital_desk', 'tpa'] },
-  { href: '/p/discharge', icon: 'receipt', en: 'Discharge & billing', hi: 'डिस्चार्ज और बिलिंग', roles: ['hospital_desk', 'tpa'] },
-  { href: '/p/estimates', icon: 'wrench', en: 'Estimate desk', hi: 'अनुमान डेस्क', roles: ['garage'] },
-  { href: '/p/repairs', icon: 'car', en: 'Repairs & delivery', hi: 'मरम्मत और डिलीवरी', roles: ['garage'] },
-  { href: '/p/surveys', icon: 'clipboard', en: 'Survey assignments', hi: 'सर्वे असाइनमेंट', roles: ['surveyor'] },
-  { href: '/p/cases', icon: 'search', en: 'Investigation casefiles', hi: 'जाँच केसफ़ाइल', roles: ['investigator'] },
-  { href: '/p/book', icon: 'users', en: 'Customer book', hi: 'ग्राहक बही', roles: ['agent'] },
-  { href: '/p/worklist', icon: 'list', en: 'Renewal worklist', hi: 'नवीनीकरण सूची', roles: ['agent'] },
-  { href: '/p/assist', icon: 'user-check', en: 'Assist a customer', hi: 'ग्राहक की सहायता', roles: ['agent'] },
-  { href: '/p/payments', icon: 'rupee', en: 'Payment advice', hi: 'भुगतान सलाह', roles: [] },
-  { href: '/p/profile', icon: 'briefcase', en: 'Partner profile', hi: 'पार्टनर प्रोफ़ाइल', roles: [] },
-];
-
 export default async function PartnerHome() {
   const [actor, locale] = await Promise.all([requirePortal('partner'), getLocale()]);
   const c = copyFor(locale);
@@ -35,7 +21,6 @@ export default async function PartnerHome() {
     const [offsetMs, home, overview] = await Promise.all([clockOffsetMs(), partnerHome(db, actor, at), partnerOverview(db, actor, at)]);
     return { offsetMs, ...home, overview };
   });
-  const links = QUICK.filter((q) => !q.roles.length || q.roles.some((r) => actor.roles.includes(r as never)));
   const staff = actor.roles.includes('investigator');
 
   return (
@@ -68,14 +53,6 @@ export default async function PartnerHome() {
         </div>
         <aside className="pp-side" aria-label={c.helpTitle}>
           <ClaimMixCard overview={overview} locale={locale} />
-          <Card>
-            <CardHeader title={c.quickTitle} subtitle={c.quickSub} icon="zap" level={3} />
-            <CardBody>
-              <div className="pg-actions">
-                {links.map((q) => <ButtonLink key={q.href} href={q.href} variant="secondary" size="sm" icon={q.icon}>{locale === 'hi' ? q.hi : q.en}</ButtonLink>)}
-              </div>
-            </CardBody>
-          </Card>
           <AnnouncementsCard overview={overview} locale={locale} />
         </aside>
       </div>

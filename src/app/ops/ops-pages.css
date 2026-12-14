@@ -42,8 +42,6 @@
 /* Meters stacked in a card. */
 .ops-meters { display: flex; flex-direction: column; gap: var(--space-4); }
 
-/* Quick links to the other desks the signed-in role can open. */
-.ops-links { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
 .ops-rows__meta { display: block; margin-top: 0.125rem; }
 
 /* Claim 360 case actions: each action is its own panel; panels share the row (three across on wide screens) and
