@@ -96,21 +96,17 @@ export async function adminAuditInsights(db: Db, nowIso: string): Promise<AdminA
 // ------------------------------------------------------------------ configuration activity (rules, thresholds, templates)
 
 export type AdminConfigActivity = {
-  stateCounts: LabelCount[];
   recent: Array<{ id: string; key: string; version: number; state: string; reason: string; authorName: string | null; at: string }>;
 };
 
 export async function adminConfigActivity(db: Db, kind: 'rule_set' | 'threshold' | 'template'): Promise<AdminConfigActivity> {
-  const [stateCounts, recent] = await Promise.all([
-    db.query<LabelCount>(`select state as label, count(*)::int as count from insure.config_items where kind = $1 group by state order by state`, [kind]),
-    db.query<AdminConfigActivity['recent'][number]>(
-      `select ci.id, ci.key, ci.version, ci.state, ci.reason, au.display_name as "authorName",
-              coalesce(ci.retired_at, ci.live_at, ci.approved_at, ci.created_at)::text as at
-         from insure.config_items ci left join insure.users au on au.id::text = ci.author
-        where ci.kind = $1
-        order by coalesce(ci.retired_at, ci.live_at, ci.approved_at, ci.created_at) desc limit 8`, [kind]),
-  ]);
-  return { stateCounts, recent };
+  const recent = await db.query<AdminConfigActivity['recent'][number]>(
+    `select ci.id, ci.key, ci.version, ci.state, ci.reason, au.display_name as "authorName",
+            coalesce(ci.retired_at, ci.live_at, ci.approved_at, ci.created_at)::text as at
+       from insure.config_items ci left join insure.users au on au.id::text = ci.author
+      where ci.kind = $1
+      order by coalesce(ci.retired_at, ci.live_at, ci.approved_at, ci.created_at) desc limit 8`, [kind]);
+  return { recent };
 }
 
 // ------------------------------------------------------------------ platform events

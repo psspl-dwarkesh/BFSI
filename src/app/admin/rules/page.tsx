@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminRules, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
-import { Badge, Card, CardBody, CardHeader, Donut, EmptyState, PageHeader, StatTile, StatusChip, Timeline, type TimelineItem } from '@/ui';
+import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, StatusChip, Timeline, type TimelineItem } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
 import { ownerCandidates } from '@/server/domain/ownership';
 import { ChangeFeed } from '../AdminWidgets';
@@ -23,11 +23,6 @@ export default async function AdminRulesPage() {
     read((db) => adminConfigActivity(db, 'rule_set')),
     read((db) => ownerCandidates(db)),
   ]);
-  const noOwner = groups.filter((g) => !(g.live ?? g.versions[0])?.businessOwnerName).length;
-  const withLive = groups.filter((g) => g.live).length;
-  const inFlight = groups.reduce((n, g) => n + g.versions.filter((v) => ACTIONABLE.has(v.state)).length, 0);
-  const totalVersions = groups.reduce((n, g) => n + g.versions.length, 0);
-  const stateSegments = activity.stateCounts.map((c) => ({ label: c.label.charAt(0).toUpperCase() + c.label.slice(1), value: c.count }));
 
   return (
     <div className="pg">
@@ -35,14 +30,6 @@ export default async function AdminRulesPage() {
         title="Rules studio"
         subtitle="Each rule set is versioned. Only one version is live. Decisions record the exact version they used."
       />
-
-      <section aria-label="Rules summary" className="pg-grid pg-grid--tiles">
-        <StatTile label="Rule sets" value={groups.length} icon="sliders" />
-        <StatTile label="Rule sets in force" value={withLive} tone={withLive === groups.length ? 'good' : 'warning'} icon="check-circle" hint={withLive === groups.length ? 'Every rule set has a live version' : `${groups.length - withLive} without a live version`} />
-        <StatTile label="Changes in flight" value={inFlight} tone={inFlight ? 'info' : 'neutral'} icon="clock" hint="Draft, tested or approved" />
-        <StatTile label="Versions on record" value={totalVersions} icon="history" />
-        <StatTile label="Without a business owner" value={noOwner} tone={noOwner ? 'warning' : 'good'} icon="user-check" hint={noOwner ? 'Name one on the next version' : 'Every rule set has a named owner'} />
-      </section>
 
       <div className="pg-split ad-split pg-flow">
       {groups.length ? (
@@ -79,7 +66,7 @@ export default async function AdminRulesPage() {
         />
       )}
 
-      <aside className="ad-side" aria-label="Rules summaries">
+      <aside className="ad-side" aria-label="Rule lifecycle and recent changes">
         <Card>
           <CardHeader title="Lifecycle" subtitle="Every version moves through these states." icon="layers" />
           <CardBody className="pg-cluster">
@@ -89,18 +76,6 @@ export default async function AdminRulesPage() {
                 {i < LIFECYCLE.length - 1 ? <span className="pg-muted" aria-hidden="true">→</span> : null}
               </span>
             ))}
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            {stateSegments.length ? (
-              <Donut
-                title="Versions by state"
-                segments={stateSegments}
-                centerLabel="Versions"
-                labels={{ part: 'State', value: 'Versions', share: 'Share' }}
-              />
-            ) : <EmptyState title="No versions yet" compact />}
           </CardBody>
         </Card>
         <Card>

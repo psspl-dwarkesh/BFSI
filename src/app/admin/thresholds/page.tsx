@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminThresholds, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
-import { Alert, Amount, Badge, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, PageHeader, StatTile, StatusChip, Timeline, type KeyValueItem, type TimelineItem } from '@/ui';
+import { Alert, Amount, Badge, Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, StatusChip, Timeline, type KeyValueItem, type TimelineItem } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
 import { ownerCandidates, type OwnerCandidate } from '@/server/domain/ownership';
 import { ChangeFeed } from '../AdminWidgets';
@@ -24,11 +24,6 @@ export default async function AdminThresholdsPage() {
     read((db) => adminConfigActivity(db, 'threshold')),
     read((db) => ownerCandidates(db)),
   ]);
-  const withLive = groups.filter((g) => g.live).length;
-  const inFlight = groups.reduce((n, g) => n + g.versions.filter((v) => ACTIONABLE.has(v.state)).length, 0);
-  const awaiting = groups.filter((g) => g.versions.some((v) => v.state === 'draft')).length;
-  const valueCount = groups.reduce((n, g) => n + (g.live ? Object.keys(g.live.body).length : 0), 0);
-  const stateSegments = activity.stateCounts.map((c) => ({ label: c.label.charAt(0).toUpperCase() + c.label.slice(1), value: c.count }));
 
   return (
     <div className="pg">
@@ -36,13 +31,6 @@ export default async function AdminThresholdsPage() {
         title="Thresholds"
         subtitle="The caps, limits and sampling rates decisions run on. A change is a new version. Only one is live at a time."
       />
-
-      <section aria-label="Threshold summary" className="pg-grid pg-grid--tiles">
-        <StatTile label="Threshold sets" value={groups.length} icon="sliders" />
-        <StatTile label="Sets in force" value={withLive} tone={withLive === groups.length ? 'good' : 'warning'} icon="check-circle" />
-        <StatTile label="Live values" value={valueCount} icon="toggle" hint="Across all live sets" />
-        <StatTile label="Drafts awaiting approval" value={awaiting} tone={awaiting ? 'info' : 'neutral'} icon="clock" hint={`${inFlight} changes in flight`} />
-      </section>
 
       <div className="pg-split ad-split">
       {groups.length ? (
@@ -53,19 +41,7 @@ export default async function AdminThresholdsPage() {
         <EmptyState title="No thresholds configured" body="Threshold sets appear here once a threshold owner drafts one." icon="sliders" />
       )}
 
-      <aside className="ad-side" aria-label="Threshold summaries">
-        <Card>
-          <CardBody>
-            {stateSegments.length ? (
-              <Donut
-                title="Versions by state"
-                segments={stateSegments}
-                centerLabel="Versions"
-                labels={{ part: 'State', value: 'Versions', share: 'Share' }}
-              />
-            ) : <EmptyState title="No versions yet" compact />}
-          </CardBody>
-        </Card>
+      <aside className="ad-side" aria-label="Recent threshold changes">
         <Card>
           <CardHeader title="Recent changes" subtitle="Latest version activity across all threshold sets." icon="history" />
           <CardBody>
