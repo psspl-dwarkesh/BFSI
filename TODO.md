@@ -212,6 +212,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   (15 Dec).
 - [x] Profile: the lone "Preferred channel" tile repeated the language and channel form below it and is gone. Login
   devices say "Signed in with a one-time code" instead of the raw code "otp" (15 Dec).
+- [x] Claims list: a settled claim says what we paid against what was claimed ("Paid ₹12,400 of ₹12,400"), from
+  payments the bank has confirmed. A payment still on its way is not counted (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the

@@ -19,6 +19,8 @@ export type PolicyCard = {
 export type ClaimCard = {
   claimNo: string; line: 'health' | 'motor'; type: string; status: ClaimStatus; statusChangedAt: string | null;
   slaDueAt: string | null; slaStartedAt: string | null; slaPausedAt: string | null; slaCode: string | null; claimedPaise: number | null; holder: string | null;
+  /** Settlement money confirmed by the bank, on the claims list only. */
+  paidPaise?: number | null;
 };
 
 export async function customerDashboard(db: Db, actor: UserActor, at: Date): Promise<{
@@ -100,7 +102,9 @@ export async function customerClaims(db: Db, actor: UserActor, nowIso: string): 
   const rows = await db.query<ClaimCard>(
     `select c.claim_no as "claimNo", c.line, c.claim_type as type, c.status, c.status_changed_at::text as "statusChangedAt",
             c.sla_due_at::text as "slaDueAt", c.sla_started_at::text as "slaStartedAt", c.sla_paused_at::text as "slaPausedAt", c.sla_code as "slaCode",
-            c.claimed_paise as "claimedPaise", coalesce(u.display_name, 'Our claims team') as holder
+            c.claimed_paise as "claimedPaise", coalesce(u.display_name, 'Our claims team') as holder,
+            (select sum(pm.amount_paise) from insure.payments pm
+              where pm.claim_id = c.id and pm.purpose = 'claim_settlement' and pm.status = 'confirmed')::int8 as "paidPaise"
        from insure.claims c join insure.policies p on p.id = c.policy_id join insure.parties py on py.id = p.party_id
        left join insure.users u on u.id = c.assigned_to
       where c.status <> 'draft' and ${scope.sql}

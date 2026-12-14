@@ -17,13 +17,21 @@ export default async function ClaimsPage() {
   const open = claims.filter((c) => !DONE.has(c.status));
   const done = claims.filter((c) => DONE.has(c.status));
   const lineName = (line: ClaimCard['line']) => (line === 'health' ? (hi ? 'स्वास्थ्य' : 'Health') : (hi ? 'मोटर' : 'Motor'));
+  // Money the bank has confirmed, against what was claimed: "Paid ₹12,400 of ₹12,400".
+  const paidText = (paid: number, claimed: number | null) => {
+    const p = <Amount paise={paid} locale={locale} />;
+    if (!claimed) return hi ? <>{p} का भुगतान हुआ</> : <>Paid {p}</>;
+    const c = <Amount paise={claimed} locale={locale} />;
+    return hi ? <>{c} में से {p} का भुगतान हुआ</> : <>Paid {p} of {c}</>;
+  };
   const row = (claim: ClaimCard) => (
     <li className="pg-cluster pg-cluster--between" key={claim.claimNo}>
       <div className="pg-stack pg-stack--tight">
         <Link className="pg-linkcard__title" href={`/c/claims/${claim.claimNo}`}>{claim.claimNo} · {lineName(claim.line)}</Link>
         <span className="pg-small pg-muted">
           {claim.statusChangedAt ? `${hi ? 'अपडेट' : 'Updated'} ${formatDate(claim.statusChangedAt, locale)}` : null}
-          {claim.claimedPaise ? <>{claim.statusChangedAt ? ' · ' : ''}{hi ? 'क्लेम राशि' : 'Claimed'} <Amount paise={claim.claimedPaise} locale={locale} /></> : null}
+          {claim.paidPaise ? <>{claim.statusChangedAt ? ' · ' : ''}{paidText(claim.paidPaise, claim.claimedPaise)}</>
+            : claim.claimedPaise ? <>{claim.statusChangedAt ? ' · ' : ''}{hi ? 'क्लेम राशि' : 'Claimed'} <Amount paise={claim.claimedPaise} locale={locale} /></> : null}
         </span>
       </div>
       <ClaimStatusChip status={claim.status} locale={locale} size="sm" />
