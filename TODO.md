@@ -176,6 +176,8 @@ Candidates seen so far:
   on retention (14 Dec).
 - [x] Raw rule codes on the claim page and scorecard ("rule:PREAUTH@2026.11", "STP") now read as names, and the
   customer page "Disclosure health-check" is "Update health details" (14 Dec).
+- [x] The customer's claims and notifications pages open on their lists: no tile row, donut or channel chart that
+  counted the same claims and messages again (14 Dec).
 - [x] Fraud alerts and retention open on their queues at full width: no tile row, and no side column of a donut and
   bar charts that counted the same alerts and cases again (14 Dec).
 - [x] "We never ask for your OTP" no longer repeats on help, notifications and policy changes; the customer footer

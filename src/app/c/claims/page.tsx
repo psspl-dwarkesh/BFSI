@@ -3,7 +3,7 @@ import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { customerClaims, type ClaimCard } from '@/server/read/customer';
-import { Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, Donut, EmptyState, Icon, PageHeader, StatTile } from '@/ui';
+import { Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, Icon, PageHeader } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 
 const DONE = new Set(['paid', 'closed', 'rejected', 'withdrawn']);
@@ -16,9 +16,6 @@ export default async function ClaimsPage() {
   const hi = locale === 'hi';
   const open = claims.filter((c) => !DONE.has(c.status));
   const done = claims.filter((c) => DONE.has(c.status));
-  const health = claims.filter((c) => c.line === 'health').length;
-  const motor = claims.length - health;
-  const claimed = claims.reduce((n, c) => n + (c.claimedPaise ?? 0), 0);
   const lineName = (line: ClaimCard['line']) => (line === 'health' ? (hi ? 'स्वास्थ्य' : 'Health') : (hi ? 'मोटर' : 'Motor'));
   const row = (claim: ClaimCard) => (
     <li className="pg-cluster pg-cluster--between" key={claim.claimNo}>
@@ -42,15 +39,6 @@ export default async function ClaimsPage() {
         subtitle={hi ? 'चल रहे और निपटे हुए सभी क्लेम एक जगह।' : 'Everything in progress and everything settled, in one place.'}
         actions={<ButtonLink href="/c/claims/new" variant="primary" icon="plus">{hi ? 'क्लेम शुरू करें' : 'Start a claim'}</ButtonLink>}
       />
-      {claims.length ? (
-        <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-          <StatTile icon="file-text" label={hi ? 'कुल क्लेम' : 'All claims'} value={claims.length} />
-          <StatTile icon="activity" label={hi ? 'चल रहे' : 'In progress'} value={open.length} tone={open.length ? 'info' : undefined} />
-          <StatTile icon="check-circle" label={hi ? 'निपटे हुए' : 'Settled or closed'} value={done.length} />
-          <StatTile icon="rupee" label={hi ? 'कुल क्लेम राशि' : 'Total claimed'} value={<Amount paise={claimed} locale={locale} size="lg" />} />
-        </section>
-      ) : null}
-
       <div className="cp-cols cp-cols--stack">
         <div className="pg-stack pg-stack--loose">
           <Card>
@@ -69,15 +57,6 @@ export default async function ClaimsPage() {
         </div>
 
         <aside className="cp-side">
-          {claims.length ? (
-            <Card>
-              <CardBody>
-                <Donut title={hi ? 'पॉलिसी के प्रकार के अनुसार' : 'By type of policy'} locale={locale} headingLevel={3} centerLabel={hi ? 'क्लेम' : 'Claims'}
-                  segments={[{ label: hi ? 'स्वास्थ्य' : 'Health', value: health }, { label: hi ? 'मोटर' : 'Motor', value: motor }].filter((s) => s.value > 0)}
-                  labels={{ part: hi ? 'प्रकार' : 'Type', value: hi ? 'संख्या' : 'Count', share: hi ? 'हिस्सा' : 'Share' }} />
-              </CardBody>
-            </Card>
-          ) : null}
           <Card tone="muted">
             <CardHeader title={hi ? 'क्लेम कैसे चलता है' : 'How a claim works'} level={3} icon="info" />
             <CardBody>

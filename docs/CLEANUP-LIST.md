@@ -58,7 +58,7 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | Recent activity | `/ops`, `/ops/claims`, `/p`, `/p/profile`, `/c` | One per portal |
 | **Done 14 Dec:** removed from help, notifications and policy changes. Kept where it is part of the task: both payment forms, the profile security tips, the privacy page, the assistant's greeting and `/report` (no footer there). "We never ask for your OTP" | Customer footer plus 6 places | Footer and sign-in only |
 | Status, line and type side charts | `/ops/claims` and `/ops/adjudication` | One page |
-| **Fraud and retention done 14 Dec:** tiles and side charts gone, the queue leads at full width. Still open: `/ops`, payments, approvals, `/c/claims`, `/c/notifications`. Donut charts that repeat a tile next to them | `/ops`, retention, fraud, payments, approvals, `/c/claims`, `/c/notifications` | Remove the donut |
+| **Done 14 Dec except `/ops`:** fraud and retention lead with their queues at full width; `/c/claims` and `/c/notifications` lead with their lists (tiles, donut and channel chart gone); payments and approvals had none left. Donut charts that repeat a tile next to them | `/ops`, retention, fraud, payments, approvals, `/c/claims`, `/c/notifications` | Remove the donut |
 | Headline tile row that repeats its own table | `/ops/scorecard` | Remove the tiles. Keep the page (the client asked for it, and a test reads it) |
 | Three 90-day tiles | `/ops/dashboards` | Remove (they copy `/ops/analytics`) |
 

@@ -2,7 +2,7 @@ import { formatDateTime, getLocale } from '@/i18n';
 import { readDb } from '@/server/db';
 import { requirePortal } from '@/server/portal';
 import { customerNotifications } from '@/server/read/customer';
-import { BarChart, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, StatTile, StatusChip } from '@/ui';
+import { ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, StatusChip } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 
 export const generateMetadata = () => localTitle('Notifications', 'सूचनाएँ');
@@ -12,21 +12,9 @@ export default async function NotificationsPage() {
   const [locale, messages] = await Promise.all([getLocale(), customerNotifications(readDb(), actor)]);
   const hi = locale === 'hi';
   const channelNames: Record<string, string> = { app: hi ? 'ऐप' : 'In-app', sms: 'SMS', whatsapp: 'WhatsApp', email: hi ? 'ईमेल' : 'Email', voice: hi ? 'फ़ोन' : 'Phone', letter: hi ? 'पत्र' : 'Letter' };
-  const unread = messages.filter((m) => m.channel === 'app' && !m.readAt).length;
-  const byChannel = Object.entries(messages.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.channel]: (acc[m.channel] ?? 0) + 1 }), {}))
-    .sort((a, b) => b[1] - a[1]);
-  const latest = messages[0];
   return (
     <div className="pg">
       <PageHeader title={hi ? 'सूचनाएँ' : 'Notifications'} subtitle={hi ? 'हमने आपको हर माध्यम पर जो भेजा, एक जगह।' : 'Everything we have sent you on every channel, in one place.'} />
-      {messages.length ? (
-        <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-          <StatTile icon="inbox" label={hi ? 'कुल संदेश' : 'Messages'} value={messages.length} />
-          <StatTile icon="bell" label={hi ? 'अपठित ऐप संदेश' : 'Unread in-app'} value={unread} tone={unread ? 'info' : undefined} />
-          <StatTile icon="clock" label={hi ? 'सबसे हाल का' : 'Most recent'} value={formatDateTime(latest.sentAt, locale, 'short')} />
-        </section>
-      ) : null}
-
       <div className="cp-cols">
         {messages.length ? (
           <ul className="pg-list" role="list">
@@ -44,14 +32,6 @@ export default async function NotificationsPage() {
         ) : <EmptyState title={hi ? 'कोई सूचना नहीं' : 'No notifications'} body={hi ? 'क्लेम और रिन्यूअल के अपडेट यहाँ दिखेंगे।' : 'Updates on claims and renewals will show here.'} icon="bell" />}
 
         <aside className="cp-side">
-          {byChannel.length ? (
-            <Card>
-              <CardBody>
-                <BarChart title={hi ? 'माध्यम के अनुसार संदेश' : 'Messages by channel'} locale={locale} headingLevel={3}
-                  data={byChannel.map(([ch, n]) => ({ label: channelNames[ch] ?? ch, value: n }))} />
-              </CardBody>
-            </Card>
-          ) : null}
           <Card tone="muted">
             <CardHeader title={hi ? 'संदेश कैसे मिलें' : 'Choose how we reach you'} icon="settings" level={3} />
             <CardBody className="pg-stack">
