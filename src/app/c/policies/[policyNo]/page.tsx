@@ -6,10 +6,14 @@ import type { ClaimStatus } from '@/server/core/types';
 import { requirePortal } from '@/server/portal';
 import { customerPolicy } from '@/server/read/customer';
 import { customerPolicyActivity } from '@/server/read/customer-overview';
+import { customerPolicyBenefits } from '@/server/read/plans';
 import { availableDocuments, loadPolicyDocumentData } from '@/server/documents/policy-documents';
 import { PolicyDocuments } from '../../_components/PolicyDocuments';
-import { Amount, Badge, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, KeyValue, Meter, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
+import { BenefitDetail } from '../../plans/_components/Benefits';
+import { Alert, Amount, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, EmptyState, KeyValue, Meter, PageHeader, PrintButton, StatTile, StatusChip, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
+import { JumpToHash } from '@/app/c/_components/JumpToHash';
+import '../../plans/plans.css';
 
 const TONE: Record<string, StatusTone> = { active: 'good', grace: 'warning', lapsed: 'critical', renewed: 'info', expired: 'neutral', cancelled: 'neutral', ported_out: 'neutral' };
 
@@ -18,12 +22,13 @@ export const generateMetadata = async ({ params }: { params: Promise<{ policyNo:
 
 export default async function PolicyPage({ params }: { params: Promise<{ policyNo: string }> }) {
   const [{ policyNo }, actor, locale] = await Promise.all([params, requirePortal('customer'), getLocale()]);
-  const { policy, activity, documents } = await read(async (db, at) => {
-    const [policy, activity, docData] = await Promise.all([
+  const { policy, activity, benefits, documents } = await read(async (db, at) => {
+    const [policy, activity, benefits, docData] = await Promise.all([
       customerPolicy(db, actor, policyNo), customerPolicyActivity(db, actor, policyNo, at.toISOString()),
+      customerPolicyBenefits(db, actor, policyNo, at),
       actor.partyId ? loadPolicyDocumentData(db, actor.partyId, policyNo) : null,
     ]);
-    return { policy, activity, documents: docData ? availableDocuments(docData) : [] };
+    return { policy, activity, benefits, documents: docData ? availableDocuments(docData) : [] };
   });
   if (!policy) notFound();
   const hi = locale === 'hi';
@@ -42,7 +47,12 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
         title={policy.plan} subtitle={policyNo}
         status={<StatusChip tone={TONE[policy.status] ?? 'neutral'}>{statusText[policy.status] ?? policy.status}</StatusChip>}
         breadcrumbs={[{ label: hi ? 'पॉलिसियाँ' : 'Policies', href: '/c/policies' }, { label: policyNo }]}
-        actions={active ? <ButtonLink href="/c/claims/new" icon="plus">{hi ? 'क्लेम शुरू करें' : 'Start a claim'}</ButtonLink> : undefined}
+        actions={
+          <span className="pg-cluster pl-noprint">
+            {active ? <ButtonLink href="/c/claims/new" icon="plus">{hi ? 'क्लेम शुरू करें' : 'Start a claim'}</ButtonLink> : null}
+            <PrintButton label={hi ? 'प्रिंट करें' : 'Print'} />
+          </span>
+        }
       />
 
       <section className="cp-kpis" aria-label={hi ? 'मुख्य आँकड़े' : 'Key figures'}>
@@ -57,47 +67,33 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
       <div className="cp-cols">
         <div className="pg-stack pg-stack--loose">
           <Card>
-            <CardHeader title={hi ? 'कवर का सारांश' : 'Coverage summary'} icon="shield-check"
-              actions={<ButtonLink href={`/c/plans/benefits/${policyNo}`} size="sm" variant="secondary" iconEnd="arrow-right">{hi ? 'लाभ आसान शब्दों में' : 'Benefits in plain words'}</ButtonLink>} />
+            <CardHeader title={hi ? 'पॉलिसी का ब्यौरा' : 'Policy details'} icon="file-text" />
             <CardBody>
               <KeyValue columns={2} items={[
                 { label: hi ? 'कवर की अवधि' : 'Coverage period', value: `${formatDate(policy.periodStart, locale)} – ${formatDate(policy.periodEnd, locale)}` },
-                { label: hi ? 'बीमा राशि' : 'Sum insured', value: money(policy.sumInsuredPaise) },
                 { label: hi ? 'प्रीमियम' : 'Premium', value: money(policy.premiumPaise) },
-                { label: hi ? 'कटौती योग्य राशि' : 'Deductible', value: money(policy.deductiblePaise) },
-                ...(policy.line === 'health' ? [
-                  { label: hi ? 'संचित बोनस' : 'Cumulative bonus', value: money(policy.bonusPaise) },
-                  { label: hi ? 'सह-भुगतान' : 'Co-payment', value: `${policy.copayPercent}%` },
-                ] : [{ label: hi ? 'नो-क्लेम बोनस' : 'No-claim bonus', value: `${policy.ncbPercent}%` }]),
                 ...(policy.eCardNo ? [{ label: hi ? 'ई-कार्ड नंबर' : 'E-card number', value: policy.eCardNo }] : []),
                 ...(policy.financier ? [{ label: hi ? 'फाइनेंसर' : 'Financier', value: policy.financier }] : []),
                 { label: hi ? 'शर्तों का संस्करण' : 'Wording version', value: policy.wordingVersion },
               ]} />
-              {policy.addOns.length ? (
-                <div className="pg-cluster" style={{ marginTop: 'var(--space-4)' }}>
-                  <span className="pg-small pg-muted">{hi ? 'ऐड-ऑन' : 'Add-ons'}</span>
-                  {policy.addOns.map((a) => <Badge key={a}>{a.replace(/_/g, ' ')}</Badge>)}
-                </div>
-              ) : null}
             </CardBody>
           </Card>
 
-          {policy.members.length ? (
-            <Card>
-              <CardHeader title={hi ? 'कवर किए गए सदस्य' : 'Covered members'} icon="users" />
-              <CardBody>
-                <ul className="cp-grid cp-grid--sm" role="list">
-                  {policy.members.map((member) => (
-                    <li key={member.id} className="pg-linkcard">
-                      <span className="pg-linkcard__title">{member.name}</span>
-                      <span className="pg-small pg-muted">{relation[member.relation] ?? member.relation} · {hi ? 'जन्म' : 'Born'} {formatDate(member.dob, locale)}</span>
-                      <span className="pg-small">{hi ? 'कवर शुरू' : 'Covered since'} {formatDate(member.coveredSince, locale)}</span>
-                      {member.preExisting.length ? <span className="pg-cluster">{member.preExisting.map((c) => <Badge key={c}>{c}</Badge>)}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
+          {benefits ? (
+            <section id="benefits" className="pg-stack pg-stack--loose cp-anchor" aria-label={hi ? 'आपके लाभ' : 'Your benefits'}>
+              <JumpToHash id="benefits" />
+              {active ? null : (
+                <Alert tone="warning" title={hi ? 'यह पॉलिसी अब सक्रिय नहीं है' : 'This policy is no longer active'}>
+                  {hi ? 'नीचे दिए लाभ उस अवधि के हैं जब पॉलिसी सक्रिय थी।' : 'The benefits below are for the time the policy was active.'}
+                </Alert>
+              )}
+              <BenefitDetail b={benefits} locale={locale} />
+              <p className="pg-small pg-muted">
+                {hi
+                  ? `यह आपकी पॉलिसी का आसान सारांश है। पूरी शर्तें पॉलिसी की शर्तों (संस्करण ${benefits.wordingVersion}) में हैं। दोनों में अंतर हो, तो पॉलिसी की शर्तें लागू होती हैं।`
+                  : `This is a plain summary of your policy. The full terms are in your policy wording (version ${benefits.wordingVersion}). If the two differ, the policy wording applies.`}
+              </p>
+            </section>
           ) : null}
 
           {policy.nominees.length ? (

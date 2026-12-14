@@ -53,7 +53,7 @@ export default async function PlanDonePage({ params }: { params: Promise<{ propo
           {v.policy ? (
             <Card tone="accent">
               <CardHeader title={hi ? 'आपकी नई पॉलिसी' : 'Your new policy'} icon="shield-check"
-                actions={<ButtonLink href={`/c/plans/benefits/${v.policy.policyNo}`} size="sm" iconEnd="arrow-right">{hi ? 'आपके लाभ' : 'Your benefits'}</ButtonLink>} />
+                actions={<ButtonLink href={`/c/policies/${v.policy.policyNo}#benefits`} size="sm" iconEnd="arrow-right">{hi ? 'आपके लाभ' : 'Your benefits'}</ButtonLink>} />
               <CardBody>
                 <KeyValue columns={2} items={[
                   { label: hi ? 'पॉलिसी नंबर' : 'Policy number', value: <strong className="pg-num">{v.policy.policyNo}</strong> },

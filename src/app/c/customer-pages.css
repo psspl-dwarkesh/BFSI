@@ -104,6 +104,8 @@ a.cp-policy:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .cp-sticky { position: sticky; top: var(--space-4); }
 }
 .cp-side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+/* A section a link jumps to (#benefits on policy detail) clears the sticky top bar. */
+.cp-anchor { scroll-margin-top: calc(var(--topbar-height) + var(--space-4)); }
 
 /* Tips laid out in a row on wide screens. */
 @container portal-content (min-width: 48rem) {

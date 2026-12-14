@@ -192,10 +192,14 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 - [x] Go through every portal and keep all the major features (15 Dec)
 - [x] Remove anything irrelevant or cluttered (15 Dec: every no-risk row of `docs/CLEANUP-LIST.md`)
 
+- [x] One page per policy (15 Dec): the benefits in plain words (what is covered, who, waiting periods, limits,
+  add-ons, what is not covered) now sit on the policy page under "Policy details", with Print. The old benefits address
+  sends people to that section, and the shorter "Covered members" card and repeated cover rows are gone. Say if you
+  would rather keep the two pages apart: it is one commit to undo.
+
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
-tracker there), merging the benefits page into policy detail, renumbering seeded records (needs a re-seed, which wipes
-the live data), the landing hero counts, the role switcher and clock chip, and the two "Questions for you" at the end
-of the list.
+tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
+role switcher and clock chip, and the two "Questions for you" at the end of the list.
 
 Candidates seen so far:
 
