@@ -2,6 +2,7 @@ import { now as clockNow } from '@/server/clock';
 // O9 · Retention — red/amber retention cases with their playbook, party and renewal link, plus the
 // claims-to-renewal signals feeding the risk score.
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
@@ -21,12 +22,15 @@ const EFFECT_TONE: Record<string, 'critical' | 'warning' | 'neutral' | 'good'> =
 export default async function OpsRetentionPage() {
   const actor = await requirePageRole('ops', 'retention_specialist', 'claims_manager', 'renewal_ops');
   const { cases, signals } = await read((db) => opsRetention(db));
-  const canLog = actor.roles.includes('retention_specialist') || actor.roles.includes('grievance_officer');
+  // Save contacts are logged by the retention specialist only; a claims manager can also close a case.
+  const canLog = actor.roles.includes('retention_specialist');
+  const canClose = canLog || actor.roles.includes('claims_manager');
+  const canOpenCustomer = actor.roles.some((r) => ['retention_specialist', 'claims_manager', 'renewal_ops'].includes(r));
   const now = (await clockNow()).getTime();
 
   const caseCols: DataTableColumn<(typeof cases)[number]>[] = [
     { key: 'class', header: 'Risk', rowHeader: true, render: (c) => <StatusChip tone={CLASS_TONE[c.class]} size="sm">{titleCase(c.class)}</StatusChip> },
-    { key: 'partyName', header: 'Customer', render: (c) => c.partyName },
+    { key: 'partyName', header: 'Customer', render: (c) => (canOpenCustomer ? <Link href={`/ops/customers/${c.partyNo}`}>{c.partyName}</Link> : c.partyName) },
     { key: 'playbook', header: 'Playbook', render: (c) => RETENTION_PLAYBOOK_LABELS[c.playbook] ?? titleCase(c.playbook) },
     { key: 'renewal', header: 'Renewal', hideBelow: 'md', render: (c) => (c.renewalNo ? <span className="pg-num">{c.renewalNo}</span> : <span className="pg-muted">—</span>) },
     { key: 'renewalStatus', header: 'Renewal status', hideBelow: 'md', render: (c) => (c.renewalStatus ? titleCase(c.renewalStatus) : '—') },
@@ -37,7 +41,7 @@ export default async function OpsRetentionPage() {
         ? <span className="pg-small pg-muted">Done {formatDate(c.firstContactAt)}</span>
         : <StatusChip tone={Date.parse(c.firstContactDueAt) < now ? 'critical' : 'warning'} size="sm" icon="clock">{formatRelative(c.firstContactDueAt, 'en', now)}</StatusChip>),
     },
-    { key: 'action', header: 'Action', render: (c) => <RetentionActions caseId={c.id} canLog={canLog} /> },
+    { key: 'action', header: 'Action', render: (c) => <RetentionActions caseId={c.id} canLog={canLog} canClose={canClose} /> },
   ];
 
   return (

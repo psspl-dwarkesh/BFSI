@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { Alert, Input, SubmitButton } from '@/ui';
-import { decideAccessReviewAction, decideRoleAction } from './actions';
+import { decideAccessReviewAction, decideRoleAction, startAccessReviewAction } from './actions';
 
 /** Confirm/revoke a recertification line. The reviewer must be the person the item is assigned to (enforced server-side). */
 export function AccessReviewDecide({ id }: { id: string }) {
@@ -32,6 +32,19 @@ export function RoleGrantDecide({ assignmentId }: { assignmentId: string }) {
         <SubmitButton name="decision" value="approve" variant="primary" size="sm" pendingLabel="Saving…">Approve</SubmitButton>
         <SubmitButton name="decision" value="reject" variant="danger" size="sm" pendingLabel="Saving…">Reject</SubmitButton>
       </div>
+    </form>
+  );
+}
+
+/** Starts a review. The server refuses while another review still has open lines. */
+export function StartReviewForm({ defaultName }: { defaultName: string }) {
+  const [state, submit] = useActionState(startAccessReviewAction, null);
+  return (
+    <form action={submit} className="pg-stack pg-stack--tight">
+      {state?.error ? <Alert tone="critical" role="alert">{state.error}</Alert> : null}
+      {state?.started ? <Alert tone="success" role="status">{state.started}</Alert> : null}
+      <Input name="campaign" label="Name of the review" defaultValue={defaultName} required minLength={3} maxLength={80} />
+      <div className="pg-actions"><SubmitButton variant="primary" size="sm" pendingLabel="Starting…">Start a review</SubmitButton></div>
     </form>
   );
 }

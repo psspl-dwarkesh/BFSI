@@ -57,3 +57,11 @@
   .ui-card__body.ad-rule { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--space-6); align-items: start; }
   .ad-rule__history { padding-inline-start: var(--space-6); border-inline-start: var(--border-width) solid var(--border-subtle, var(--border-default)); }
 }
+
+/* Configuration edit forms: grouped number fields in a responsive grid. */
+.ad-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ad-fields { display: grid; gap: var(--space-3) var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+.ad-fields > * { min-width: 0; }
+.ad-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.ad-filter > * { flex: 1 1 12rem; min-width: 0; }
+.ad-filter > .pg-actions { flex: 0 0 auto; }

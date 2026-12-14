@@ -1,16 +1,35 @@
 'use client';
 
 import { useActionState } from 'react';
+import type { Locale } from '@/i18n/shared';
 import { Alert, Card, CardBody, Input, RadioGroup, SubmitButton, Textarea } from '@/ui';
 import { submitThirdPartyReport } from './actions';
 
-export function ReportForm() {
+const COPY = {
+  en: {
+    receivedTitle: 'Report received',
+    received: (no: string) => <>Thank you. Your reference is <strong>{no}</strong>. Our team will be in touch if we need anything. Keep this number for your records.</>,
+    name: 'Your name', mobile: 'Your mobile number', mobileHint: '10 digits', vehicle: "The other vehicle's number", vehicleHint: 'For example MH12AB1234',
+    date: 'Date of the accident', place: 'Where it happened', what: 'What happened?', injured: 'Was anyone injured?', no: 'No', yes: 'Yes',
+    submit: 'Submit report', submitting: 'Submitting…',
+  },
+  hi: {
+    receivedTitle: 'सूचना मिल गई',
+    received: (no: string) => <>धन्यवाद। आपका रेफ़रेंस नंबर <strong>{no}</strong> है। ज़रूरत होने पर हमारी टीम आपसे संपर्क करेगी। यह नंबर संभाल कर रखें।</>,
+    name: 'आपका नाम', mobile: 'आपका मोबाइल नंबर', mobileHint: '10 अंक', vehicle: 'दूसरे वाहन का नंबर', vehicleHint: 'उदाहरण: MH12AB1234',
+    date: 'दुर्घटना की तारीख', place: 'यह कहाँ हुआ', what: 'क्या हुआ?', injured: 'क्या कोई घायल हुआ?', no: 'नहीं', yes: 'हाँ',
+    submit: 'सूचना भेजें', submitting: 'भेजा जा रहा है…',
+  },
+} as const;
+
+export function ReportForm({ locale = 'en' }: { locale?: Locale }) {
   const [state, submit] = useActionState(submitThirdPartyReport, null);
+  const t = COPY[locale === 'hi' ? 'hi' : 'en'];
 
   if (state?.ok) {
     return (
-      <Alert tone="success" title="Report received" role="status">
-        <p>Thank you. Your reference is <strong>{state.reportNo}</strong>. Our team will be in touch if we need anything. Keep this number for your records.</p>
+      <Alert tone="success" title={t.receivedTitle} role="status">
+        <p>{t.received(state.reportNo)}</p>
       </Alert>
     );
   }
@@ -21,21 +40,21 @@ export function ReportForm() {
         <form action={submit} className="pg-stack">
           {state && !state.ok ? <Alert tone="critical" role="alert">{state.error}</Alert> : null}
           <div className="pg-grid">
-            <Input name="name" label="Your name" required minLength={2} maxLength={120} />
-            <Input name="mobile" label="Your mobile number" required inputMode="numeric" placeholder="10 digits" />
-            <Input name="vehicleNo" label="The other vehicle's number" required placeholder="e.g. MH12AB1234" />
-            <Input type="date" name="incidentDate" label="Date of the accident" required />
-            <Input name="place" label="Where it happened" required minLength={2} maxLength={160} />
+            <Input name="name" label={t.name} required minLength={2} maxLength={120} autoComplete="name" />
+            <Input name="mobile" label={t.mobile} required inputMode="numeric" placeholder={t.mobileHint} autoComplete="tel-national" />
+            <Input name="vehicleNo" label={t.vehicle} required placeholder={t.vehicleHint} />
+            <Input type="date" name="incidentDate" label={t.date} required />
+            <Input name="place" label={t.place} required minLength={2} maxLength={160} />
           </div>
-          <Textarea name="description" label="What happened?" rows={4} required minLength={10} maxLength={2000} />
+          <Textarea name="description" label={t.what} rows={4} required minLength={10} maxLength={2000} />
           <RadioGroup
             name="injury"
-            legend="Was anyone injured?"
-            options={[{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }]}
+            legend={t.injured}
+            options={[{ value: 'no', label: t.no }, { value: 'yes', label: t.yes }]}
             defaultValue="no"
           />
           <div className="pg-actions">
-            <SubmitButton variant="primary" pendingLabel="Submitting…">Submit report</SubmitButton>
+            <SubmitButton variant="primary" pendingLabel={t.submitting}>{t.submit}</SubmitButton>
           </div>
         </form>
       </CardBody>

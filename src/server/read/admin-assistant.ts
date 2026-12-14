@@ -84,10 +84,10 @@ async function answerFor(db: Db, nowIso: string, intent: Intent): Promise<Draft>
     case 'audit_recent': return auditRecent(db, nowIso, intent.days);
     case 'audit_by_person': return auditByPerson(db, nowIso, intent.person, intent.days);
     case 'failed_signins': return failedSignIns(db, nowIso, intent.days);
-    case 'health_summary': return healthSummary(db, nowIso);
-    case 'kill_switches': return killSwitches(db, nowIso);
-    case 'catastrophe': return catastrophe(db, nowIso);
-    case 'queues': return queues(db, nowIso);
+    case 'health_summary': return healthSummary(db);
+    case 'kill_switches': return killSwitches(db);
+    case 'catastrophe': return catastrophe(db);
+    case 'queues': return queues(db);
     default: return { text: 'I could not answer that one.' };
   }
 }
@@ -521,8 +521,8 @@ async function failedSignIns(db: Db, nowIso: string, days: number): Promise<Draf
 
 // ------------------------------------------------------------------ system health
 
-async function healthSummary(db: Db, nowIso: string): Promise<Draft> {
-  const h = await adminHealth(db, nowIso);
+async function healthSummary(db: Db): Promise<Draft> {
+  const h = await adminHealth(db);
   const paused = h.killSwitches.filter((k) => k.active);
   const cats = h.catastrophes.filter((c) => c.active);
   const open = h.queues.reduce((n, q) => n + q.open, 0);
@@ -538,13 +538,12 @@ async function healthSummary(db: Db, nowIso: string): Promise<Draft> {
       { label: 'Kill switches engaged', value: `${paused.length} of ${h.killSwitches.length}` },
       { label: 'Catastrophe events active', value: cats.length },
       { label: 'Open queue tasks', value: open },
-      { label: 'Domain events, last 7 days', value: h.domainEventsRecent },
     ],
   };
 }
 
-async function killSwitches(db: Db, nowIso: string): Promise<Draft> {
-  const h = await adminHealth(db, nowIso);
+async function killSwitches(db: Db): Promise<Draft> {
+  const h = await adminHealth(db);
   const paused = h.killSwitches.filter((k) => k.active);
   return {
     text: h.killSwitches.length
@@ -554,8 +553,8 @@ async function killSwitches(db: Db, nowIso: string): Promise<Draft> {
   };
 }
 
-async function catastrophe(db: Db, nowIso: string): Promise<Draft> {
-  const h = await adminHealth(db, nowIso);
+async function catastrophe(db: Db): Promise<Draft> {
+  const h = await adminHealth(db);
   const active = h.catastrophes.filter((c) => c.active);
   const setting = h.settings.find((s) => s.key === 'catastrophe_mode');
   const settingOn = setting ? setting.value === true || (typeof setting.value === 'object' && setting.value !== null && (setting.value as { active?: unknown }).active === true) : false;
@@ -569,8 +568,8 @@ async function catastrophe(db: Db, nowIso: string): Promise<Draft> {
   };
 }
 
-async function queues(db: Db, nowIso: string): Promise<Draft> {
-  const h = await adminHealth(db, nowIso);
+async function queues(db: Db): Promise<Draft> {
+  const h = await adminHealth(db);
   const rows = [...h.queues].sort((a, b) => (b.open + b.inProgress) - (a.open + a.inProgress));
   const busiest = rows[0];
   return {

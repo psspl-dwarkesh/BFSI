@@ -43,7 +43,7 @@ export default async function TransparencyPage() {
 
   return (
     <div className="landing">
-      <a className="ui-skip-link" href="#main-content">Skip to content</a>
+      <a className="ui-skip-link" href="#main-content">{hi ? 'सामग्री पर जाएँ' : 'Skip to content'}</a>
       <header className="entry-bar">
         <div className="entry-wrap entry-bar__inner">
           <EntryBrand />

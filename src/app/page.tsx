@@ -4,6 +4,7 @@ import { getLocale } from '@/i18n';
 import { LanguageSwitch, Icon } from '@/ui';
 import { ROLE_LABELS } from '@/server/core/types';
 import { EntryBrand } from './_shell/EntryBrand';
+import { ENTRY_PORTALS } from './_shell/entry-portals';
 import { SiteFooter } from './_shell/SiteFooter';
 import { WelcomeClaimJourney } from './_shell/WelcomeClaimJourney';
 import { WelcomeDecisionTrail } from './_shell/WelcomeDecisionTrail';
@@ -99,8 +100,7 @@ export default async function Home() {
             <div className="landing__hero-art">
               <WelcomeClaimJourney locale={locale} />
               <div className="landing__metrics">
-                <div className="landing__metric"><CountUp to={4} /><span>{hi ? 'पोर्टल: ग्राहक, पार्टनर, ऑपरेशंस, एडमिन' : 'Portals: customer, partner, operations, admin'}</span></div>
-                <div className="landing__metric"><CountUp to={2} /><span>{hi ? 'प्रोडक्ट लाइन: हेल्थ और मोटर' : 'Product lines: health and motor'}</span></div>
+                <div className="landing__metric"><CountUp to={ENTRY_PORTALS.length} /><span>{hi ? 'पोर्टल: ग्राहक, पार्टनर, ऑपरेशंस, एडमिन' : 'Portals: customer, partner, operations, admin'}</span></div>
                 <div className="landing__metric"><CountUp to={roles} /><span>{hi ? 'भूमिकाएँ, हर एक की अपनी सीमा' : 'Roles, each with its own limits'}</span></div>
                 <div className="landing__metric"><CountUp to={SCREENS.length} /><span>{hi ? 'मुख्य स्क्रीन, एक क्लेम रिकॉर्ड' : 'Core screens, one claim record'}</span></div>
                 <div className="landing__metric-note"><span>{hi ? 'रिपोर्ट से रिन्यूअल' : 'Report to renewal'}</span></div>
@@ -171,7 +171,7 @@ export default async function Home() {
               <div className="landing__head">
                 <div>
                   <p className="landing__eyebrow">{hi ? 'पोर्टल' : 'The portal'}</p>
-                  <h2 id="screens-title">{hi ? <>आठ स्क्रीन, <em>एक क्लेम।</em></> : <>Eight screens, <em>one claim.</em></>}</h2>
+                  <h2 id="screens-title">{hi ? <>{SCREENS.length} स्क्रीन, <em>एक क्लेम।</em></> : <>{SCREENS.length} screens, <em>one claim.</em></>}</h2>
                 </div>
                 <p className="landing__head-lede">
                   {hi
@@ -243,15 +243,15 @@ export default async function Home() {
                 <h2>{hi ? <>एक क्लेम से <em>शुरू करें।</em></> : <>Start with <em>one claim.</em></>}</h2>
                 <p>
                   {hi
-                    ? 'साइन इन करें और अस्पताल डेस्क से भुगतान तक क्लेम को फ़ॉलो करें, या नया क्लेम दर्ज करें।'
-                    : 'Sign in to follow a claim from the hospital desk to the payout, or report a new one.'}
+                    ? 'साइन इन करें और अस्पताल डेस्क से भुगतान तक क्लेम को फ़ॉलो करें। पॉलिसीधारक साइन इन करके नया क्लेम दर्ज करते हैं।'
+                    : 'Sign in to follow a claim from the hospital desk to the payout. Policyholders sign in to start a new claim.'}
                 </p>
               </div>
               <div className="landing__band-cta">
                 <Link href="/sign-in" className="ui-btn ui-btn--lg landing__band-primary">
                   {hi ? 'पोर्टल खोलें' : 'Open the portal'} <Icon name="chevron-right" size={18} />
                 </Link>
-                <Link href="/report" className="ui-btn ui-btn--lg landing__band-secondary">{hi ? 'क्लेम दर्ज करें' : 'Report a claim'}</Link>
+                <Link href="/report" className="ui-btn ui-btn--lg landing__band-secondary">{hi ? 'हमारे ग्राहक से दुर्घटना की सूचना दें' : 'Report an accident with our customer'}</Link>
               </div>
             </div>
           </Reveal>

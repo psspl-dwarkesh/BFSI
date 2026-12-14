@@ -39,8 +39,8 @@ export function ChannelsPanel({ data }: { data: MessagingHealth }) {
       <CardHeader title="Messaging channels" subtitle="Delivery providers, outbound messages in the last 24 hours and the outbox. Every message also stays in the customer's in-app notifications." icon="send" />
       <CardBody className="pg-stack">
         {data.migrationPending ? (
-          <Alert tone="warning" icon="alert" title="Delivery is waiting for a database update">
-            Apply migration 20261206000200_messaging.sql. Until then external messages stay queued and nothing is sent.
+          <Alert tone="warning" icon="alert" title="Delivery is not set up yet">
+            Messages stay queued and nothing is sent by WhatsApp, SMS or email. Customers still see every message in the app.
           </Alert>
         ) : null}
         {!anyConfigured && !data.migrationPending ? (

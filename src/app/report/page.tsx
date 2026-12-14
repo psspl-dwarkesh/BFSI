@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getLocale } from '@/i18n';
 import { LanguageSwitch } from '@/ui';
 import { EntryBrand } from '../_shell/EntryBrand';
@@ -13,7 +14,7 @@ export default async function ReportPage() {
   const hi = locale === 'hi';
   return (
     <div className="landing">
-      <a className="ui-skip-link" href="#main-content">Skip to content</a>
+      <a className="ui-skip-link" href="#main-content">{hi ? 'सामग्री पर जाएँ' : 'Skip to content'}</a>
       <header className="entry-bar">
         <div className="entry-wrap entry-bar__inner">
           <EntryBrand />
@@ -27,8 +28,9 @@ export default async function ReportPage() {
             <p className="pg-muted">{hi
               ? 'यदि हमारे किसी बीमित वाहन से आपकी दुर्घटना हुई है, तो यहाँ सूचना दें। खाता बनाने की ज़रूरत नहीं। हमारी टीम आपसे संपर्क करेगी।'
               : 'If you were in an accident with one of our insured vehicles, tell us here. No account needed. Our team will get in touch.'}</p>
+            <p className="pg-small">{hi ? 'क्या आपकी पॉलिसी हमारे पास है?' : 'Do you hold a policy with us?'} <Link href="/sign-in?portal=c&next=%2Fc%2Fclaims%2Fnew">{hi ? 'साइन इन करके अपना क्लेम दर्ज करें।' : 'Sign in to start your own claim.'}</Link></p>
           </header>
-          <ReportForm />
+          <ReportForm locale={locale} />
           <p className="pg-sample">{hi ? 'OTP, PIN या कार्ड नंबर कभी किसी को न दें।' : 'Never share an OTP, PIN or card number.'}</p>
         </div>
       </main>

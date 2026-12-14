@@ -1,4 +1,5 @@
-// O8 · Payment operations — batches, outgoing payments with status, and open reconciliation breaks.
+// O8 · Payment operations: outgoing payments with their status and actions, and open reconciliation breaks.
+// Releasing, confirming, failing and reissuing are finance officer actions; the creator of a payment never releases it.
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate, formatDateTime } from '@/i18n';
@@ -6,7 +7,7 @@ import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsPayments } from '@/server/read/ops';
 import { Amount, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
-import { PAYMENT_STATUS_LABELS, titleCase } from '../labels';
+import { PAYMENT_STATUS_LABELS, RECON_BREAK_LABELS, titleCase } from '../labels';
 import { PaymentRowActions, ResolveBreakForm } from './PaymentActions';
 
 export const metadata: Metadata = { title: 'Payment operations' };
@@ -17,8 +18,9 @@ const STATUS_TONE: Record<string, 'good' | 'warning' | 'critical' | 'info' | 'ne
 };
 
 export default async function OpsPaymentsPage() {
-  await requirePageRole('ops', 'finance_officer', 'claims_manager');
-  const { batches, payments, reconBreaks } = await read((db) => opsPayments(db));
+  const actor = await requirePageRole('ops', 'finance_officer', 'claims_manager');
+  const isFinance = actor.roles.includes('finance_officer');
+  const { payments, reconBreaks } = await read((db) => opsPayments(db));
 
   const paymentCols: DataTableColumn<(typeof payments)[number]>[] = [
     { key: 'paymentNo', header: 'Payment', rowHeader: true, render: (p) => <span className="pg-num">{p.paymentNo}</span> },
@@ -29,12 +31,12 @@ export default async function OpsPaymentsPage() {
     { key: 'status', header: 'Status', render: (p) => <StatusChip tone={STATUS_TONE[p.status] ?? 'neutral'} size="sm">{PAYMENT_STATUS_LABELS[p.status] ?? p.status}</StatusChip> },
     { key: 'ref', header: 'Bank ref', hideBelow: 'sm', render: (p) => (p.bankRef ? <span className="mono pg-small">{p.bankRef}</span> : (p.failureReason ? <span className="pg-small pg-muted">{p.failureReason}</span> : '—')) },
     { key: 'when', header: 'Created', align: 'end', hideBelow: 'md', render: (p) => formatDate(p.createdAt) },
-    { key: 'action', header: 'Action', render: (p) => <PaymentRowActions paymentNo={p.paymentNo} status={p.status} /> },
+    { key: 'action', header: 'Action', render: (p) => (isFinance ? <PaymentRowActions paymentNo={p.paymentNo} status={p.status} createdByMe={p.createdById === actor.id} /> : <span className="pg-muted pg-small">Finance acts</span>) },
   ];
 
   return (
     <div className="pg">
-      <PageHeader title="Payment operations" subtitle="Settlement payouts, their batches and any reconciliation breaks." />
+      <PageHeader title="Payment operations" subtitle="Settlement payouts and any reconciliation breaks. A failed or returned payment is reissued here and released by a second finance officer." />
 
       <div className="ops-split">
       <Card>
@@ -47,25 +49,6 @@ export default async function OpsPaymentsPage() {
 
         <div className="ops-side">
         <Card>
-          <CardHeader title="Batches" icon="layers" />
-          <CardBody>
-            {batches.length ? (
-              <ul className="pg-list pg-list--divided" role="list">
-                {batches.map((b) => (
-                  <li key={b.batchNo} className="pg-cluster pg-cluster--between">
-                    <span className="pg-num">{b.batchNo}</span>
-                    <span className="pg-cluster">
-                      <StatusChip tone={b.status === 'released' ? 'good' : b.status === 'blocked' ? 'critical' : 'warning'} size="sm">{titleCase(b.status)}</StatusChip>
-                      <span className="pg-small pg-muted">{b.releasedAt ? `Released ${formatDate(b.releasedAt)}` : `Prepared ${formatDate(b.preparedAt)}`}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : <EmptyState title="No batches" compact icon="layers" />}
-          </CardBody>
-        </Card>
-
-        <Card>
           <CardHeader title="Reconciliation breaks" icon="scale" subtitle="Bank file vs instructions" />
           <CardBody>
             {reconBreaks.length ? (
@@ -73,11 +56,11 @@ export default async function OpsPaymentsPage() {
                 {reconBreaks.map((rb) => (
                   <li key={rb.id} className="pg-stack pg-stack--tight">
                     <div className="pg-cluster pg-cluster--between">
-                      <span>{titleCase(rb.kind)}</span>
+                      <span>{RECON_BREAK_LABELS[rb.kind] ?? titleCase(rb.kind)}</span>
                       <Amount paise={rb.amountPaise} />
                     </div>
                     <span className="pg-small pg-muted">{rb.paymentNo ? `${rb.paymentNo} · ` : ''}opened {formatDateTime(rb.openedAt)}</span>
-                    <ResolveBreakForm breakId={rb.id} />
+                    {isFinance ? <ResolveBreakForm breakId={rb.id} /> : null}
                   </li>
                 ))}
               </ul>

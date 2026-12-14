@@ -83,12 +83,19 @@ export async function decideRole(ctx: Ctx, assignmentId: string, approve: boolea
 
 export async function revokeRole(ctx: Ctx, userId: string, role: Role, reason: string) {
   requireRole(ctx.actor, 'user_admin', 'security_admin');
+  // Nobody changes their own access: another administrator, or an access review, revokes it.
+  if (userId === ctx.actor.id) throw new ForbiddenError('You cannot revoke your own roles');
+  if (reason.trim().length < 5) throw new DomainError('invalid', 'Record why the role is being revoked');
   await ctx.db.query("update insure.role_assignments set status = 'revoked' where user_id = $1 and role = $2", [userId, role]);
   audit(ctx, 'role.revoked', 'user', userId, { role }, reason);
 }
 
 export async function startAccessReview(ctx: Ctx, campaign: string) {
   requireRole(ctx.actor, 'security_admin', 'compliance_auditor');
+  if (campaign.trim().length < 3) throw new DomainError('invalid', 'Name the review');
+  // One review at a time: a second one would ask the same people about the same roles twice.
+  const open = await ctx.db.maybe<{ n: number }>('select count(*)::int as n from insure.access_reviews where decision is null');
+  if (open && open.n > 0) throw new DomainError('state', 'A review is still open. Finish it before starting another');
   const rows = await ctx.db.query<{ user_id: string; role: string }>(
     "select r.user_id, r.role from insure.role_assignments r join insure.users u on u.id = r.user_id where r.status = 'active' and u.kind in ('staff','admin')");
   const reviewers = await ctx.db.query<{ id: string }>("select u.id from insure.users u join insure.role_assignments r on r.user_id = u.id and r.role in ('security_admin','claims_manager') and r.status = 'active' order by u.display_name");
@@ -271,6 +278,18 @@ export async function rejectConfig(ctx: Ctx, id: string, note: string) {
   audit(ctx, 'config.rejected', 'config', `${c.kind}/${c.key}@${c.version}`, {}, note);
 }
 
+/**
+ * The author takes back their own change before anyone approves it. Only a draft or tested version can be withdrawn.
+ * There is no separate state for it: the version closes as rejected, and the audit entry says the author withdrew it.
+ */
+export async function withdrawConfig(ctx: Ctx, id: string, note: string) {
+  const c = await loadConfig(ctx, id);
+  if (c.author !== ctx.actor.id) throw new ForbiddenError('Only the person who wrote this change can withdraw it');
+  if (c.state !== 'draft' && c.state !== 'tested') throw new DomainError('state', 'Only a draft or tested change can be withdrawn');
+  await ctx.db.query("update insure.config_items set state = 'rejected' where id = $1 and state in ('draft','tested')", [id]);
+  audit(ctx, 'config.withdrawn', 'config', `${c.kind}/${c.key}@${c.version}`, { from: c.state }, note.trim() || 'Withdrawn by the author');
+}
+
 /** Scheduler and on schedule: scheduled versions whose time has come become live; the previous live retires. */
 export async function activateDueConfigs(ctx: Ctx) {
   const due = await ctx.db.query<{ id: string; kind: string; key: string; version: number }>(
@@ -321,7 +340,10 @@ export async function promoteModel(ctx: Ctx, modelId: string, stage: 'shadow' | 
 
 export async function endorseModel(ctx: Ctx, modelId: string, note: string) {
   requireRole(ctx.actor, 'model_owner', 'compliance_auditor');
-  const m = await ctx.db.one<{ model_key: string; version: string }>('select model_key, version from insure.models where id = $1', [modelId]);
+  if (note.trim().length < 5) throw new DomainError('invalid', 'Record the basis for the endorsement');
+  const m = await ctx.db.one<{ model_key: string; version: string; owner_id: string | null }>('select model_key, version, owner_id from insure.models where id = $1', [modelId]);
+  // promoteModel counts only an endorsement by someone other than the owner, so an owner's own one would mislead.
+  if (m.owner_id === ctx.actor.id) throw new DomainError('four_eyes', 'You own this model. Another model owner or the compliance auditor endorses it', 403);
   audit(ctx, 'model.promotion_endorsed', 'model', `${m.model_key}@${m.version}`, {}, note);
 }
 
@@ -378,11 +400,13 @@ export async function declareCatastrophe(ctx: Ctx, input: { code: string; name: 
   audit(ctx, 'ops.catastrophe.declared', 'catastrophe', input.code, input);
 }
 
-export async function endCatastrophe(ctx: Ctx, code: string) {
+export async function endCatastrophe(ctx: Ctx, code: string, reason = '') {
   requireRole(ctx.actor, 'claims_manager', 'integration_admin');
+  const active = await ctx.db.maybe('select 1 from insure.catastrophe_events where code = $1 and active', [code]);
+  if (!active) throw new DomainError('state', 'This catastrophe event has already ended');
   await ctx.db.query('update insure.catastrophe_events set active = false, ends_at = $2 where code = $1', [code, ctx.now.toISOString()]);
   await ctx.db.query("update insure.settings set value = 'null', updated_at = now(), updated_by = $1 where key = 'catastrophe_mode'", [ctx.actor.id]);
-  audit(ctx, 'ops.catastrophe.ended', 'catastrophe', code, {});
+  audit(ctx, 'ops.catastrophe.ended', 'catastrophe', code, {}, reason.trim() || null);
 }
 
 async function assertDemo(ctx: Ctx) {

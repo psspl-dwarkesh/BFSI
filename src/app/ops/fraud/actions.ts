@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { DomainError, type Ctx } from '@/server/db';
-import { approveOutcome, dispositionAlert, recordOutcome } from '@/server/domain/claims/fraud-cases';
+import { approveOutcome, assignFieldPartner, dispositionAlert, extendCase, recordOutcome } from '@/server/domain/claims/fraud-cases';
 
 /** O6: an investigator accepts, dismisses, or opens a case on an open fraud alert. */
 export async function dispositionAlertAction(_previous: string | null, form: FormData): Promise<string | null> {
@@ -50,6 +50,34 @@ export async function recordCaseOutcomeAction(_previous: string | null, form: Fo
   if (outcome !== 'genuine' && !category) return 'Choose the fraud category. It is needed unless the outcome is genuine.';
   const result = await command('ops.fraud.case_outcome', async (ctx) =>
     recordOutcome(ctx, await caseIdFor(ctx, caseNo), { outcome, category: outcome === 'genuine' ? undefined : category || undefined, note }));
+  if (!result.ok) return result.error;
+  revalidatePath('/ops/fraud');
+  return null;
+}
+
+/** O6: the SIU investigator assigns an empanelled field agency to an open case; the agency is notified and sees only this case. */
+export async function assignFieldAgencyAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'fraud_investigator');
+  const parsed = z.object({ caseNo: z.string().trim().min(1).max(40), partnerId: z.uuid('Choose an agency.') }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Choose an agency.';
+  const { caseNo, partnerId } = parsed.data;
+  const result = await command('ops.fraud.assign_agency', async (ctx) => assignFieldPartner(ctx, await caseIdFor(ctx, caseNo), partnerId));
+  if (!result.ok) return result.error;
+  revalidatePath('/ops/fraud');
+  return null;
+}
+
+/** O6: a claims manager (not the investigator who opened the case) extends the case deadline by up to 30 days with a reason. */
+export async function extendCaseAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_manager');
+  const parsed = z.object({
+    caseNo: z.string().trim().min(1).max(40),
+    days: z.coerce.number().int().min(1, 'Extend by at least 1 day.').max(30, 'Extend by 30 days at most.'),
+    reason: z.string().trim().min(10, 'Give the reason for the extension (at least 10 characters).').max(2000),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the extension.';
+  const { caseNo, days, reason } = parsed.data;
+  const result = await command('ops.fraud.extend_case', async (ctx) => extendCase(ctx, await caseIdFor(ctx, caseNo), { days, reason }));
   if (!result.ok) return result.error;
   revalidatePath('/ops/fraud');
   return null;

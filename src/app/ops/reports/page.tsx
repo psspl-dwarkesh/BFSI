@@ -13,6 +13,10 @@ export const dynamic = 'force-dynamic';
 
 const pctText = (v: number | null) => (v == null ? '—' : `${v}%`);
 const daysText = (hours: number | null) => (hours == null ? '—' : `${Math.round((hours / 24) * 10) / 10} days`);
+/** A rate's tone from its value: 90% and over is good, under 70% is a failure, in between needs attention. */
+type Tone = 'good' | 'warning' | 'critical' | 'neutral';
+const rateTone = (v: number | null): Tone => (v == null ? 'neutral' : v >= 90 ? 'good' : v >= 70 ? 'warning' : 'critical');
+const countTone = (n: number): Tone => (n > 0 ? 'warning' : 'neutral');
 
 export default async function OpsReportsPage() {
   await requirePageRole('ops', 'claims_manager', 'grievance_officer', 'finance_officer');
@@ -44,10 +48,10 @@ export default async function OpsReportsPage() {
         <CardHeader title="Claim settlement" icon="scale" subtitle="Claims with a final decision in the last 12 months" />
         <CardBody>
           <div className="ops-kpis">
-            <StatTile label="Settlement ratio" value={pctText(settlement.ratioPct)} tone="good" icon="check-circle" />
+            <StatTile label="Settlement ratio" value={pctText(settlement.ratioPct)} tone={rateTone(settlement.ratioPct)} icon="check-circle" />
             <StatTile label="Claims decided" value={settlement.decidedClaims} icon="gavel" />
-            <StatTile label="Settled" value={settlement.settledClaims} tone="good" icon="check-circle" />
-            <StatTile label="Repudiated" value={settlement.repudiatedClaims} tone={settlement.repudiatedClaims ? 'warning' : 'neutral'} icon="x-circle" />
+            <StatTile label="Settled" value={settlement.settledClaims} icon="check-circle" />
+            <StatTile label="Repudiated" value={settlement.repudiatedClaims} tone={countTone(settlement.repudiatedClaims)} icon="x-circle" />
             <StatTile label="Median settlement time" value={daysText(settlement.medianSettlementH)} icon="clock" />
             <StatTile label="Claims paid" value={settlement.paidCount} icon="bank" />
           </div>
@@ -67,10 +71,10 @@ export default async function OpsReportsPage() {
           <CardHeader title="Grievance disposal" icon="gavel" subtitle="Complaints resolved within the regulatory timeline" />
           <CardBody className="pg-stack">
             <div className="ops-kpis">
-              <StatTile label="Resolved in time" value={pctText(grievance.disposalPct)} tone="good" icon="check-circle" />
+              <StatTile label="Resolved in time" value={pctText(grievance.disposalPct)} tone={rateTone(grievance.disposalPct)} icon="check-circle" />
               <StatTile label="Resolved" value={grievance.resolved} icon="check-circle" />
-              <StatTile label="Open" value={grievance.open} tone={grievance.open ? 'warning' : 'neutral'} icon="inbox" />
-              <StatTile label="Due within 3 days" value={grievance.dueSoon} tone={grievance.dueSoon ? 'warning' : 'neutral'} icon="clock" />
+              <StatTile label="Open" value={grievance.open} tone={countTone(grievance.open)} icon="inbox" />
+              <StatTile label="Due within 3 days" value={grievance.dueSoon} tone={countTone(grievance.dueSoon)} icon="clock" />
             </div>
             {grievance.byLevel.length ? (
               <p className="pg-cluster">
@@ -90,7 +94,7 @@ export default async function OpsReportsPage() {
         </Card>
       </div>
 
-      <p className="pg-small pg-muted">Figures cover the last 12 months and are counted from decisions and grievances when the page loads. The settlement ratio is settled claims divided by claims with a final decision. Confirm every definition against the current IRDAI circular before filing.</p>
+      <p className="pg-small pg-muted">Figures cover the last 12 months and are counted from decisions and grievances when the page loads. The settlement ratio is settled claims divided by claims with a final decision.</p>
     </div>
   );
 }

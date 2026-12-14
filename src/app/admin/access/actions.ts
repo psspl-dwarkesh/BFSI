@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
-import { decideAccessReview, decideRole } from '@/server/domain/admin';
+import { decideAccessReview, decideRole, startAccessReview } from '@/server/domain/admin';
 
 const reviewFields = z.object({
   id: z.uuid(),
@@ -38,4 +38,20 @@ export async function decideRoleAction(_previous: string | null, form: FormData)
   if (!result.ok) return result.error;
   revalidatePath('/admin/access');
   return null;
+}
+
+const startFields = z.object({ campaign: z.string().trim().min(3, 'Name the review.').max(80) });
+
+export type StartReviewState = { error?: string; started?: string } | null;
+
+/** Starts a recertification review: one line per active staff and console role, each with a reviewer who is not that person. */
+export async function startAccessReviewAction(_previous: StartReviewState, form: FormData): Promise<StartReviewState> {
+  await requirePageRole('admin', 'security_admin', 'user_admin');
+  const parsed = startFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Name the review.' };
+  const result = await command('admin.start_access_review', (ctx) => startAccessReview(ctx, parsed.data.campaign));
+  if (!result.ok) return { error: result.error };
+  revalidatePath('/admin/access');
+  revalidatePath('/admin');
+  return { started: `Review started with ${result.data} ${result.data === 1 ? 'line' : 'lines'}.` };
 }

@@ -4,11 +4,12 @@ import { useActionState } from 'react';
 import { Alert } from '@/ui/Alert';
 import { Checkbox, Input, Select, Textarea } from '@/ui/Form';
 import { SubmitButton } from '@/ui/SubmitButton';
-import { logServiceContactAction, reclassifyAction } from './actions';
+import { closeRetentionCaseAction, logRetentionContactAction, reclassifyAction } from './actions';
 
-/** Log a save contact and recompute the retention class for a case's customer. */
-export function RetentionActions({ caseId, canLog }: { caseId: string; canLog: boolean }) {
-  const [logError, logContact] = useActionState(logServiceContactAction, null);
+/** Log a save contact, close the case as saved or lost, and recompute the retention class for a case's customer. */
+export function RetentionActions({ caseId, canLog, canClose }: { caseId: string; canLog: boolean; canClose: boolean }) {
+  const [logError, logContact] = useActionState(logRetentionContactAction, null);
+  const [closeError, close] = useActionState(closeRetentionCaseAction, null);
   const [reclassError, reclass] = useActionState(reclassifyAction, null);
   return (
     <details>
@@ -28,6 +29,19 @@ export function RetentionActions({ caseId, canLog }: { caseId: string; canLog: b
             <Textarea name="note" label="Note (optional)" rows={2} maxLength={2000} />
             <Checkbox name="resolved" value="true" label="Concern resolved on this contact" />
             <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Saving…">Log contact</SubmitButton></div>
+          </form>
+        ) : null}
+        {canClose ? (
+          <form action={close} className="pg-stack pg-stack--tight">
+            <input type="hidden" name="caseId" value={caseId} />
+            {closeError ? <Alert tone="critical" role="alert" compact>{closeError}</Alert> : null}
+            <Select name="outcome" label="Close the case as" defaultValue="renewed" required>
+              <option value="renewed">Saved: the customer is renewing</option>
+              <option value="lapsed">Lost: the policy is lapsing</option>
+              <option value="ported_out">Lost: moving to another insurer</option>
+            </Select>
+            <Textarea name="reason" label="Reason" required rows={2} minLength={10} maxLength={2000} />
+            <div className="pg-actions"><SubmitButton variant="secondary" pendingLabel="Closing…">Close case</SubmitButton></div>
           </form>
         ) : null}
         <form action={reclass}>

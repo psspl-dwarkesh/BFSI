@@ -5,11 +5,39 @@ import 'server-only';
 import type { Role, UserActor } from '../core/types.ts';
 import type { ConfigKind } from '../config.ts';
 import type { Db } from '../db.ts';
+import { formatINR } from '../core/money.ts';
 
 export type AdminConfigApproval = {
   id: string; kind: ConfigKind; key: string; version: number; reason: string | null; author: string;
   createdAt: string; testSummary: string | null; emergency: boolean;
+  /** Each value that differs from the live version, as dotted paths, so the checker sees exactly what they approve. */
+  changes: Array<{ path: string; before: string; after: string }>;
 };
+
+/** Flattens a config body to dotted paths with printable leaf values. Arrays of scalars print as one value. */
+function flatten(value: unknown, prefix = '', out: Record<string, string> = {}): Record<string, string> {
+  if (value === null || value === undefined) { if (prefix) out[prefix] = '(empty)'; return out; }
+  if (Array.isArray(value)) {
+    if (value.every((v) => v === null || typeof v !== 'object')) { out[prefix] = value.join(', ') || '(none)'; return out; }
+    value.forEach((v, i) => flatten(v, `${prefix}[${i + 1}]`, out));
+    return out;
+  }
+  if (typeof value === 'object') {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) flatten(v, prefix ? `${prefix}.${k}` : k, out);
+    return out;
+  }
+  // Amounts are stored in paise: show them in rupees, as everywhere else.
+  out[prefix] = /Paise$/.test(prefix) && typeof value === 'number' ? formatINR(value) : String(value);
+  return out;
+}
+
+export function configChanges(live: unknown, proposed: unknown): Array<{ path: string; before: string; after: string }> {
+  const a = flatten(live);
+  const b = flatten(proposed);
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])]
+    .filter((k) => a[k] !== b[k])
+    .map((k) => ({ path: k, before: a[k] ?? '(not set)', after: b[k] ?? '(removed)' }));
+}
 
 export type AdminRoleApproval = {
   id: string; role: Role; person: string; personTitle: string | null; proposedBy: string; proposedAt: string; expiresAt: string | null;
@@ -24,9 +52,10 @@ export type AdminApprovals = { configs: AdminConfigApproval[]; roles: AdminRoleA
 export async function adminApprovalsFor(db: Db, actor: UserActor): Promise<AdminApprovals> {
   if (!actor.roles.includes('claims_manager')) return { configs: [], roles: [], imports: [] };
   const [configs, roles, imports] = await Promise.all([
-    db.query<{ id: string; kind: ConfigKind; key: string; version: number; reason: string | null; author: string; created_at: string; test_summary: string | null; emergency: boolean }>(
+    db.query<{ id: string; kind: ConfigKind; key: string; version: number; reason: string | null; author: string; created_at: string; test_summary: string | null; emergency: boolean; body: unknown; live_body: unknown }>(
       `select ci.id, ci.kind, ci.key, ci.version, ci.reason, coalesce(u.display_name, ci.author) as author, ci.created_at::text as created_at,
-              ci.test_report->>'summary' as test_summary, ci.emergency
+              ci.test_report->>'summary' as test_summary, ci.emergency, ci.body,
+              (select l.body from insure.config_items l where l.kind = ci.kind and l.key = ci.key and l.state = 'live' order by l.version desc limit 1) as live_body
          from insure.config_items ci left join insure.users u on u.id::text = ci.author
         where ci.state = 'tested' and ci.author <> $1::text and u.kind is distinct from 'staff'
         order by ci.created_at`, [actor.id]),
@@ -45,7 +74,7 @@ export async function adminApprovalsFor(db: Db, actor: UserActor): Promise<Admin
         order by b.uploaded_at`, [actor.id]),
   ]);
   return {
-    configs: configs.map((c) => ({ id: c.id, kind: c.kind, key: c.key, version: c.version, reason: c.reason, author: c.author, createdAt: c.created_at, testSummary: c.test_summary, emergency: c.emergency })),
+    configs: configs.map((c) => ({ id: c.id, kind: c.kind, key: c.key, version: c.version, reason: c.reason, author: c.author, createdAt: c.created_at, testSummary: c.test_summary, emergency: c.emergency, changes: configChanges(c.live_body, c.body) })),
     roles: roles.map((r) => ({ id: r.id, role: r.role, person: r.person, personTitle: r.person_title, proposedBy: r.proposed_by, proposedAt: r.granted_at, expiresAt: r.expires_at })),
     imports: imports.map((b) => ({ batchNo: b.batch_no, fileName: b.file_name, rowCount: b.row_count, readyCount: b.ready_count, errorCount: b.error_count, fromCore: b.core_source === 'core', uploadedBy: b.uploaded_by, uploadedAt: b.uploaded_at })),
   };

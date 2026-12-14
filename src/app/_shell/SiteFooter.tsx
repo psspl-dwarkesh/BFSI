@@ -27,8 +27,9 @@ const COLUMNS: Array<{ title: Copy; links: FooterLink[] }> = [
   {
     title: { en: 'Help', hi: 'मदद' },
     links: [
-      { href: '/report', label: { en: 'Report a claim', hi: 'क्लेम दर्ज करें' } },
-      { href: '/transparency', label: { en: 'How we decide', hi: 'हम कैसे निर्णय लेते हैं' } },
+      { href: '/sign-in?portal=c&next=%2Fc%2Fclaims%2Fnew', label: { en: 'Start a claim (policyholders)', hi: 'नया क्लेम दर्ज करें (पॉलिसीधारक)' } },
+      { href: '/report', label: { en: 'Report an accident with our customer', hi: 'हमारे ग्राहक से दुर्घटना की सूचना दें' } },
+      { href: '/transparency', label: { en: 'Service record', hi: 'सेवा रिकॉर्ड' } },
     ],
   },
 ];

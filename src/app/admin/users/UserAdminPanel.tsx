@@ -16,11 +16,12 @@ export type PanelUser = {
 
 /**
  * `grantable`: the roles the signed-in person may propose on the role ladder (domain/role-ladder.ts). Customer and
- * partner roles are provisioned elsewhere; the server checks the ladder and the account kind again.
+ * partner roles are provisioned elsewhere; the server checks the ladder and the account kind again. The page leaves the
+ * signed-in person out of `users`, and nobody is chosen until the admin picks someone.
  */
 export function UserAdminPanel({ users, grantable }: { users: PanelUser[]; grantable: Role[] }) {
   const GRANTABLE = grantable;
-  const [userId, setUserId] = useState(users[0]?.id ?? '');
+  const [userId, setUserId] = useState('');
   const selected = useMemo(() => users.find((u) => u.id === userId), [users, userId]);
   const currentRoles = selected?.roles ?? [];
 
@@ -35,6 +36,7 @@ export function UserAdminPanel({ users, grantable }: { users: PanelUser[]; grant
         value={userId}
         onChange={(e) => setUserId(e.target.value)}
       >
+        <option value="">Choose a person</option>
         {users.map((u) => (
           <option key={u.id} value={u.id}>{u.displayName}{u.title ? ` · ${u.title}` : ''}</option>
         ))}

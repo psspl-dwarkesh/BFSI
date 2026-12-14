@@ -6,13 +6,35 @@ import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { homeClaims } from '@/server/read/portal-home';
-import { opsMyTasks, opsRecentActivity } from '@/server/read/ops-overview';
+import { opsMyTasks, opsRecentActivity, type OpsTask } from '@/server/read/ops-overview';
 import { ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, Timeline } from '@/ui';
 import { HomeClaimQueue } from '../_shell/HomeClaimQueue';
 import { roleLabel } from '../_shell/PortalFrame';
 import { MixRows } from './parts';
 
 export const metadata: Metadata = { title: 'My queue' };
+
+/** Where a task is worked: the desk that acts on it, or the record itself. Null when the task has no page in this portal. */
+function taskHref(t: OpsTask): string | null {
+  const ref = t.recordRef ? encodeURIComponent(t.recordRef) : null;
+  switch (t.type) {
+    case 'release_payment': case 'payment_failed': return '/ops/payments';
+    case 'approve_above_limit': case 'manager_review': case 'committee_review': case 'appeal_review': case 'preauth_denial_review': return '/ops/approvals';
+    case 'preauth_review': return '/ops/medical';
+    case 'dispute_review': return ref ? `/ops/claims/${ref}#disputes` : null;
+    case 'underwriting_referral': return '/ops/underwriting';
+    case 'retention_contact': case 'retention_overdue': return '/ops/retention';
+    case 'case_outcome_approval': case 'investigation_overdue': return '/ops/fraud#investigations';
+    case 'fraud_alert': return '/ops/fraud';
+    case 'service_request': return '/ops/requests';
+    case 'grievance': case 'grievance_escalation': return '/ops/grievances';
+    default: break;
+  }
+  if (t.recordType === 'claim' && ref) return `/ops/claims/${ref}`;
+  if (t.recordType === 'proposal' && ref) return `/ops/underwriting/${ref}`;
+  if (t.recordType === 'renewal') return '/ops/renewals';
+  return null;
+}
 
 export default async function OpsHome() {
   const actor = await requirePortal('ops');
@@ -67,7 +89,8 @@ export default async function OpsHome() {
                   items={tasks.rows.map((t) => ({
                     label: (() => {
                       const meta = [t.recordRef && !t.title.includes(t.recordRef) ? t.recordRef : null, t.pooled ? 'Team pool' : null].filter(Boolean).join(' · ');
-                      return <><span>{t.title}</span>{meta ? <span className="pg-small pg-muted ops-rows__meta">{meta}</span> : null}</>;
+                      const href = taskHref(t);
+                      return <>{href ? <Link href={href}>{t.title}</Link> : <span>{t.title}</span>}{meta ? <span className="pg-small pg-muted ops-rows__meta">{meta}</span> : null}</>;
                     })(),
                     figure: t.dueAt ? <span className="pg-small">{formatDate(t.dueAt)}</span> : <span className="pg-small pg-muted">No date</span>,
                   }))}

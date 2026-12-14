@@ -118,11 +118,25 @@ export async function raiseServiceRequest(ctx: Ctx, input: { partyId: string; po
   return { requestNo, id: row.id };
 }
 
+/**
+ * Kinds the portal itself can carry out when staff mark the request done. Every other kind (corrections, add-ons,
+ * cancellations, reinstatement, porting, contact changes) is closed with a note instead, so the customer is never
+ * told a change was made that the portal did not make.
+ */
+export const APPLICABLE_SERVICE_REQUESTS: readonly string[] = ['nominee_change'];
+
+export function canApplyServiceRequest(kind: string, hasPolicy: boolean): boolean {
+  return hasPolicy && APPLICABLE_SERVICE_REQUESTS.includes(kind);
+}
+
 export async function completeServiceRequest(ctx: Ctx, id: string, outcome: 'completed' | 'rejected', note: string) {
   requireRole(ctx.actor, 'contact_centre', 'renewal_ops', 'underwriter');
   const sr = await ctx.db.one<{ request_no: string; party_id: string; policy_id: string | null; kind: string; details: Record<string, unknown>; status: string }>(
     'select request_no, party_id, policy_id, kind, details, status from insure.service_requests where id = $1 for update', [id]);
   if (!['open', 'in_progress'].includes(sr.status)) throw new DomainError('state', 'Already closed');
+  if (outcome === 'completed' && !canApplyServiceRequest(sr.kind, Boolean(sr.policy_id))) {
+    throw new DomainError('not_applicable', 'The portal cannot make this change, so it cannot be marked done. Close it with a note that tells the customer what happens next.');
+  }
   if (outcome === 'completed' && sr.kind === 'nominee_change' && sr.policy_id) {
     const d = sr.details as { name: string; relation: string; sharePercent: number };
     await ctx.db.query('insert into insure.nominees(policy_id, name, relation, share_percent) values ($1,$2,$3,$4)', [sr.policy_id, d.name, d.relation, d.sharePercent]);

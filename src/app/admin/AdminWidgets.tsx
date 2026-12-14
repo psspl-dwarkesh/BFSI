@@ -3,6 +3,9 @@ import './admin-pages.css';
 import { formatDate, formatDateTime } from '@/i18n';
 import { configStateTone } from '@/server/read/admin';
 import { StatusChip } from '@/ui';
+import { configStateLabel, sentence } from './labels';
+
+export { configStateLabel, sentence };
 
 export type DayPoint = { day: string; count: number };
 
@@ -65,7 +68,7 @@ export function ChangeFeed({ rows, label }: { rows: ChangeRow[]; label: string }
             <span className="ad-feed__meta">{r.reason}</span>
             <span className="ad-feed__meta">{r.authorName ? `${r.authorName} · ` : ''}{formatDateTime(r.at)}</span>
           </div>
-          <StatusChip tone={configStateTone(r.state)} size="sm">{r.state}</StatusChip>
+          <StatusChip tone={configStateTone(r.state)} size="sm">{configStateLabel(r.state)}</StatusChip>
         </li>
       ))}
     </ul>
@@ -89,10 +92,4 @@ export function configTitle(kind: string, key: string): string {
   if (named) return named;
   if (kind === 'template') return key.split('.').map((part, i) => (i ? part.replace(/_/g, ' ') : sentence(part))).join(' · ');
   return sentence(key);
-}
-
-/** Turn a label like `rule_set` into `Rule set`. */
-export function sentence(s: string): string {
-  const t = s.replace(/_/g, ' ');
-  return t.charAt(0).toUpperCase() + t.slice(1);
 }

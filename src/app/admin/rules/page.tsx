@@ -1,25 +1,25 @@
 // A2 Rules studio: every rule_set configuration, grouped by key, with its full version lifecycle
-// (draft → tested → approved → scheduled → live → retired). The live version is highlighted. Read-only this pass.
+// (draft → tested → approved → scheduled → live → retired). The live version is highlighted. Rule sets are changed
+// through their own flows (the plan catalogue on Plans and pricing); here a version is tested, approved or withdrawn.
 import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminRules, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
-import { Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, StatusChip, Timeline, type TimelineItem } from '@/ui';
+import { ButtonLink, Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, StatusChip, Timeline, type TimelineItem } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
 import { ownerCandidates } from '@/server/domain/ownership';
-import { ChangeFeed, configTitle } from '../AdminWidgets';
+import { ChangeFeed, configStateLabel, configTitle } from '../AdminWidgets';
 import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 import { CLAIM_ASSIGNMENT_KEY, describeAssignmentRule, parseAssignmentRules } from '@/server/domain/claims/assignment';
 import { assignmentRulesTestSummaries } from '@/server/read/assignment-rules';
+import { PLAN_CATALOGUE_KEY } from '@/server/domain/sales/catalogue';
 
 export const metadata: Metadata = { title: 'Rules studio' };
 export const dynamic = 'force-dynamic';
 
-const LIFECYCLE = ['draft', 'tested', 'approved', 'scheduled', 'live', 'retired'] as const;
-
 export default async function AdminRulesPage() {
-  await requirePageRole('admin', 'rules_configurator');
+  const actor = await requirePageRole('admin', 'rules_configurator');
   const [groups, activity, people, assignmentTests] = await Promise.all([
     read((db) => adminRules(db)),
     read((db) => adminConfigActivity(db, 'rule_set')),
@@ -44,14 +44,15 @@ export default async function AdminRulesPage() {
                 title={configTitle('rule_set', g.key)}
                 icon="sliders"
                 subtitle={g.live ? `Live: version ${g.live.version}` : 'No live version'}
-                actions={g.live ? <StatusChip tone="good" size="sm">v{g.live.version} live</StatusChip> : <StatusChip tone="warning" size="sm">no live version</StatusChip>}
+                actions={g.live ? <StatusChip tone="good" size="sm">v{g.live.version} live</StatusChip> : <StatusChip tone="warning" size="sm">No live version</StatusChip>}
               />
               <CardBody className="ad-rule">
                 <div className="pg-stack">
                   {g.live ? <LiveBody live={g.live} /> : null}
+                  {g.key === PLAN_CATALOGUE_KEY ? <div className="pg-actions"><ButtonLink href="/admin/plans" variant="secondary" size="sm" iconEnd="arrow-right">See the plans and prices</ButtonLink></div> : null}
                   <OwnerLine version={g.live ?? g.versions[0]} />
                   <OwnerChange kind="rule_set" configKey={g.key} currentId={(g.live ?? g.versions[0])?.businessOwnerId ?? null} options={people} />
-                  <InFlight group={g} kind="rule_set" testSummaries={assignmentTests} />
+                  <InFlight group={g} kind="rule_set" testSummaries={assignmentTests} me={actor.id} />
                 </div>
                 <div className="pg-stack ad-rule__history">
                   <h3 className="pg-section-title">Version history</h3>
@@ -69,18 +70,7 @@ export default async function AdminRulesPage() {
         />
       )}
 
-      <aside className="ad-side" aria-label="Rule lifecycle and recent changes">
-        <Card>
-          <CardHeader title="Lifecycle" subtitle="Every version moves through these states." icon="layers" />
-          <CardBody className="pg-cluster">
-            {LIFECYCLE.map((s, i) => (
-              <span key={s} className="pg-cluster" style={{ gap: '0.35rem' }}>
-                <StatusChip tone={configStateTone(s)} size="sm">{s}</StatusChip>
-                {i < LIFECYCLE.length - 1 ? <span className="pg-muted" aria-hidden="true">→</span> : null}
-              </span>
-            ))}
-          </CardBody>
-        </Card>
+      <aside className="ad-side" aria-label="Recent rule set changes">
         <Card>
           <CardHeader title="Recent changes" subtitle="Latest version activity across all rule sets." icon="history" />
           <CardBody>
@@ -98,17 +88,17 @@ export default async function AdminRulesPage() {
 const ACTIONABLE = new Set(['draft', 'tested', 'approved']);
 
 /** In-flight versions (draft/tested/approved) with their lifecycle controls; the four-eyes gate is enforced server-side. */
-function InFlight({ group, kind, testSummaries = {} }: { group: AdminRuleGroup; kind: 'rule_set' | 'threshold' | 'template'; testSummaries?: Record<string, string> }) {
+function InFlight({ group, kind, testSummaries = {}, me }: { group: AdminRuleGroup; kind: 'rule_set' | 'threshold' | 'template'; testSummaries?: Record<string, string>; me: string }) {
   const pending = group.versions.filter((v) => ACTIONABLE.has(v.state));
   if (!pending.length) return null;
   return (
     <div className="pg-stack pg-stack--tight">
-      <h3 className="pg-section-title">In-flight changes</h3>
+      <h3 className="pg-section-title">Changes in progress</h3>
       {pending.map((v) => (
         <div key={v.id} className="pg-stack pg-stack--tight">
           <span className="pg-cluster" style={{ gap: '0.5rem' }}>
             <strong>Version {v.version}</strong>
-            <StatusChip tone={configStateTone(v.state)} size="sm">{v.state}</StatusChip>
+            <StatusChip tone={configStateTone(v.state)} size="sm">{configStateLabel(v.state)}</StatusChip>
             <span className="pg-small pg-muted">{v.reason}</span>
           </span>
           <span className="pg-small pg-muted">Business owner: {v.businessOwnerName ?? 'not named'}</span>
@@ -119,7 +109,7 @@ function InFlight({ group, kind, testSummaries = {} }: { group: AdminRuleGroup; 
               {testSummaries[v.id] ? <span className="pg-small">{`Test: ${testSummaries[v.id]}`}</span> : null}
             </>
           ) : null}
-          <ConfigLifecycle id={v.id} kind={kind} state={v.state} />
+          <ConfigLifecycle id={v.id} kind={kind} state={v.state} mine={v.author === me} />
         </div>
       ))}
     </div>
@@ -175,7 +165,7 @@ function toTimelineItem(v: AdminConfigVersion): TimelineItem {
     title: (
       <span className="pg-cluster" style={{ gap: '0.5rem' }}>
         <strong>Version {v.version}</strong>
-        <StatusChip tone={configStateTone(v.state)} size="sm">{v.state}</StatusChip>
+        <StatusChip tone={configStateTone(v.state)} size="sm">{configStateLabel(v.state)}</StatusChip>
       </span>
     ),
     actorLabel: by,

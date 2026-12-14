@@ -81,11 +81,11 @@ export async function opsClaimMix(db: Db, actor: UserActor, at: Date): Promise<O
 }
 
 // ================================================================ Home: my tasks and recent activity
-export type OpsTask = { id: string; title: string; recordRef: string | null; recordType: string; dueAt: string | null; priority: number; status: string; pooled: boolean };
+export type OpsTask = { id: string; type: string; title: string; recordRef: string | null; recordType: string; dueAt: string | null; priority: number; status: string; pooled: boolean };
 
 export async function opsMyTasks(db: Db, actor: UserActor): Promise<{ total: number; rows: OpsTask[] }> {
   const rows = await db.query<OpsTask & { total: number }>(
-    `select t.id, t.title, t.record_ref as "recordRef", t.record_type as "recordType", t.due_at::text as "dueAt", t.priority, t.status,
+    `select t.id, t.type, t.title, t.record_ref as "recordRef", t.record_type as "recordType", t.due_at::text as "dueAt", t.priority, t.status,
             (t.assignee_id is null) as pooled, count(*) over()::int as total
        from insure.tasks t
       where t.status in ('open','in_progress')
@@ -120,32 +120,23 @@ export type OpsPreauthMix = {
   overdue: number;
   escalated: number;
   pendingEstimatePaise: number;
-  approvedPaise: number;
-  topHospitals: Array<{ name: string; count: number; estimatePaise: number }>;
 };
 
 export async function opsPreauthMix(db: Db, at: Date): Promise<OpsPreauthMix> {
   const nowIso = at.toISOString();
-  const [byStatus, totals, topHospitals] = await Promise.all([
+  const [byStatus, totals] = await Promise.all([
     db.query<{ status: string; count: number }>(`select status, count(*)::int as count from insure.preauth_requests group by 1`),
-    db.maybe<{ overdue: number; escalated: number; pending: number; approved: number }>(
+    db.maybe<{ overdue: number; escalated: number; pending: number }>(
       `select count(*) filter (where status in ('requested','referred','queried') and due_at < $1::timestamptz)::int as overdue,
               count(*) filter (where escalated and status in ('requested','queried','referred'))::int as escalated,
-              coalesce(sum(estimate_paise) filter (where status in ('requested','queried','referred')), 0)::float8 as pending,
-              coalesce(sum(approved_paise) filter (where status = 'approved'), 0)::float8 as approved
+              coalesce(sum(estimate_paise) filter (where status in ('requested','queried','referred')), 0)::float8 as pending
          from insure.preauth_requests`, [nowIso]),
-    db.query<{ name: string; count: number; estimatePaise: number }>(
-      `select h.name, count(*)::int as count, coalesce(sum(pr.estimate_paise), 0)::float8 as "estimatePaise"
-         from insure.preauth_requests pr join insure.partners h on h.id = pr.hospital_id
-        group by h.name order by count(*) desc, h.name limit 5`),
   ]);
   return {
     byStatus,
     overdue: totals?.overdue ?? 0,
     escalated: totals?.escalated ?? 0,
     pendingEstimatePaise: totals?.pending ?? 0,
-    approvedPaise: totals?.approved ?? 0,
-    topHospitals,
   };
 }
 
@@ -153,6 +144,7 @@ export async function opsPreauthMix(db: Db, at: Date): Promise<OpsPreauthMix> {
 export type OpsGrievanceMix = {
   openByCategory: Array<{ category: string; count: number }>;
   openByLevel: Array<{ level: string; count: number }>;
+  /** Every complaint by status. The regulatory report counts the open ones from it. */
   byStatus: Array<{ status: string; count: number }>;
   avgOpenDays: number | null;
   resolvedCount: number;

@@ -30,7 +30,6 @@ export default async function OpsAdjudicationPage() {
   const missingLines = [...bills.values()].filter((b) => !b.breakup?.lines.length).length;
   const flagged = claims.reduce((n, c) => n + c.flaggedLines, 0);
   const awaitingAssessment = claims.filter((c) => !c.lines.length).length;
-  const queuePaise = claims.reduce((n, c) => n + (c.claimedPaise ?? 0), 0);
 
   return (
     <div className="pg">
@@ -44,7 +43,6 @@ export default async function OpsAdjudicationPage() {
         <StatTile label="Awaiting an assessment" value={awaitingAssessment} tone={awaitingAssessment ? 'info' : 'neutral'} icon="clipboard" />
         <StatTile label="Lines flagged" value={flagged} tone={flagged ? 'warning' : 'neutral'} icon="flag" />
         <StatTile label="Health bills without lines" value={missingLines} tone={missingLines ? 'warning' : 'neutral'} icon="receipt" />
-        <StatTile label="Claimed in queue" value={<Amount paise={queuePaise} />} icon="bank" />
       </div>
       {claims.length ? (
         <div className="pg-stack">
@@ -94,7 +92,11 @@ export default async function OpsAdjudicationPage() {
                 ) : (
                   <p className="pg-muted pg-small">No assessment submitted yet. Awaiting an estimate or bill.</p>
                 )}
-                <AdjudicateForm claimNo={c.claimNo} suggestedRupees={(((c.totalPayablePaise ?? c.claimedPaise) ?? 0) / 100).toString()} />
+                {c.status === 'documents_pending' ? (
+                  <p className="pg-small pg-muted">Waiting for documents. Decide once they arrive and the claim is back in validation or assessment.</p>
+                ) : (
+                  <AdjudicateForm claimNo={c.claimNo} suggestedRupees={(((c.totalPayablePaise ?? c.claimedPaise) ?? 0) / 100).toString()} allowAdverse={c.status === 'under_assessment'} />
+                )}
               </CardBody>
             </Card>
           ))}

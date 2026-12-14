@@ -1,6 +1,6 @@
 // The automated decision makers the code actually uses, each with the exact reference it stores on records, and the
 // pure matching that links them to the model register and to configuration owners. No server imports, so node:test
-// can load it (tests/scorecard.test.ts). The counts come from SQL in decision-makers.ts.
+// can load it (tests/decision-refs.test.ts). The counts come from SQL in decision-makers.ts.
 //
 // Every reference below is the string the code writes: a system actor id (`systemActor('rule:STP@…')`), a `*_REF`
 // constant in src/server/engines, or an engine name stored on a record. A test scans the source tree so this list

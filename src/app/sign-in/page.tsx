@@ -8,6 +8,7 @@ import { getSessionState } from '@/server/session';
 import { quickSignInState, PORTAL_KEY, PORTAL_PATH, portalOf } from '@/server/portal';
 import { ENTRY_PORTALS } from '../_shell/entry-portals';
 import { ROLE_PASSWORD } from '@/server/auth/sign-in-password';
+import { ROLE_LABELS } from '@/server/core/types';
 import { SignInPanel } from './SignInPanel';
 import './sign-in.css';
 
@@ -24,7 +25,7 @@ const COPY = {
     unavailable: 'Sign-in is unavailable right now. Try again in a minute.', demoOff: 'Quick sign-in is switched off here.',
     persona: 'That account is not available.', back: 'Welcome page', story: 'A clear record at every handoff.',
     storyText: 'Customers, hospitals, garages, claim teams and admins work from one record, from first report to renewal.',
-    facts: { portals: 'portals', lines: 'product lines', roles: 'roles' }, foot: 'On a shared device? Sign out when you finish.',
+    facts: { portals: 'portals', roles: 'roles' }, foot: 'On a shared device? Sign out when you finish.',
     signedInAs: 'You are signed in as', continueTo: 'Continue to', orSwitch: 'Or pick another role below to switch.', portal: 'portal',
   },
   hi: {
@@ -36,7 +37,7 @@ const COPY = {
     unavailable: 'साइन-इन अभी उपलब्ध नहीं है। एक मिनट बाद फिर कोशिश करें।', demoOff: 'यहाँ तुरंत साइन इन बंद है।',
     persona: 'यह खाता उपलब्ध नहीं है।', back: 'स्वागत पेज', story: 'हर चरण का पूरा रिकॉर्ड।',
     storyText: 'ग्राहक, अस्पताल, गैराज, क्लेम टीम और एडमिन पहली सूचना से रिन्यूअल तक एक ही रिकॉर्ड पर काम करते हैं।',
-    facts: { portals: 'पोर्टल', lines: 'प्रोडक्ट लाइन', roles: 'भूमिकाएँ' }, foot: 'साझा डिवाइस पर हैं? काम पूरा होने पर साइन आउट करें।',
+    facts: { portals: 'पोर्टल', roles: 'भूमिकाएँ' }, foot: 'साझा डिवाइस पर हैं? काम पूरा होने पर साइन आउट करें।',
     signedInAs: 'आप इस नाम से साइन इन हैं:', continueTo: 'यहाँ जारी रखें:', orSwitch: 'या भूमिका बदलने के लिए नीचे कोई और भूमिका चुनें।', portal: 'पोर्टल',
   },
 } as const;
@@ -86,8 +87,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </div>
         <ul className="signin__facts">
           <li><b>{ENTRY_PORTALS.length}</b>{t.facts.portals}</li>
-          <li><b>2</b>{t.facts.lines}</li>
-          <li><b>{quick.personas.length || 32}</b>{t.facts.roles}</li>
+          <li><b>{Object.keys(ROLE_LABELS).length}</b>{t.facts.roles}</li>
         </ul>
       </aside>
 

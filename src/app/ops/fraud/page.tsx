@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { formatDate } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
-import { opsFraudAlerts, opsInvestigations } from '@/server/read/ops';
+import { opsFieldAgencies, opsFraudAlerts, opsInvestigations } from '@/server/read/ops';
 import { opsFraudNetwork } from '@/server/read/fraud-network';
 import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
 import { CASE_OUTCOME_LABELS, FRAUD_CATEGORY_LABELS, FRAUD_STATUS_LABELS, titleCase } from '../labels';
 import { FraudDispositionForm } from './FraudDispositionForm';
-import { ApproveOutcomeForm, RecordOutcomeForm } from './InvestigationForms';
+import { ApproveOutcomeForm, AssignAgencyForm, ExtendCaseForm, RecordOutcomeForm } from './InvestigationForms';
 import { FraudNetworkGraph } from './FraudNetworkGraph';
 
 export const metadata: Metadata = { title: 'Fraud alerts' };
@@ -20,12 +20,15 @@ const BAND_TONE = { high: 'critical', medium: 'warning', low: 'neutral' } as con
 
 export default async function OpsFraudPage() {
   const actor = await requirePageRole('ops', 'fraud_investigator', 'claims_manager');
-  const { rows, cases, network, nowMs } = await read(async (db, at) => {
-    const [rows, cases, network] = await Promise.all([opsFraudAlerts(db, actor, at), opsInvestigations(db, actor, at), opsFraudNetwork(db, actor, at)]);
-    return { rows, cases, network, nowMs: at.getTime() };
-  });
   const isInvestigator = actor.roles.includes('fraud_investigator');
   const isManager = actor.roles.includes('claims_manager');
+  const { rows, cases, network, agencies, nowMs } = await read(async (db, at) => {
+    const [rows, cases, network, agencies] = await Promise.all([
+      opsFraudAlerts(db, actor, at), opsInvestigations(db, actor, at), opsFraudNetwork(db, actor, at),
+      isInvestigator ? opsFieldAgencies(db) : Promise.resolve([]),
+    ]);
+    return { rows, cases, network, agencies, nowMs: at.getTime() };
+  });
   const columns: DataTableColumn<(typeof rows)[number]>[] = [
     { key: 'alertNo', header: 'Alert', rowHeader: true, render: (r) => <span className="pg-num">{r.alertNo}</span> },
     { key: 'claimNo', header: 'Claim', render: (r) => <Link href={`/ops/claims/${r.claimNo}`} className="pg-num">{r.claimNo}</Link> },
@@ -79,7 +82,9 @@ export default async function OpsFraudPage() {
                         : <StatusChip tone={overdue ? 'critical' : 'info'} size="sm" icon="clock">{overdue ? 'Deadline passed' : `Due ${formatDate(c.deadlineAt)}`}</StatusChip>}
                     </div>
                     <p className="pg-small">{c.brief}</p>
-                    <p className="pg-small pg-muted">{c.fieldPartner ? `Field agency: ${c.fieldPartner}` : 'No field agency assigned'} · Opened {formatDate(c.openedAt)}</p>
+                    <p className="pg-small pg-muted">{c.fieldPartner ? `Field agency: ${c.fieldPartner}` : 'No field agency assigned'} · Opened {formatDate(c.openedAt)}{c.extensionCount ? ` · extended ${c.extensionCount} time${c.extensionCount === 1 ? '' : 's'}` : ''}</p>
+                    {!c.outcome && isInvestigator ? <AssignAgencyForm caseNo={c.caseNo} agencies={agencies} current={c.fieldPartner} /> : null}
+                    {!c.outcome && isManager && c.investigatorId !== actor.id ? <ExtendCaseForm caseNo={c.caseNo} /> : null}
                     {c.findings.length ? (
                       <ul className="pg-list" role="list" aria-label={`Findings on ${c.caseNo}`}>
                         {c.findings.map((f, i) => <li key={i} className="pg-small">{f.text}{f.by ? <span className="pg-muted"> · {f.by}{f.at ? `, ${formatDate(f.at)}` : ''}</span> : null}</li>)}

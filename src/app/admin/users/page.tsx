@@ -1,12 +1,12 @@
 // A1 Users & roles: everyone with access to the platform, their active roles, scope and approval authority,
-// plus a summary of the open access-review queue and sign-in security.
+// plus a link to the open access-review queue. The list shows the team by default; search, or switch to policyholders.
 import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { ROLE_LABELS } from '@/server/core/types';
 import { requirePageRole } from '@/server/portal';
-import { adminUsersPage } from '@/server/read/admin';
+import { adminUsersPage, type AdminUserShow } from '@/server/read/admin';
 import {
-  Amount, Badge, ButtonLink, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip,
+  Amount, Badge, ButtonLink, Card, CardBody, CardHeader, DataTable, EmptyState, Input, PageHeader, Select, StatusChip, SubmitButton,
   type DataTableColumn,
 } from '@/ui';
 import { UserAdminPanel } from './UserAdminPanel';
@@ -15,16 +15,22 @@ import { addPersonFromConsole } from './add-actions';
 import { proposableRoles } from '@/server/domain/role-ladder';
 import { authorityCaps } from '@/server/domain/people';
 import { pendingImportCount } from '@/server/read/people';
+import { userKindLabel } from '../labels';
+
+const SHOW: Record<AdminUserShow, string> = { team: 'Staff, partners and console', customers: 'Policyholders', all: 'Everyone' };
 
 export const metadata: Metadata = { title: 'Users & roles' };
 export const dynamic = 'force-dynamic';
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const actor = await requirePageRole('admin', 'user_admin', 'security_admin');
   // The role ladder: only roles below the signed-in person's own can be proposed, here and in "Grant a role".
   const grantable = proposableRoles(actor.roles);
-  const [{ users, reviewQueue }, caps, pendingImports] = await Promise.all([
-    read((db, at) => adminUsersPage(db, at.toISOString())),
+  const sp = await searchParams;
+  const q = typeof sp.q === 'string' ? sp.q.trim().slice(0, 80) : '';
+  const show: AdminUserShow = sp.show === 'customers' || sp.show === 'all' ? sp.show : 'team';
+  const [{ users, matching, reviewQueue }, caps, pendingImports] = await Promise.all([
+    read((db, at) => adminUsersPage(db, at.toISOString(), { q, show })),
     read((db) => authorityCaps(db, actor, grantable)),
     read((db) => pendingImportCount(db)),
   ]);
@@ -48,14 +54,24 @@ export default async function AdminUsersPage() {
       <div className="pg-split ad-split">
         <div className="pg-stack">
           <Card>
-            <CardHeader title="All users" subtitle="Roles are granted through role assignments. Authority limits cap what an approver can sign off." icon="users" />
-            <CardBody>
+            <CardHeader title="People" subtitle="Roles are granted through role assignments. Authority limits cap what an approver can sign off." icon="users" />
+            <CardBody className="pg-stack">
+              <form method="get" action="/admin/users" className="ad-filter" role="search" aria-label="Find people">
+                <Input name="q" type="search" label="Name, email or title" defaultValue={q} maxLength={80} />
+                <Select name="show" label="Show" defaultValue={show}>
+                  {(Object.keys(SHOW) as AdminUserShow[]).map((k) => <option key={k} value={k}>{SHOW[k]}</option>)}
+                </Select>
+                <div className="pg-actions"><SubmitButton variant="secondary">Find</SubmitButton></div>
+              </form>
+              <p className="pg-small pg-muted" role="status">
+                {matching > users.length ? `Showing the first ${users.length} of ${matching}. Search to narrow the list.` : `${matching} ${matching === 1 ? 'person' : 'people'}.`}
+              </p>
               <DataTable
                 caption="Users and their active roles"
                 captionHidden
                 rowKey={(r) => r.id}
                 rows={users}
-                empty={<EmptyState title="No users" compact />}
+                empty={<EmptyState title="Nobody matches" body="Try another name, or show everyone." compact />}
                 columns={[
                   {
                     key: 'name', header: 'Name', rowHeader: true,
@@ -66,7 +82,7 @@ export default async function AdminUsersPage() {
                       </div>
                     ),
                   },
-                  { key: 'kind', header: 'Kind', render: (r) => <Badge tone="outline">{r.kind}</Badge> },
+                  { key: 'kind', header: 'Account', render: (r) => <Badge tone="outline">{userKindLabel(r.kind)}</Badge> },
                   {
                     key: 'roles', header: 'Roles',
                     render: (r) => r.roles && r.roles.length
@@ -88,12 +104,7 @@ export default async function AdminUsersPage() {
                   },
                   {
                     key: 'status', header: 'Status',
-                    render: (r) => (
-                      <span className="pg-stack pg-stack--tight">
-                        <StatusChip tone={r.active ? 'good' : 'neutral'} size="sm">{r.active ? 'Active' : 'Inactive'}</StatusChip>
-                        {!r.mfaEnrolled ? <StatusChip tone="warning" size="sm">No MFA</StatusChip> : null}
-                      </span>
-                    ),
+                    render: (r) => <StatusChip tone={r.active ? 'good' : 'neutral'} size="sm">{r.active ? 'Active' : 'Inactive'}</StatusChip>,
                   },
                 ] satisfies DataTableColumn<(typeof users)[number]>[]}
               />
@@ -101,9 +112,9 @@ export default async function AdminUsersPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Manage a user" subtitle="Update scope and authority, grant a role (four-eyes approval) or revoke one. Changes are audited." icon="user-check" />
+            <CardHeader title="Manage a user" subtitle="Update scope and authority, grant a role (the claims manager approves) or revoke one. Your own access is changed by someone else. Changes are audited." icon="user-check" />
             <CardBody>
-              <UserAdminPanel users={users} grantable={grantable} />
+              <UserAdminPanel users={users.filter((u) => u.id !== actor.id)} grantable={grantable} />
             </CardBody>
           </Card>
 

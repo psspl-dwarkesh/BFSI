@@ -1,5 +1,6 @@
 'use client';
 
+import { sentence } from '../labels';
 import { useActionState, useState } from 'react';
 import { Alert, Checkbox, Input, Select, SubmitButton } from '@/ui';
 import { setPartnerStatusAction } from './actions';
@@ -22,16 +23,16 @@ export function PartnerActions({ id, empanelment, cashless }: { id: string; empa
         {error ? <Alert tone="critical" role="alert">{error}</Alert> : null}
         <input type="hidden" name="partnerId" value={id} />
         <Select name="empanelment" label="Empanelment" value={nextEmpanelment} onChange={(e) => setNextEmpanelment(e.target.value)}>
-          <option value="">Keep ({empanelment})</option>
-          <option value="pipeline">pipeline</option>
-          <option value="active">active</option>
-          <option value="suspended">suspended</option>
-          <option value="delisted">delisted</option>
+          <option value="">Keep ({sentence(empanelment)})</option>
+          <option value="pipeline">Pipeline</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+          <option value="delisted">Delisted</option>
         </Select>
         <Select name="cashless" label="Cashless" value={nextCashless} onChange={(e) => setNextCashless(e.target.value)}>
-          <option value="">Keep ({cashless.replace(/_/g, ' ')})</option>
-          <option value="live">live</option>
-          <option value="suspended">suspended</option>
+          <option value="">Keep ({sentence(cashless)})</option>
+          <option value="live">Live</option>
+          <option value="suspended">Suspended</option>
         </Select>
         <Input name="reason" label="Reason (shown to partner)" required minLength={10} placeholder="Why this change" />
         {sensitive ? (

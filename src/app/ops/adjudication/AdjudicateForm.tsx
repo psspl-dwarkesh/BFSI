@@ -6,8 +6,11 @@ import { Input, Select, Textarea } from '@/ui/Form';
 import { SubmitButton } from '@/ui/SubmitButton';
 import { adjudicateClaim } from './actions';
 
-/** Record a decision on a claim under assessment: approve the payable, or recommend a rejection/reduction. */
-export function AdjudicateForm({ claimNo, suggestedRupees }: { claimNo: string; suggestedRupees: string }) {
+/**
+ * Record a decision: approve the payable, or (only for a claim under assessment) recommend a rejection or reduction.
+ * A claim still in validation can only be approved here; an adverse recommendation waits for assessment.
+ */
+export function AdjudicateForm({ claimNo, suggestedRupees, allowAdverse }: { claimNo: string; suggestedRupees: string; allowAdverse: boolean }) {
   const [error, submit, pending] = useActionState(adjudicateClaim, null);
   const [mode, setMode] = useState<'approve' | 'reject' | 'reduce'>('approve');
   const adverse = mode === 'reject' || mode === 'reduce';
@@ -18,11 +21,18 @@ export function AdjudicateForm({ claimNo, suggestedRupees }: { claimNo: string; 
       <form action={submit} className="pg-stack pg-stack--tight" style={{ marginTop: 'var(--space-2)' }}>
         <input type="hidden" name="claimNo" value={claimNo} />
         {error ? <Alert tone="critical" role="alert" compact>{error}</Alert> : null}
-        <Select name="mode" label="Decision" value={mode} required onChange={(e) => setMode(e.target.value as typeof mode)}>
-          <option value="approve">Approve the payable</option>
-          <option value="reduce">Recommend a reduction</option>
-          <option value="reject">Recommend a rejection</option>
-        </Select>
+        {allowAdverse ? (
+          <Select name="mode" label="Decision" value={mode} required onChange={(e) => setMode(e.target.value as typeof mode)}>
+            <option value="approve">Approve the payable</option>
+            <option value="reduce">Recommend a reduction</option>
+            <option value="reject">Recommend a rejection</option>
+          </Select>
+        ) : (
+          <>
+            <input type="hidden" name="mode" value="approve" />
+            <p className="pg-small pg-muted">This claim is still in validation, so it can only be approved here. A reduction or rejection is recommended once it is under assessment.</p>
+          </>
+        )}
         {mode !== 'reject' ? (
           <Input
             type="number" name="amount" label={mode === 'approve' ? 'Approved amount (optional)' : 'Reduced payable'} prefix="₹"

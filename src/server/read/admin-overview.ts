@@ -19,25 +19,19 @@ function perDay(db: Db, table: 'audit_events' | 'domain_events' | 'login_events'
 // ------------------------------------------------------------------ home
 
 export type AdminHomeOverview = {
-  roleCounts: LabelCount[];
-  people: { active: number; mfaEnrolled: number };
-  pendingGrants: number;
+  /** Only what is waiting for a second person: tested configuration, requested roles, uploaded policyholder files. */
+  awaiting: { configs: number; grants: number; imports: number };
   reviews: { total: number; pending: number; overdue: number };
   inFlight: Array<{ id: string; kind: string; key: string; version: number; state: string; reason: string; authorName: string | null; at: string }>;
   configByKind: Array<{ kind: string; live: number; inFlight: number }>;
-  auditPerDay: DayCount[];
-  audit7d: number;
 };
 
 export async function adminHomeOverview(db: Db, nowIso: string): Promise<AdminHomeOverview> {
-  const [roleCounts, people, pendingGrants, reviews, inFlight, configByKind, auditPerDay] = await Promise.all([
-    db.query<LabelCount>(
-      `select role as label, count(*)::int as count from insure.role_assignments
-        where status = 'active' group by role order by count(*) desc, role`),
-    db.maybe<{ active: number; mfaEnrolled: number }>(
-      `select count(*) filter (where active)::int as active,
-              count(*) filter (where active and mfa_enrolled)::int as "mfaEnrolled" from insure.users`),
-    db.maybe<{ n: number }>(`select count(*)::int as n from insure.role_assignments where status = 'pending_approval'`),
+  const [awaiting, reviews, inFlight, configByKind] = await Promise.all([
+    db.one<{ configs: number; grants: number; imports: number }>(
+      `select (select count(*) from insure.config_items where state = 'tested')::int as configs,
+              (select count(*) from insure.role_assignments where status = 'pending_approval')::int as grants,
+              (select count(*) from insure.import_batches where status = 'pending_approval')::int as imports`),
     db.maybe<{ total: number; pending: number; overdue: number }>(
       `select count(*)::int as total, count(*) filter (where decision is null)::int as pending,
               count(*) filter (where decision is null and due_at < $1::timestamptz)::int as overdue
@@ -52,17 +46,27 @@ export async function adminHomeOverview(db: Db, nowIso: string): Promise<AdminHo
       `select kind, count(distinct key) filter (where state = 'live')::int as live,
               count(*) filter (where state in ('draft','tested','approved','scheduled'))::int as "inFlight"
          from insure.config_items group by kind order by kind`),
-    perDay(db, 'audit_events', 'at', nowIso, 14),
   ]);
-  return {
-    roleCounts,
-    people: people ?? { active: 0, mfaEnrolled: 0 },
-    pendingGrants: pendingGrants?.n ?? 0,
-    reviews: reviews ?? { total: 0, pending: 0, overdue: 0 },
-    inFlight, configByKind,
-    auditPerDay,
-    audit7d: auditPerDay.slice(-7).reduce((n, d) => n + d.count, 0),
-  };
+  return { awaiting, reviews: reviews ?? { total: 0, pending: 0, overdue: 0 }, inFlight, configByKind };
+}
+
+/** Where a console task is worked: the page that holds its record. Null when no console page does. */
+const TASK_HREF: Record<string, string> = {
+  role_approval: '/admin/access',
+  network_review: '/admin/network',
+  partner_location_review: '/admin/network',
+};
+
+export type AdminConsoleTask = { id: string; title: string; dueAt: string | null; status: 'open' | 'in_progress'; href: string | null };
+
+/** Tasks assigned to this person or queued for one of their roles, each with the console page to work it on. */
+export async function adminConsoleTasks(db: Db, actor: { id: string; roles: readonly string[] }): Promise<AdminConsoleTask[]> {
+  const rows = await db.query<{ id: string; title: string; dueAt: string | null; status: 'open' | 'in_progress'; type: string }>(
+    `select id, title, due_at::text as "dueAt", status, type from insure.tasks
+      where status in ('open', 'in_progress')
+        and (assignee_id = $1::uuid or (assignee_id is null and queue_role = any($2::text[])))
+      order by due_at nulls last, priority, id limit 20`, [actor.id, actor.roles]);
+  return rows.map((r) => ({ id: r.id, title: r.title, dueAt: r.dueAt, status: r.status, href: TASK_HREF[r.type] ?? null }));
 }
 
 // ------------------------------------------------------------------ audit

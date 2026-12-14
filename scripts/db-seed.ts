@@ -375,7 +375,7 @@ async function seedPolicies() {
   // Aarav also a motor policy
   await policy({ id: POL.aaravM, no: 'ABMP-6001', party: C.aarav, product: 'MOTOR-SECURE', line: 'motor', plan: 'Motor Secure', si: lakh(6), premium: rupees(9200), ncb: 25, start: -200, end: 165, inception: -560, agent: U.agent, financier: null });
   // Priya — mid-claim health
-  await policy({ id: POL.priyaH, no: 'ABHP-5002', party: C.priya, product: 'HEALTH-FLEX', line: 'health', plan: 'Health Flex Individual', si: lakh(5), cb: rupees(50000), premium: rupees(12800), start: -120, end: 245, inception: -800, agent: U.agent, eCard: 'ECARD-5002', members: [['Priya Patel', 'self', '1991-09-03']] });
+  await policy({ id: POL.priyaH, no: 'ABHP-5002', party: C.priya, product: 'HEALTH-FLEX', line: 'health', plan: 'Health Flex Individual', si: lakh(5), cb: rupees(50000), premium: rupees(12800), start: -335, end: 30, inception: -800, agent: U.agent, eCard: 'ECARD-5002', members: [['Priya Patel', 'self', '1991-09-03']] });
   // Rahul — rejected/appeal health
   await policy({ id: POL.rahulH, no: 'ABHP-5003', party: C.rahul, product: 'HEALTH-FLEX', line: 'health', plan: 'Health Flex Family', si: lakh(7), premium: rupees(21000), start: -240, end: 125, inception: -980, agent: U.agent, eCard: 'ECARD-5003', members: [['Rahul Verma', 'self', '1983-01-22'], ['Anjali Verma', 'spouse', '1986-03-11'], ['Arnav Verma', 'son', '2014-08-20']] });
   // Lakshmi — senior, renewal with cap
@@ -383,7 +383,7 @@ async function seedPolicies() {
   // Vikram — lapsed motor
   await policy({ id: POL.vikramM, no: 'ABMP-6002', party: C.vikram, product: 'MOTOR-SECURE', line: 'motor', plan: 'Motor Secure', si: lakh(4.5), premium: rupees(8700), ncb: 20, start: -400, end: -35, inception: -760, agent: U.agent, status: 'lapsed' });
   // Meena — group employee
-  await policy({ id: POL.meenaG, no: 'ABHG-7001', party: C.meena, product: 'HEALTH-FLEX', line: 'health', plan: 'Group Health (employer)', si: lakh(3), premium: rupees(9000), start: -150, end: 215, inception: -520, group: 'Nimbus Technologies', agent: U.agent, members: [['Meena Nair', 'self', '1994-02-14']] });
+  await policy({ id: POL.meenaG, no: 'ABHG-7001', party: C.meena, product: 'HEALTH-FLEX', line: 'health', plan: 'Group Health (employer)', si: lakh(3), premium: rupees(9000), start: -305, end: 60, inception: -520, group: 'Nimbus Technologies', agent: U.agent, members: [['Meena Nair', 'self', '1994-02-14']] });
 
   await ins('nominees', { policy_id: POL.aaravH, name: 'Sita Sharma', relation: 'spouse', share_percent: 100 });
   await ins('nominees', { policy_id: POL.rahulH, name: 'Anjali Verma', relation: 'spouse', share_percent: 100 });
@@ -653,7 +653,7 @@ async function renewal(r: RenSpec) {
   if (r.status !== 'upcoming') await ins('renewal_status_history', { renewal_id: id, from_status: 'upcoming', to_status: r.status, actor: r.owner, reason: 'Renewal opened', at: dayAgo(2) });
 
   if (r.quote) {
-    await ins('quotes', { id: uid(`quote:${r.key}`), renewal_id: id, version: 1, lines: [{ code: 'base', label: 'Base premium', amountPaise: rupees(13500) }, { code: 'gst', label: 'GST', amountPaise: 0 }], options: { frequency: 'annual', tenureYears: 1, addOns: ['opd'], instalments: 1, taxRatePercent: 0, changePercent: 5.5 }, last_year_paise: rupees(12800), premium_paise: rupees(13500), tax_paise: 0, total_paise: rupees(13500), senior_cap: {}, created_by: U.renewal, created_at: dayAgo(1), expires_at: dayAhead(29) });
+    await ins('quotes', { id: uid(`quote:${r.key}`), renewal_id: id, version: 1, lines: [{ code: 'base', label: 'Base premium', amountPaise: rupees(12800) }, { code: 'gst', label: 'GST', amountPaise: 0 }], options: { frequency: 'annual', tenureYears: 1, addOns: [], instalments: 1, taxRatePercent: 0, changePercent: 0 }, last_year_paise: rupees(12800), premium_paise: rupees(12800), tax_paise: 0, total_paise: rupees(12800), senior_cap: {}, created_by: U.renewal, created_at: dayAgo(1), expires_at: dayAhead(29) });
   }
   if (r.referral) {
     await ins('underwriting_referrals', { renewal_id: id, reasons: [{ code: 'SENIOR_CAP', note: 'Premium increase above senior cap' }], raised_at: dayAgo(2), due_at: ahead(hours(48)), status: 'open' });

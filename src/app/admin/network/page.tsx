@@ -8,6 +8,7 @@ import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminPartners, cashlessTone, empanelmentTone } from '@/server/read/admin';
 import { SERVICE_LABELS, choiceFromServices, partnerServices, type LocationRequest } from '@/server/domain/network';
+import { partnerTypeLabel, sentence } from '../labels';
 import { Badge, Card, CardBody, CardHeader, CountBadge, DataTable, EmptyState, Meter, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
 import { PartnerActions } from './PartnerActions';
 import { LocationReview } from './LocationReview';
@@ -81,9 +82,9 @@ export default async function AdminNetworkPage() {
                   </div>
                 ),
               },
-              { key: 'type', header: 'Type', render: (r) => <Badge tone="outline">{r.type}</Badge> },
-              { key: 'empanelment', header: 'Empanelment', render: (r) => <StatusChip tone={empanelmentTone(r.empanelmentStatus)} size="sm">{r.empanelmentStatus}</StatusChip> },
-              { key: 'cashless', header: 'Cashless', render: (r) => <StatusChip tone={cashlessTone(r.cashlessStatus)} size="sm">{r.cashlessStatus.replace(/_/g, ' ')}</StatusChip> },
+              { key: 'type', header: 'Type', render: (r) => <Badge tone="outline">{partnerTypeLabel(r.type)}</Badge> },
+              { key: 'empanelment', header: 'Empanelment', render: (r) => <StatusChip tone={empanelmentTone(r.empanelmentStatus)} size="sm">{sentence(r.empanelmentStatus)}</StatusChip> },
+              { key: 'cashless', header: 'Cashless', render: (r) => <StatusChip tone={cashlessTone(r.cashlessStatus)} size="sm">{sentence(r.cashlessStatus)}</StatusChip> },
               {
                 key: 'services', header: 'Services', hideBelow: 'md',
                 render: (r) => MAPPED.has(r.type) ? SERVICE_LABELS[choiceFromServices(partnerServices(r.details, r.cashlessStatus))].en : <span className="pg-muted">—</span>,

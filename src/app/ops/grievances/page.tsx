@@ -29,7 +29,6 @@ export default async function OpsGrievancesPage() {
 
   const categoryData = mix.openByCategory.map((c) => ({ label: GRIEVANCE_CATEGORY_LABELS[c.category] ?? c.category, value: c.count }));
   const levelSegments = mix.openByLevel.map((l) => ({ label: GRIEVANCE_LEVEL_LABELS[l.level] ?? l.level, value: l.count }));
-  const statusData = mix.byStatus.map((s) => ({ label: GRIEVANCE_STATUS_LABELS[s.status] ?? s.status, value: s.count }));
   const onTimePct = mix.resolvedCount ? Math.round((mix.resolvedOnTime / mix.resolvedCount) * 100) : null;
 
   const columns: DataTableColumn<(typeof rows)[number]>[] = [
@@ -62,7 +61,6 @@ export default async function OpsGrievancesPage() {
         <StatTile label="Due within 3 days" value={mix.dueSoon} tone={mix.dueSoon ? 'warning' : 'neutral'} icon="clock" />
         <StatTile label="Average age, open" value={mix.avgOpenDays != null ? `${mix.avgOpenDays.toFixed(1)} days` : 'None open'} icon="calendar" />
         <StatTile label="Resolved" value={mix.resolvedCount} tone="good" icon="check-circle" />
-        <StatTile label="Total" value={mix.byStatus.reduce((n, s) => n + s.count, 0)} icon="list" />
       </div>
       <div className="ops-split">
       <Card><CardBody>
@@ -90,11 +88,6 @@ export default async function OpsGrievancesPage() {
               ) : <EmptyState title="Nothing resolved yet" body="The on-time rate appears once a complaint is resolved." compact icon="check-circle" />}
             </CardBody>
           </Card>
-          <Card><CardBody>
-            {statusData.length
-              ? <BarChart title="All complaints by status" data={statusData} categoryLabel="Status" valueLabel="Complaints" />
-              : <EmptyState title="No complaints" compact icon="list" />}
-          </CardBody></Card>
         </div>
       </div>
     </div>

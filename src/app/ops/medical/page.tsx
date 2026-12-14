@@ -6,7 +6,7 @@ import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { opsPreauthQueue } from '@/server/read/ops';
 import { opsPreauthMix } from '@/server/read/ops-overview';
-import { Amount, BarChart, Badge, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, PageHeader, PromiseClock, StatTile, StatusChip } from '@/ui';
+import { Amount, Badge, Card, CardBody, CardHeader, Donut, EmptyState, KeyValueList, PageHeader, PromiseClock, StatTile, StatusChip } from '@/ui';
 import { PREAUTH_STATUS_LABELS, titleCase } from '../labels';
 import { MoDecideForm } from './MoDecideForm';
 
@@ -24,8 +24,6 @@ export default async function OpsMedicalPage() {
     return { rows, offsetMs, mix };
   });
   const statusSegments = mix.byStatus.map((s) => ({ label: PREAUTH_STATUS_LABELS[s.status] ?? titleCase(s.status), value: s.count }));
-  const hospitalData = mix.topHospitals.map((h) => ({ label: h.name, value: h.count }));
-  const total = mix.byStatus.reduce((n, s) => n + s.count, 0);
   // Waiting on a medical officer: new requests and those the rules referred. A query waits on the hospital.
   const pending = rows.filter((r) => r.status === 'requested' || r.status === 'referred');
 
@@ -41,20 +39,12 @@ export default async function OpsMedicalPage() {
         <StatTile label="Past the response promise" value={mix.overdue} tone={mix.overdue ? 'critical' : 'good'} icon="clock" />
         <StatTile label="Escalated" value={mix.escalated} tone={mix.escalated ? 'warning' : 'neutral'} icon="flag" />
         <StatTile label="Estimate awaiting decision" value={<Amount paise={mix.pendingEstimatePaise} />} icon="rupee" />
-        <StatTile label="Approved so far" value={<Amount paise={mix.approvedPaise} variant="payable" />} tone="good" icon="check-circle" hint={`${total} requests in total`} />
       </div>
-      <div className="ops-charts">
-        <Card><CardBody>
-          {statusSegments.length
-            ? <Donut title="Requests by status" segments={statusSegments} centerLabel="Requests" />
-            : <EmptyState title="No requests yet" compact icon="chart" />}
-        </CardBody></Card>
-        <Card><CardBody>
-          {hospitalData.length
-            ? <BarChart title="Requests by hospital" description="Hospitals sending the most requests" data={hospitalData} categoryLabel="Hospital" valueLabel="Requests" />
-            : <EmptyState title="No hospitals yet" compact icon="hospital" />}
-        </CardBody></Card>
-      </div>
+      <Card><CardBody>
+        {statusSegments.length
+          ? <Donut title="Requests by status" segments={statusSegments} centerLabel="Requests" />
+          : <EmptyState title="No requests yet" compact icon="chart" />}
+      </CardBody></Card>
       {rows.length ? (
         <div className="ops-cases">
           {rows.map((r) => (

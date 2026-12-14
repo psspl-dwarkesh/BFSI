@@ -3,8 +3,21 @@
 import type { ClaimType } from '@/server/core/types';
 import { slaLabel as sharedSlaLabel } from '../_shell/sla-labels';
 
+/** Staff wording for the clocks whose shared label speaks to the customer ("Settling your claim"). */
+const STAFF_SLA_LABELS: Record<string, string> = {
+  registration: 'Acknowledgement due',
+  cashless_settlement: 'Settlement due',
+  reimbursement_settlement: 'Settlement due',
+  motor_settlement: 'Settlement due',
+  theft_settlement: 'Settlement due',
+  query_response: 'Documents due from the customer',
+  grievance_resolution: 'Complaint reply due',
+};
+
 export function slaLabel(code: string | null | undefined): string {
-  return sharedSlaLabel(code, 'en');
+  if (code && STAFF_SLA_LABELS[code]) return STAFF_SLA_LABELS[code];
+  const shared = sharedSlaLabel(code, 'en');
+  return shared === sharedSlaLabel(null, 'en') ? 'Promise clock' : shared;
 }
 
 export const CLAIM_TYPE_LABELS: Record<ClaimType, string> = {
@@ -66,8 +79,23 @@ export const PREAUTH_STATUS_LABELS: Record<string, string> = {
   requested: 'Requested', approved: 'Approved', referred: 'Referred', queried: 'Queried', denial_recommended: 'Denial recommended', withdrawn: 'Withdrawn',
 };
 
+/** Every payment status the database allows (insure.payments status check), in plain words. */
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {
-  awaiting_release: 'Awaiting release', instructed: 'Instructed', confirmed: 'Confirmed', failed: 'Failed', returned: 'Returned', unknown: 'Unknown', reissued: 'Reissued',
+  awaiting_release: 'Waiting for release',
+  instructed: 'Sent to the bank',
+  confirmed: 'Paid',
+  failed: 'Failed',
+  returned: 'Returned by the bank',
+  unknown: 'Sent, bank has not confirmed',
+  reissued: 'Replaced by a reissue',
+};
+
+/** Reconciliation break kinds (insure.recon_breaks kind check), in plain words. */
+export const RECON_BREAK_LABELS: Record<string, string> = {
+  instruction_without_bank: "Sent to the bank, not in the bank's file yet",
+  bank_without_instruction: "In the bank's file, but we sent no such payment",
+  amount_mismatch: "Amount differs from the bank's file",
+  duplicate_premium: 'Premium received twice',
 };
 
 export const GRIEVANCE_CATEGORY_LABELS: Record<string, string> = {

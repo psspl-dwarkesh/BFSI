@@ -12,25 +12,21 @@ const killFields = z.object({
   scope: z.string().trim().min(1),
   active: z.enum(['true', 'false']),
   confirmation: z.string(),
+  reason: z.string().trim().min(10, 'Say why, in at least a short sentence.').max(500),
 });
 
-/** Pause or resume a decision point. Void action: used by KillSwitchConfirm (type-to-confirm dialog). */
-export async function setKillSwitchAction(form: FormData): Promise<void> {
+/** Pause or resume a decision point, with the typed confirmation and the reason the person gave. Errors come back to the dialog. */
+export async function setKillSwitchAction(_previous: string | null, form: FormData): Promise<string | null> {
   await requirePageRole('admin', 'integration_admin', 'security_admin');
   const parsed = killFields.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return;
-  const { decisionPoint, scope, active, confirmation } = parsed.data;
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the details.';
+  const { decisionPoint, scope, active, confirmation, reason } = parsed.data;
   const willPause = active === 'true';
-  if (confirmation.trim() !== killSwitchPhrase(willPause)) return;
-  await command('admin.set_kill_switch', (ctx) =>
-    setKillSwitch(ctx, {
-      decisionPoint,
-      scope,
-      active: willPause,
-      reason: `${willPause ? 'Paused' : 'Resumed'} ${decisionPoint}/${scope} from the control console`,
-    }),
-  );
+  if (confirmation.trim() !== killSwitchPhrase(willPause)) return `Type ${killSwitchPhrase(willPause)} to confirm.`;
+  const result = await command('admin.set_kill_switch', (ctx) => setKillSwitch(ctx, { decisionPoint, scope, active: willPause, reason }));
+  if (!result.ok) return result.error;
   revalidatePath('/admin/health');
+  return null;
 }
 
 const clockFields = z.object({ days: z.coerce.number() });
@@ -69,10 +65,17 @@ export async function declareCatastropheAction(_previous: string | null, form: F
   return null;
 }
 
-export async function endCatastropheAction(form: FormData): Promise<void> {
+const endFields = z.object({
+  code: z.string().trim().min(1),
+  reason: z.string().trim().min(10, 'Say why the event is over, in at least a short sentence.').max(500),
+});
+
+export async function endCatastropheAction(_previous: string | null, form: FormData): Promise<string | null> {
   await requirePageRole('admin', 'integration_admin', 'security_admin');
-  const code = z.string().trim().min(1).safeParse(form.get('code'));
-  if (!code.success) return;
-  await command('admin.end_catastrophe', (ctx) => endCatastrophe(ctx, code.data));
+  const parsed = endFields.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the details.';
+  const result = await command('admin.end_catastrophe', (ctx) => endCatastrophe(ctx, parsed.data.code, parsed.data.reason));
+  if (!result.ok) return result.error;
   revalidatePath('/admin/health');
+  return null;
 }

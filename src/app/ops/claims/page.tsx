@@ -1,17 +1,15 @@
 // O2 · Claims list — every claim in the signed-in staff member's line and region, open work first.
-// Search, status filter and CSV export are handled client-side in ClaimsBrowser. The side column summarises the
-// same scope: where open claims sit and how the promise clocks stand. Recent activity is on My queue (/ops) and the
-// claimed value of open claims on the manager dashboards, so neither repeats here.
+// Search, status filter and CSV export are handled client-side in ClaimsBrowser. The side column shows open claims by
+// type. Open claims by status and by line are on the manager dashboards, recent activity is on My queue (/ops), so
+// none of them repeats here.
 import type { Metadata } from 'next';
-import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { opsClaimsList } from '@/server/read/ops';
 import { opsClaimMix } from '@/server/read/ops-overview';
-import { BarChart, Card, CardBody, Donut, EmptyState, PageHeader, StatTile } from '@/ui';
+import { BarChart, Card, CardBody, EmptyState, PageHeader, StatTile } from '@/ui';
 import { CLAIM_TYPE_LABELS } from '../labels';
-import { LINE_LABELS, isOpenStatus } from '../parts';
 import { ClaimsBrowser } from './ClaimsBrowser';
 
 export const metadata: Metadata = { title: 'Claims' };
@@ -30,9 +28,7 @@ export default async function OpsClaimsPage({ searchParams }: { searchParams: Pr
     ]);
     return { rows, offsetMs, mix };
   });
-  const statusData = mix.byStatus.filter((s) => isOpenStatus(s.status)).map((s) => ({ label: CLAIM_STATUS_LABELS[s.status], value: s.count }));
   const typeData = mix.byType.map((t) => ({ label: CLAIM_TYPE_LABELS[t.type] ?? t.type, value: t.count }));
-  const lineSegments = mix.byLine.map((l) => ({ label: LINE_LABELS[l.line] ?? l.line, value: l.count }));
 
   return (
     <div className="pg">
@@ -56,16 +52,6 @@ export default async function OpsClaimsPage({ searchParams }: { searchParams: Pr
         </CardBody></Card>
 
         <div className="ops-side">
-          <Card><CardBody>
-            {statusData.length
-              ? <BarChart title="Open claims by status" data={statusData} categoryLabel="Status" valueLabel="Claims" />
-              : <EmptyState title="No open claims" compact icon="file-text" />}
-          </CardBody></Card>
-          <Card><CardBody>
-            {lineSegments.length
-              ? <Donut title="Open claims by line" segments={lineSegments} centerLabel="Open claims" />
-              : <EmptyState title="No open claims" compact icon="chart" />}
-          </CardBody></Card>
           <Card><CardBody>
             {typeData.length
               ? <BarChart title="Open claims by type" data={typeData} categoryLabel="Type" valueLabel="Claims" />

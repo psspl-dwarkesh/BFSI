@@ -4,14 +4,31 @@ import { useActionState } from 'react';
 import { Alert } from '@/ui/Alert';
 import { Input, Textarea } from '@/ui/Form';
 import { SubmitButton } from '@/ui/SubmitButton';
-import { confirmPaymentAction, failPaymentAction, releasePaymentAction, resolveBreakAction } from './actions';
+import { confirmPaymentAction, failPaymentAction, reissuePaymentAction, releasePaymentAction, resolveBreakAction } from './actions';
 
-/** Release/confirm/fail a payment from the O8 queue, chosen by its status. */
-export function PaymentRowActions({ paymentNo, status }: { paymentNo: string; status: string }) {
+/** Release, confirm, fail or reissue a payment from the O8 queue, chosen by its status. */
+export function PaymentRowActions({ paymentNo, status, createdByMe }: { paymentNo: string; status: string; createdByMe: boolean }) {
   const [releaseError, release] = useActionState(releasePaymentAction, null);
   const [confirmError, confirm] = useActionState(confirmPaymentAction, null);
   const [failError, fail] = useActionState(failPaymentAction, null);
+  const [reissueError, reissue] = useActionState(reissuePaymentAction, null);
 
+  if (status === 'awaiting_release' && createdByMe) {
+    return <span className="pg-small pg-muted">You created it. Another finance officer releases it.</span>;
+  }
+  if (status === 'failed' || status === 'returned') {
+    return (
+      <details>
+        <summary className="pg-small">Reissue</summary>
+        <form action={reissue} className="pg-stack pg-stack--tight" style={{ marginTop: 'var(--space-2)', minWidth: '16rem' }}>
+          <input type="hidden" name="paymentNo" value={paymentNo} />
+          {reissueError ? <Alert tone="critical" role="alert" compact>{reissueError}</Alert> : null}
+          <p className="pg-small pg-muted">Creates a new payment to the payee&rsquo;s current verified account. A different finance officer then releases it.</p>
+          <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Reissuing…">Reissue payment</SubmitButton></div>
+        </form>
+      </details>
+    );
+  }
   if (status === 'awaiting_release') {
     return (
       <details>

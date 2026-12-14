@@ -5,11 +5,11 @@ import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import type { Role } from '@/server/core/types';
-import { testConfig, approveConfig, rejectConfig, scheduleConfig } from '@/server/domain/admin';
+import { testConfig, approveConfig, rejectConfig, scheduleConfig, withdrawConfig } from '@/server/domain/admin';
 
 // Shared configuration lifecycle (draft → tested → approved → scheduled → live) for the rules, thresholds and
 // template studios. The same domain functions drive all three; only the kind, the page gate and the revalidated
-// path differ. Four-eyes, outer bounds and one-live-config are enforced in the domain layer and surfaced as errors.
+// path differ. The author withdraws their own draft; anyone else rejects it. Four-eyes, outer bounds and one-live-config are enforced in the domain layer and surfaced as errors.
 
 type ConfigKind = 'rule_set' | 'threshold' | 'template';
 
@@ -28,7 +28,7 @@ const PATH: Record<ConfigKind, string> = {
 const lifecycleFields = z.object({
   kind: z.enum(['rule_set', 'threshold', 'template']),
   id: z.uuid(),
-  op: z.enum(['test', 'approve', 'reject', 'schedule']),
+  op: z.enum(['test', 'approve', 'reject', 'schedule', 'withdraw']),
   note: z.string().trim().max(500).optional(),
   effectiveFrom: z.string().trim().optional(),
 });
@@ -44,6 +44,7 @@ export async function configLifecycleAction(_previous: string | null, form: Form
       case 'test': await testConfig(ctx, id); return;
       case 'approve': await approveConfig(ctx, id, note ?? ''); return;
       case 'reject': await rejectConfig(ctx, id, note ?? ''); return;
+      case 'withdraw': await withdrawConfig(ctx, id, note ?? ''); return;
       case 'schedule': await scheduleConfig(ctx, id, effectiveFrom ?? ''); return;
       default: throw new Error('unreachable');
     }

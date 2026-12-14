@@ -9,8 +9,8 @@ import { opsDashboards } from '@/server/read/ops';
 import { opsDashExtras } from '@/server/read/ops-overview';
 import { listKillSwitches } from '@/server/domain/kill-switches';
 import { killSwitchPhrase } from '@/app/admin/health/phrase';
-import { setKillSwitchFromOpsAction } from './actions';
-import { Amount, BarChart, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, Donut, EmptyState, HeatMap, KillSwitchConfirm, PageHeader, Sparkline, StatTile, StatusChip, type DataTableColumn } from '@/ui';
+import { KillSwitchControl } from './KillSwitchControl';
+import { Amount, BarChart, ButtonLink, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, Donut, EmptyState, HeatMap, PageHeader, Sparkline, StatTile, StatusChip, type DataTableColumn } from '@/ui';
 import Link from 'next/link';
 import { formatRelative } from '@/i18n';
 import { LANE_LABELS, titleCase } from '../labels';
@@ -58,8 +58,8 @@ export default async function OpsDashboardsPage() {
           <div className="ops-charts">
             <Card><CardBody>
               {statusData.length ? (
-                <BarChart title="Where claims sit" description="Claims by status" data={statusData} categoryLabel="Status" valueLabel="Claims" />
-              ) : <EmptyState title="No claims" compact icon="file-text" />}
+                <BarChart title="Where claims sit" description="Open claims by status" data={statusData} categoryLabel="Status" valueLabel="Claims" />
+              ) : <EmptyState title="No open claims" compact icon="file-text" />}
             </CardBody></Card>
             <Card><CardBody>
               {laneData.length ? (
@@ -96,14 +96,13 @@ export default async function OpsDashboardsPage() {
                     </span>
                     <span className="pg-cluster">
                       <StatusChip tone={k.active ? 'warning' : 'good'} size="sm">{k.active ? 'Paused' : 'Running'}</StatusChip>
-                      <KillSwitchConfirm
+                      <KillSwitchControl
                         triggerLabel={k.active ? 'Resume' : 'Pause'}
                         triggerVariant={k.active ? 'secondary' : 'danger'}
                         title={`${k.active ? 'Resume' : 'Pause'}: ${k.label}`}
                         description={<p>{k.active ? 'Automatic decisions at this point start again.' : (k.effect ?? 'Automatic decisions at this point stop until resumed.')}</p>}
                         confirmPhrase={killSwitchPhrase(!k.active)}
                         confirmLabel={k.active ? 'Resume' : 'Pause'}
-                        action={setKillSwitchFromOpsAction}
                         hiddenFields={{ decisionPoint: k.decisionPoint, scope: k.scope, active: String(!k.active) }}
                       />
                     </span>

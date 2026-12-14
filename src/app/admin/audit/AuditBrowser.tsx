@@ -7,6 +7,7 @@ import { CsvExportButton } from '@/ui/CsvExportButton';
 import { DataTable, type DataTableColumn } from '@/ui/DataTable';
 import { EmptyState } from '@/ui/EmptyState';
 import { Input, Select } from '@/ui/Form';
+import { auditActionLabel } from '../labels';
 
 export type AuditRow = {
   id: string;
@@ -41,7 +42,7 @@ export function AuditBrowser({ rows }: { rows: AuditRow[] }) {
   const columns: DataTableColumn<AuditRow>[] = [
     { key: 'at', header: 'At', rowHeader: true, render: (r) => <span className="pg-num">{formatDateTime(r.at)}</span> },
     { key: 'actor', header: 'Actor', render: (r) => r.actorLabel ?? <span className="pg-num pg-small">{r.actor}</span> },
-    { key: 'action', header: 'Action', render: (r) => <Badge tone="accent">{r.action}</Badge> },
+    { key: 'action', header: 'Action', render: (r) => <Badge tone="accent">{auditActionLabel(r.action)}</Badge> },
     { key: 'record', header: 'Record', render: (r) => (r.recordRef ? <span className="pg-small"><Badge tone="outline">{r.recordType}</Badge> <span className="pg-num">{r.recordRef}</span></span> : <Badge tone="outline">{r.recordType}</Badge>) },
     { key: 'reason', header: 'Reason', hideBelow: 'md', render: (r) => r.reason ?? <span className="pg-muted">—</span> },
     {
@@ -75,7 +76,7 @@ export function AuditBrowser({ rows }: { rows: AuditRow[] }) {
           />
           <Select name="action" label="Action" labelHidden value={action} onChange={(e) => setAction(e.target.value)}>
             <option value="all">All actions</option>
-            {actions.map((a) => <option key={a} value={a}>{a}</option>)}
+            {actions.map((a) => <option key={a} value={a}>{auditActionLabel(a)}</option>)}
           </Select>
         </div>
         <CsvExportButton

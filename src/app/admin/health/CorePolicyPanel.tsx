@@ -38,10 +38,12 @@ export function CorePolicyPanel({ data }: { data: CorePolicyHealth }) {
       <CardHeader title="Core policy system" subtitle="The live policy behind every coverage check." icon="shield-check" />
       <CardBody className="pg-stack">
         {data.config ? (
-          <KeyValueList items={[{ label: 'Address', value: data.config.host }, { label: 'Timeout', value: `${data.config.timeoutMs.toLocaleString('en-IN')} ms` }]} />
+          <Alert tone="success" compact title="Connected">
+            Every coverage check asks the core policy system first. If it does not answer, the claim goes to a person.
+          </Alert>
         ) : (
           <Alert tone="info" compact title="Not connected">
-            Coverage checks use Abhaya policy records. Set CORE_POLICY_API_URL and CORE_POLICY_API_KEY to check every claim against the core system.
+            Coverage checks use the policy records held in this portal.
           </Alert>
         )}
         <KeyValueList items={[

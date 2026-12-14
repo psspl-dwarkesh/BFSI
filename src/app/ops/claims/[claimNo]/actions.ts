@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { command } from '@/server/command';
 import { requirePageRole, requirePortal } from '@/server/portal';
-import { flagPriority, reassignClaim, resolveDispute } from '@/server/domain/claims/decisions';
+import { flagPriority, moveLane, reassignClaim, reopenClaim, resolveDispute } from '@/server/domain/claims/decisions';
 import { afterDocumentArrived, draftQueryItems, raiseQuery, type QueryItem } from '@/server/domain/claims/queries';
 import { DomainError } from '@/server/db';
 import { confirmClaimDocumentField } from '@/server/domain/claims/documents';
@@ -73,6 +73,37 @@ export async function reassignClaimAction(_previous: string | null, form: FormDa
   if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the reassignment.';
   const { claimNo, userId, reason } = parsed.data;
   const result = await command('ops.claim.reassign', async (ctx) => reassignClaim(ctx, (await loadClaimByNo(ctx, claimNo)).id, userId, reason));
+  if (!result.ok) return result.error;
+  revalidatePath(`/ops/claims/${claimNo}`);
+  return null;
+}
+
+/** O2: reopen a closed, withdrawn or closed-for-documents claim. The DB transition table checks the role for each status. */
+export async function reopenClaimAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_manager', 'review_committee', 'claims_processor', 'senior_processor');
+  const parsed = z.object({
+    claimNo: z.string().trim().min(1),
+    reason: z.string().trim().min(10, 'Give the reason for reopening (at least 10 characters).').max(2000),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the reason.';
+  const { claimNo, reason } = parsed.data;
+  const result = await command('ops.claim.reopen', async (ctx) => reopenClaim(ctx, (await loadClaimByNo(ctx, claimNo)).id, reason));
+  if (!result.ok) return result.error;
+  revalidatePath(`/ops/claims/${claimNo}`);
+  return null;
+}
+
+/** O2: a claims manager moves a claim to another lane with a recorded reason (reviewed monthly). */
+export async function moveLaneAction(_previous: string | null, form: FormData): Promise<string | null> {
+  await requirePageRole('ops', 'claims_manager');
+  const parsed = z.object({
+    claimNo: z.string().trim().min(1),
+    lane: z.enum(['fast', 'standard', 'complex', 'suspicious']),
+    reason: z.string().trim().min(10, 'Record why the lane is changing (at least 10 characters).').max(2000),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check the lane change.';
+  const { claimNo, lane, reason } = parsed.data;
+  const result = await command('ops.claim.move_lane', async (ctx) => moveLane(ctx, (await loadClaimByNo(ctx, claimNo)).id, lane, reason));
   if (!result.ok) return result.error;
   revalidatePath(`/ops/claims/${claimNo}`);
   return null;

@@ -1,22 +1,24 @@
 // A5 Model registry: every model with its stage (shadow/challenger/champion/retired), model owner, named business
-// owner, headline metrics, PSI drift trend and risk tier, and below it every automated decision with the exact
-// reference its records carry and how many carry it. Metrics and drift are figures the owner reported, and say so.
-// Stage changes go through the actions in each row. Governance gaps show as one warning, only when there is one.
+// owner, headline metrics, PSI drift trend, risk tier and latest endorsement. Metrics and drift are figures the owner
+// reported, and say so. A model owner changes the stage; the compliance auditor (read only otherwise) or another model
+// owner endorses a promotion. Governance gaps show as one warning, only when there is one.
 import type { Metadata } from 'next';
 import { formatDate } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminModels, modelStageTone, riskTierTone, type AdminModelRow } from '@/server/read/admin';
-import { decisionMakerRegister, type DecisionMakerRow } from '@/server/read/decision-makers';
-import { REF_SOURCE_LABELS, noRecordsText } from '@/server/read/decision-refs';
+import { decisionMakerRegister } from '@/server/read/decision-makers';
 import { Alert, Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, Sparkline, StatusChip, type DataTableColumn } from '@/ui';
+import { sentence } from '../labels';
 import { ModelActions } from './ModelActions';
 
 export const metadata: Metadata = { title: 'Model registry' };
 export const dynamic = 'force-dynamic';
 
 export default async function AdminModelsPage() {
-  await requirePageRole('admin', 'model_owner');
+  const actor = await requirePageRole('admin', 'model_owner', 'compliance_auditor');
+  const isOwnerRole = actor.roles.includes('model_owner');
+  const isAuditor = actor.roles.includes('compliance_auditor');
   const [rows, register] = await read(async (db, at) => Promise.all([adminModels(db), decisionMakerRegister(db, at)]));
   const unregistered = register.makers.filter((m) => m.maker.kind === 'model' && m.registry.length === 0).length;
   const noOwner = register.makers.filter((m) => !m.ownerName).length;
@@ -31,7 +33,7 @@ export default async function AdminModelsPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Model registry" subtitle="Every scoring model, its stage, owner, metrics and drift. Every model logs its decisions." />
+      <PageHeader title="Model registry" subtitle={isOwnerRole ? 'Every scoring model, its stage, owner, metrics and drift.' : 'Every scoring model, its stage, owner, metrics and drift. You can endorse a promotion; everything else is read only.'} />
 
       {gaps.length ? <Alert tone="warning" title="Governance gaps">{gaps.join('. ')}.</Alert> : null}
 
@@ -55,60 +57,29 @@ export default async function AdminModelsPage() {
                   </div>
                 ),
               },
-              { key: 'stage', header: 'Stage', render: (r) => <StatusChip tone={modelStageTone(r.stage)} size="sm">{r.stage}</StatusChip> },
+              { key: 'stage', header: 'Stage', render: (r) => <StatusChip tone={modelStageTone(r.stage)} size="sm">{sentence(r.stage)}</StatusChip> },
               { key: 'owner', header: 'Model owner', hideBelow: 'md', render: (r) => r.ownerName ?? <span className="pg-muted">Not assigned</span> },
               { key: 'business', header: 'Business owner', hideBelow: 'md', render: (r) => r.businessOwnerName ?? <span className="pg-muted">Not assigned</span> },
               { key: 'metrics', header: <HeaderNote title="Metrics" />, render: (r) => <Metrics metrics={r.metrics} /> },
               { key: 'drift', header: <HeaderNote title="PSI drift" />, render: (r) => <Drift model={r} /> },
-              { key: 'risk', header: 'Risk tier', render: (r) => <StatusChip tone={riskTierTone(r.riskTier)} size="sm">{r.riskTier}</StatusChip> },
+              { key: 'risk', header: 'Risk tier', render: (r) => <StatusChip tone={riskTierTone(r.riskTier)} size="sm">{sentence(r.riskTier)}</StatusChip> },
+              {
+                key: 'endorsed', header: 'Endorsement', hideBelow: 'md',
+                render: (r) => r.endorsedBy
+                  ? <span className="pg-stack pg-stack--tight"><span>{r.endorsedBy}</span><span className="pg-small pg-muted pg-num">{formatDate(r.endorsedAt!)}</span></span>
+                  : <span className="pg-muted pg-small">None yet</span>,
+              },
+              {
+                key: 'validation', header: 'Validation report', hideBelow: 'md',
+                render: (r) => r.validationReport ? <span className="pg-small">{r.validationReport}</span> : <StatusChip tone="warning" size="sm">None on file</StatusChip>,
+              },
               { key: 'registered', header: 'Registered', align: 'end', hideBelow: 'md', render: (r) => <span className="pg-num pg-muted">{formatDate(r.registeredAt)}</span> },
-              { key: 'actions', header: 'Actions', render: (r) => <ModelActions id={r.id} stage={r.stage} /> },
+              { key: 'actions', header: 'Actions', render: (r) => <ModelActions id={r.id} stage={r.stage} canChangeStage={isOwnerRole} canEndorse={(isAuditor || isOwnerRole) && r.ownerId !== actor.id} /> },
             ] satisfies DataTableColumn<(typeof rows)[number]>[]}
           />
         </CardBody>
       </Card>
 
-      <Card>
-        <CardHeader title="Automated decisions" icon="zap"
-          subtitle={`The reference each one stores on a record, and how many records carry it in the last ${register.windowDays} days.`} />
-        <CardBody>
-          <DataTable
-            caption="Automated decision makers, the reference they store and the records that carry it"
-            captionHidden
-            rowKey={(r) => r.maker.ref}
-            rows={register.makers}
-            empty={<EmptyState title="No decision makers listed" icon="zap" compact />}
-            columns={[
-              {
-                key: 'maker', header: 'Decision maker', rowHeader: true,
-                render: (r) => (
-                  <div className="pg-stack pg-stack--tight">
-                    <strong>{r.maker.name}</strong>
-                    <span className="pg-num pg-small">{r.maker.ref}</span>
-                    <span className="pg-small pg-muted">{r.maker.decides}</span>
-                  </div>
-                ),
-              },
-              { key: 'records', header: 'Records carrying it', render: (r) => <Carrying row={r} /> },
-              { key: 'register', header: 'In the register', hideBelow: 'md', render: (r) => <RegisterCell row={r} /> },
-              { key: 'owner', header: 'Business owner', hideBelow: 'sm', render: (r) => <OwnerCell row={r} /> },
-            ] satisfies DataTableColumn<DecisionMakerRow>[]}
-          />
-          {register.unmatched.length ? (
-            <div className="pg-stack pg-stack--tight">
-              <h3 className="pg-section-title">References on records that none of the decisions above writes</h3>
-              <ul className="pg-stack pg-stack--tight">
-                {register.unmatched.map((u) => (
-                  <li key={`${u.source}-${u.ref}`} className="pg-small">
-                    <span className="pg-num">{u.ref}</span> on {u.records} {REF_SOURCE_LABELS[u.source].toLowerCase()}
-                    {u.registry.length ? <span className="pg-muted"> (register: {u.registry.map((x) => `${x.modelKey} ${x.version}`).join(', ')})</span> : null}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </CardBody>
-      </Card>
       </div>
     </div>
   );
@@ -142,45 +113,6 @@ function HeaderNote({ title }: { title: string }) {
     <span className="pg-stack pg-stack--tight">
       <span>{title}</span>
       <span className="pg-small pg-muted">Reported by the owner</span>
-    </span>
-  );
-}
-
-function Carrying({ row }: { row: DecisionMakerRow }) {
-  if (!row.counts.length) return <span className="pg-muted pg-small">{noRecordsText(row.maker)}</span>;
-  return (
-    <div className="pg-stack pg-stack--tight">
-      <strong className="pg-num">{row.headline}</strong>
-      <span className="pg-small pg-muted">
-        {row.counts.map((c) => `${REF_SOURCE_LABELS[c.source]} ${c.records}`).join(' · ')}
-      </span>
-      {row.variants.length ? (
-        <span className="pg-small pg-muted">Also stored as {row.variants.map((v) => v.ref).join(', ')}</span>
-      ) : null}
-    </div>
-  );
-}
-
-function RegisterCell({ row }: { row: DecisionMakerRow }) {
-  if (row.registry.length) {
-    return (
-      <span className="pg-stack pg-stack--tight">
-        {row.registry.map((r) => (
-          <span key={r.id} className="pg-small">{r.modelKey} <span className="pg-num">{r.version}</span> <StatusChip tone={modelStageTone(r.stage)} size="sm">{r.stage}</StatusChip></span>
-        ))}
-      </span>
-    );
-  }
-  if (row.maker.kind === 'model' || row.maker.kind === 'assistant') return <StatusChip tone="warning" size="sm">Not in the register</StatusChip>;
-  return <span className="pg-small pg-muted">Rule, not a model</span>;
-}
-
-function OwnerCell({ row }: { row: DecisionMakerRow }) {
-  if (!row.ownerName) return <span className="pg-muted pg-small">Not assigned</span>;
-  return (
-    <span className="pg-stack pg-stack--tight">
-      <span>{row.ownerName}</span>
-      <span className="pg-small pg-muted">{row.ownerVia === 'register' ? 'From the register' : 'From the live configuration'}</span>
     </span>
   );
 }

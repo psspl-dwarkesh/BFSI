@@ -1,6 +1,8 @@
 // O10 · Renewal campaigns — the renewal funnel by lifecycle stage, the propensity-band mix, and the open book, plus
-// renewal analytics: conversion and premium retained by product, region, channel, payment method and agent.
+// renewal analytics: conversion and premium retained by product, region, channel, payment method and agent. Each row
+// opens the customer in Customer 360; renewal operations can prepare a fresh quote from here.
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { formatDate } from '@/i18n';
 import { RENEWAL_STATUS_LABELS, type RenewalStatus } from '@/server/core/types';
 import { read } from '@/server/command';
@@ -11,6 +13,7 @@ import { renewalAnalytics, type RenewalBreakdownRow, type RenewalDimension } fro
 import { PERIODS, PERIOD_LABELS, analyticsHref, conversionRate, csvPercent, parsePeriod, percentText, rate, rupees } from '@/server/read/analytics-math';
 import { Amount, BarChart, Card, CardBody, CardHeader, CsvExportButton, DataTable, Donut, EmptyState, FunnelChart, PageHeader, RenewalStatusChip, StatTile, type DataTableColumn } from '@/ui';
 import { titleCase } from '../labels';
+import { RefreshQuoteForm } from './RefreshQuoteForm';
 import { LINE_LABELS, share } from '../parts';
 import { FilterGroup } from '../analytics/FilterBar';
 import '../analytics/analytics.css';
@@ -21,16 +24,17 @@ export const dynamic = 'force-dynamic';
 const FUNNEL_ORDER: RenewalStatus[] = ['upcoming', 'notified', 'quote_viewed', 'in_progress', 'payment_pending', 'paid', 'issued'];
 const BAND_LABELS: Record<string, string> = { likely: 'Likely', uncertain: 'Uncertain', at_risk: 'At risk', very_high_risk: 'Very high risk', unscored: 'Unscored' };
 const SEGMENT_LABELS: Record<string, string> = { high_value: 'High value', mass: 'Mass market' };
-const DIMENSION_TITLES: Record<RenewalDimension, { title: string; column: string }> = {
+type ShownDimension = Exclude<RenewalDimension, 'group'>;
+const DIMENSION_TITLES: Record<ShownDimension, { title: string; column: string }> = {
   product: { title: 'By product', column: 'Product' },
   region: { title: 'By region', column: 'Region' },
   channel: { title: 'By channel', column: 'Channel' },
   method: { title: 'By payment method', column: 'Payment method' },
   agent: { title: 'By agent', column: 'Agent' },
-  group: { title: 'With and without automation', column: 'Group' },
 };
-const GROUP_NOTE = 'A fixed one in ten renewals gets no automated reminders or offers. The gap in conversion shows what automation adds. Small groups are not conclusive.';
-const DIMENSION_ORDER: RenewalDimension[] = ['group', 'product', 'region', 'channel', 'method', 'agent'];
+const DIMENSION_ORDER: ShownDimension[] = ['product', 'region', 'channel', 'method', 'agent'];
+/** Statuses where a fresh quote can be prepared by staff (a referred renewal waits for the underwriter). */
+const REQUOTABLE: RenewalStatus[] = ['upcoming', 'notified', 'quote_viewed', 'in_progress', 'payment_failed', 'grace', 'reinstatement_in_progress'];
 
 function segmentLabel(segment: string | null): string {
   if (!segment) return 'Unsegmented';
@@ -40,7 +44,8 @@ function segmentLabel(segment: string | null): string {
 }
 
 export default async function OpsRenewalsPage({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
-  await requirePageRole('ops', 'renewal_ops', 'claims_manager');
+  const actor = await requirePageRole('ops', 'renewal_ops', 'claims_manager');
+  const canQuote = actor.roles.includes('renewal_ops');
   const period = parsePeriod((await searchParams).period, 365);
   const { byStatus, byBand, rows, mix, ra } = await read(async (db, at) => {
     const [r, mix, ra] = await Promise.all([opsRenewals(db), opsRenewalMix(db, at), renewalAnalytics(db, at, period)]);
@@ -57,7 +62,7 @@ export default async function OpsRenewalsPage({ searchParams }: { searchParams: 
 
   const columns: DataTableColumn<(typeof rows)[number]>[] = [
     { key: 'renewalNo', header: 'Renewal', rowHeader: true, render: (r) => <span className="pg-num">{r.renewalNo}</span> },
-    { key: 'partyName', header: 'Customer', render: (r) => r.partyName },
+    { key: 'partyName', header: 'Customer', render: (r) => <Link href={`/ops/customers/${r.partyNo}`}>{r.partyName}</Link> },
     { key: 'policyNo', header: 'Policy', hideBelow: 'md', render: (r) => <span className="pg-num">{r.policyNo}</span> },
     { key: 'line', header: 'Line', render: (r) => (r.line === 'health' ? 'Health' : 'Motor') },
     { key: 'status', header: 'Status', render: (r) => <RenewalStatusChip status={r.status} audience="staff" size="sm" /> },
@@ -65,6 +70,10 @@ export default async function OpsRenewalsPage({ searchParams }: { searchParams: 
     { key: 'band', header: 'Band', hideBelow: 'md', render: (r) => (r.band ? BAND_LABELS[r.band] ?? titleCase(r.band) : 'Unscored') },
     { key: 'propensity', header: 'Propensity', align: 'end', hideBelow: 'sm', render: (r) => (r.propensity != null ? `${Math.round(r.propensity * 100)}%` : 'Unscored') },
     { key: 'due', header: 'Due', align: 'end', render: (r) => formatDate(r.dueDate) },
+    ...(canQuote ? [{
+      key: 'action', header: 'Action',
+      render: (r) => (REQUOTABLE.includes(r.status) ? <RefreshQuoteForm renewalNo={r.renewalNo} /> : <span className="pg-small pg-muted">{r.status === 'referred' ? 'With underwriting' : '—'}</span>),
+    } satisfies DataTableColumn<(typeof rows)[number]>] : []),
   ];
   const openCsv = rows.map((r) => [
     r.renewalNo, r.partyName, r.policyNo, LINE_LABELS[r.line] ?? r.line, RENEWAL_STATUS_LABELS[r.status] ?? r.status, segmentLabel(r.segment),
@@ -74,7 +83,7 @@ export default async function OpsRenewalsPage({ searchParams }: { searchParams: 
   // ---------------------------------------------------------------- analytics
   const t = ra.totals;
   const closedCount = t.issued + t.lost + t.lapsed;
-  const breakdownCols = (dim: RenewalDimension): DataTableColumn<RenewalBreakdownRow>[] => [
+  const breakdownCols = (dim: ShownDimension): DataTableColumn<RenewalBreakdownRow>[] => [
     { key: 'label', header: DIMENSION_TITLES[dim].column, rowHeader: true, render: (r) => r.label },
     { key: 'issued', header: 'Issued', align: 'end', render: (r) => <span className="pg-num">{r.issued}</span> },
     { key: 'lost', header: 'Lost', align: 'end', hideBelow: 'sm', render: (r) => <span className="pg-num">{r.lost}</span> },
@@ -158,7 +167,7 @@ export default async function OpsRenewalsPage({ searchParams }: { searchParams: 
           <div className="an-pair">
             {DIMENSION_ORDER.map((dim) => (
               <Card key={dim}>
-                <CardHeader title={DIMENSION_TITLES[dim].title} level={3} subtitle={dim === 'group' ? GROUP_NOTE : undefined} />
+                <CardHeader title={DIMENSION_TITLES[dim].title} level={3} />
                 <CardBody>
                   <DataTable caption={`Renewal conversion ${DIMENSION_TITLES[dim].title.toLowerCase()}`} captionHidden dense rowKey={(r) => `${dim}-${r.key}`}
                     rows={ra.byDimension[dim]} empty={<EmptyState title="No renewals closed" compact icon="refresh" />} columns={breakdownCols(dim)} />

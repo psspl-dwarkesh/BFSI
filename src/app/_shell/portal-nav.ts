@@ -101,15 +101,14 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
     { label: 'Oversight', links: [
       { href: '/ops/dashboards', label: 'Manager dashboards', icon: 'chart', roles: ['claims_manager'] },
       { href: '/ops/analytics', label: 'Claims analytics', icon: 'trend-up', roles: ['claims_manager'] },
-      { href: '/ops/reports', label: 'Regulatory report', icon: 'scale', roles: ['claims_manager', 'grievance_officer', 'finance_officer'] },
       { href: '/ops/scorecard', label: 'Value scorecard', icon: 'chart', roles: ['claims_manager'] },
+      { href: '/ops/reports', label: 'Regulatory report', icon: 'scale', roles: ['claims_manager', 'grievance_officer', 'finance_officer'] },
       { href: '/ops/team', label: 'Team & access', icon: 'users', roles: ['claims_manager'] },
     ] },
   ],
   admin: () => [
     { label: 'Overview', links: [
       { href: '/admin', label: 'Dashboard', icon: 'home' },
-      { href: '/admin/assistant', label: 'Ask the console', icon: 'sparkle' },
     ] },
     { label: 'People', links: [
       { href: '/admin/users', label: 'Users & roles', icon: 'users', roles: ['user_admin', 'security_admin'] },

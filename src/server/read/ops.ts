@@ -233,13 +233,13 @@ export type OpsRecommendation = {
   id: string; claimNo: string; line: Line; holder: string; kind: string; amountPaise: number; claimedPaise: number | null;
   clause: string | null; reasonCode: string | null; rationale: string; status: string; recommendedAt: string;
   recommendedBy: string; recommendedByRole: string | null; managerName: string | null;
-  assessmentClaimedPaise: number | null; assessmentPayablePaise: number | null;
+  assessmentClaimedPaise: number | null; assessmentPayablePaise: number | null; claimStatus: ClaimStatus;
 };
 
 export function opsApprovals(db: Db, actor: UserActor, at: Date) {
   const scope = claimScope(actor, 1, at.toISOString());
   return db.query<OpsRecommendation>(
-    `select rc.id, c.claim_no as "claimNo", c.line, py.name as holder, rc.kind, rc.amount_paise as "amountPaise",
+    `select rc.id, c.claim_no as "claimNo", c.line, py.name as holder, rc.kind, rc.amount_paise as "amountPaise", c.status as "claimStatus",
             c.claimed_paise as "claimedPaise", rc.clause, rc.reason_code as "reasonCode", rc.rationale, rc.status,
             rc.recommended_at::text as "recommendedAt", mk.display_name as "recommendedBy", mk.title as "recommendedByRole",
             mg.display_name as "managerName", a.total_claimed_paise as "assessmentClaimedPaise", a.total_payable_paise as "assessmentPayablePaise"
@@ -252,6 +252,74 @@ export function opsApprovals(db: Db, actor: UserActor, at: Date) {
        left join lateral (select total_claimed_paise, total_payable_paise from insure.assessments a where a.claim_id = c.id order by version desc limit 1) a on true
       where rc.status in ('pending_manager','pending_committee') and ${scope.sql}
       order by rc.recommended_at desc limit 100`,
+    [...scope.params],
+  );
+}
+
+/** A claim the customer appealed after a rejection: the grounds, the decision under appeal and who reviews it. */
+export type OpsAppeal = {
+  claimNo: string; line: Line; holder: string; claimedPaise: number | null; payablePaise: number | null; grounds: string | null;
+  appealedAt: string | null; reviewer: string | null; dueAt: string | null; awaitingApproval: boolean;
+  decisionNo: string | null; decisionOutcome: string | null; decisionAmountPaise: number | null; decidedBy: string | null; decidedAt: string | null;
+};
+
+export function opsAppeals(db: Db, actor: UserActor, at: Date) {
+  const scope = claimScope(actor, 1, at.toISOString());
+  return db.query<OpsAppeal>(
+    `select c.claim_no as "claimNo", c.line, py.name as holder, c.claimed_paise as "claimedPaise", a.total_payable_paise as "payablePaise",
+            regexp_replace(coalesce(c.status_reason, ''), '^Appeal: ', '') as grounds, c.status_changed_at::text as "appealedAt",
+            u.display_name as reviewer, t.due_at::text as "dueAt",
+            exists (select 1 from insure.recommendations rc where rc.claim_id = c.id and rc.kind = 'approve_above_limit'
+                      and rc.status in ('pending_manager','pending_committee')) as "awaitingApproval",
+            d.decision_no as "decisionNo", d.outcome as "decisionOutcome", d.amount_paise as "decisionAmountPaise",
+            coalesce(du.display_name, d.decided_by_rule) as "decidedBy", d.decided_at::text as "decidedAt"
+       from insure.claims c
+       join insure.policies p on p.id = c.policy_id
+       join insure.parties py on py.id = p.party_id
+       left join insure.users u on u.id = c.assigned_to
+       left join lateral (select due_at from insure.tasks t where t.record_id = c.id and t.type = 'appeal_review' and t.status in ('open','in_progress')
+                           order by t.created_at desc limit 1) t on true
+       left join lateral (select decision_no, outcome, amount_paise, decided_by_user, decided_by_rule, decided_at from insure.decisions d
+                           where d.claim_id = c.id order by d.decided_at desc limit 1) d on true
+       left join insure.users du on du.id = d.decided_by_user
+       left join lateral (select total_payable_paise from insure.assessments a where a.claim_id = c.id and a.status <> 'superseded'
+                           order by a.version desc limit 1) a on true
+      where c.status = 'under_appeal' and ${scope.sql}
+      order by t.due_at nulls last, c.status_changed_at limit 100`,
+    [...scope.params],
+  );
+}
+
+/**
+ * Cashless denials a medical officer recommended, waiting for a claims manager to confirm or return. Confirming
+ * leaves the request in denial_recommended and closes its review task, so a request whose review tasks are all done
+ * is already confirmed and is left out.
+ */
+export type OpsCashlessDenial = {
+  requestNo: string; claimNo: string; holder: string; hospitalName: string; kind: string; diagnosis: string;
+  estimatePaise: number; recommendation: string | null; recommendedBy: string | null; recommendedById: string | null; recommendedAt: string | null;
+};
+
+export function opsCashlessDenials(db: Db, actor: UserActor, at: Date) {
+  const scope = claimScope(actor, 1, at.toISOString());
+  return db.query<OpsCashlessDenial>(
+    `select pr.request_no as "requestNo", c.claim_no as "claimNo", py.name as holder, h.name as "hospitalName", pr.kind, pr.diagnosis,
+            pr.estimate_paise as "estimatePaise",
+            (select e.r ->> 'text' from jsonb_array_elements(case when jsonb_typeof(pr.reasons) = 'array' then pr.reasons else '[]'::jsonb end) with ordinality as e(r, n)
+              where e.r ->> 'code' = 'MO_RECOMMENDATION' order by e.n desc limit 1) as recommendation,
+            mo.display_name as "recommendedBy", d.decided_by_user::text as "recommendedById", pr.decided_at::text as "recommendedAt"
+       from insure.preauth_requests pr
+       join insure.claims c on c.id = pr.claim_id
+       join insure.policies p on p.id = c.policy_id
+       join insure.parties py on py.id = p.party_id
+       join insure.partners h on h.id = pr.hospital_id
+       left join lateral (select decided_by_user from insure.decisions d where d.claim_id = c.id and d.subject = 'preauth' and d.outcome = 'recommend_reject'
+                           order by d.decided_at desc limit 1) d on true
+       left join insure.users mo on mo.id = d.decided_by_user
+      where pr.status = 'denial_recommended' and ${scope.sql}
+        and (exists (select 1 from insure.tasks t where t.record_id = pr.id and t.type = 'preauth_denial_review' and t.status in ('open','in_progress'))
+             or not exists (select 1 from insure.tasks t where t.record_id = pr.id and t.type = 'preauth_denial_review'))
+      order by pr.decided_at nulls last limit 50`,
     [...scope.params],
   );
 }
@@ -282,8 +350,14 @@ export type OpsInvestigation = {
   caseNo: string; claimNo: string; holder: string; brief: string; fieldPartner: string | null;
   openedAt: string; deadlineAt: string; findings: Array<{ text: string; by: string | null; at: string | null }>;
   outcome: 'genuine' | 'suspected' | 'proven' | null; fraudCategory: string | null; outcomeNote: string | null;
-  outcomeById: string | null; outcomeBy: string | null;
+  outcomeById: string | null; outcomeBy: string | null; investigatorId: string | null; extensionCount: number;
 };
+
+/** Empanelled investigation agencies a case can be assigned to. */
+export function opsFieldAgencies(db: Db) {
+  return db.query<{ id: string; name: string }>(
+    "select id, name from insure.partners where type = 'investigator' and empanelment_status = 'active' order by name");
+}
 
 export async function opsInvestigations(db: Db, actor: UserActor, at: Date): Promise<OpsInvestigation[]> {
   const scope = claimScope(actor, 1, at.toISOString());
@@ -291,7 +365,8 @@ export async function opsInvestigations(db: Db, actor: UserActor, at: Date): Pro
     `select i.case_no as "caseNo", c.claim_no as "claimNo", py.name as holder, i.brief, fp.name as "fieldPartner",
             i.opened_at::text as "openedAt", i.deadline_at::text as "deadlineAt", i.findings,
             i.outcome, i.fraud_category as "fraudCategory", i.outcome_note as "outcomeNote",
-            i.outcome_by::text as "outcomeById", ob.display_name as "outcomeBy"
+            i.outcome_by::text as "outcomeById", ob.display_name as "outcomeBy",
+            i.investigator_id::text as "investigatorId", coalesce(i.extension_count, 0)::int as "extensionCount"
        from insure.investigations i
        join insure.claims c on c.id = i.claim_id
        join insure.policies p on p.id = c.policy_id
@@ -329,25 +404,20 @@ export function opsPreauthQueue(db: Db) {
        from insure.preauth_requests pr
        join insure.claims c on c.id = pr.claim_id
        join insure.partners h on h.id = pr.hospital_id
-      order by (pr.status in ('requested','queried')) desc, pr.due_at asc limit 100`,
+      order by (pr.status in ('requested','referred')) desc, (pr.status = 'queried') desc, pr.due_at asc limit 100`,
   );
 }
 
 // ================================================================ O8 · Payments
-export type OpsPaymentBatch = { batchNo: string; preparedBy: string; preparedAt: string; releasedAt: string | null; status: string };
-export type OpsPayment = { paymentNo: string; claimNo: string | null; payeeLabel: string; amountPaise: number; interestPaise: number; rail: string; status: string; bankRef: string | null; failureReason: string | null; createdAt: string; settledAt: string | null };
+export type OpsPayment = { paymentNo: string; claimNo: string | null; payeeLabel: string; amountPaise: number; interestPaise: number; rail: string; status: string; bankRef: string | null; failureReason: string | null; createdAt: string; settledAt: string | null; createdById: string };
 export type OpsReconBreak = { id: string; kind: string; amountPaise: number; status: string; openedAt: string; paymentNo: string | null };
 
-export async function opsPayments(db: Db): Promise<{ batches: OpsPaymentBatch[]; payments: OpsPayment[]; reconBreaks: OpsReconBreak[] }> {
-  const [batches, payments, reconBreaks] = await Promise.all([
-    db.query<OpsPaymentBatch>(
-      `select pb.batch_no as "batchNo", coalesce(u.display_name, pb.prepared_by) as "preparedBy", pb.prepared_at::text as "preparedAt",
-              pb.released_at::text as "releasedAt", pb.status
-         from insure.payment_batches pb left join insure.users u on u.id::text = pb.prepared_by order by pb.prepared_at desc limit 50`),
+export async function opsPayments(db: Db): Promise<{ payments: OpsPayment[]; reconBreaks: OpsReconBreak[] }> {
+  const [payments, reconBreaks] = await Promise.all([
     db.query<OpsPayment>(
       `select pm.payment_no as "paymentNo", c.claim_no as "claimNo", pm.payee_label as "payeeLabel", pm.amount_paise as "amountPaise",
               pm.interest_paise as "interestPaise", pm.rail, pm.status, pm.bank_ref as "bankRef", pm.failure_reason as "failureReason",
-              pm.created_at::text as "createdAt", pm.settled_at::text as "settledAt"
+              pm.created_at::text as "createdAt", pm.settled_at::text as "settledAt", pm.created_by::text as "createdById"
          from insure.payments pm left join insure.claims c on c.id = pm.claim_id
         order by (pm.status in ('awaiting_release','instructed','failed','returned')) desc, pm.created_at desc limit 100`),
     db.query<OpsReconBreak>(
@@ -355,21 +425,21 @@ export async function opsPayments(db: Db): Promise<{ batches: OpsPaymentBatch[];
          from insure.recon_breaks rb left join insure.payments pm on pm.id = rb.payment_id
         where rb.status <> 'resolved' order by rb.opened_at asc limit 50`),
   ]);
-  return { batches, payments, reconBreaks };
+  return { payments, reconBreaks };
 }
 
 // ================================================================ O9 · Retention
 export type OpsRetentionCase = {
   id: string; partyName: string; class: 'red' | 'amber' | 'green'; playbook: string; status: string;
   openedAt: string; firstContactDueAt: string; firstContactAt: string | null; outcome: string | null;
-  renewalNo: string | null; renewalStatus: RenewalStatus | null; dueDate: string | null; owner: string | null;
+  renewalNo: string | null; renewalStatus: RenewalStatus | null; dueDate: string | null; owner: string | null; partyNo: string;
 };
 export type OpsC2rSignal = { id: string; partyName: string; code: string; effect: string; weight: number; detail: string | null; at: string };
 
 export async function opsRetention(db: Db): Promise<{ cases: OpsRetentionCase[]; signals: OpsC2rSignal[] }> {
   const [cases, signals] = await Promise.all([
     db.query<OpsRetentionCase>(
-      `select rc.id, py.name as "partyName", rc.class, rc.playbook, rc.status, rc.opened_at::text as "openedAt",
+      `select rc.id, py.name as "partyName", py.party_no as "partyNo", rc.class, rc.playbook, rc.status, rc.opened_at::text as "openedAt",
               rc.first_contact_due_at::text as "firstContactDueAt", rc.first_contact_at::text as "firstContactAt", rc.outcome,
               r.renewal_no as "renewalNo", r.status as "renewalStatus", r.due_date::text as "dueDate", u.display_name as owner
          from insure.retention_cases rc
@@ -407,14 +477,14 @@ export function opsGrievances(db: Db) {
 // ================================================================ O10 · Renewals
 export type RenewalStatusCount = { status: RenewalStatus; count: number };
 export type RenewalBandCount = { band: string; count: number };
-export type OpsRenewalRow = { renewalNo: string; policyNo: string; partyName: string; line: Line; dueDate: string; status: RenewalStatus; band: string | null; propensity: number | null; segment: string | null; owner: string | null };
+export type OpsRenewalRow = { renewalNo: string; policyNo: string; partyName: string; partyNo: string; line: Line; dueDate: string; status: RenewalStatus; band: string | null; propensity: number | null; segment: string | null; owner: string | null };
 
 export async function opsRenewals(db: Db): Promise<{ byStatus: RenewalStatusCount[]; byBand: RenewalBandCount[]; rows: OpsRenewalRow[] }> {
   const [byStatus, byBand, rows] = await Promise.all([
     db.query<RenewalStatusCount>(`select status, count(*)::int as count from insure.renewals group by status`),
     db.query<RenewalBandCount>(`select coalesce(band, 'unscored') as band, count(*)::int as count from insure.renewals group by band`),
     db.query<OpsRenewalRow>(
-      `select r.renewal_no as "renewalNo", p.policy_no as "policyNo", py.name as "partyName", p.line, r.due_date::text as "dueDate",
+      `select r.renewal_no as "renewalNo", p.policy_no as "policyNo", py.name as "partyName", py.party_no as "partyNo", p.line, r.due_date::text as "dueDate",
               r.status, r.band, r.propensity, r.segment, u.display_name as owner
          from insure.renewals r
          join insure.policies p on p.id = r.policy_id
@@ -424,6 +494,35 @@ export async function opsRenewals(db: Db): Promise<{ byStatus: RenewalStatusCoun
         order by r.due_date asc limit 100`),
   ]);
   return { byStatus, byBand, rows };
+}
+
+// ================================================================ Underwriting · renewal referrals
+export type OpsRenewalReferral = {
+  id: string; renewalNo: string; policyNo: string; partyName: string; line: Line; isGroup: boolean; status: RenewalStatus;
+  reasons: string[]; raisedAt: string; dueAt: string; dueDate: string;
+};
+
+/** Open renewal referrals in the underwriter's lines and regions, without customers they declared a conflict with. Oldest due first. */
+export async function opsRenewalReferrals(db: Db, actor: UserActor): Promise<OpsRenewalReferral[]> {
+  const rows = await db.query<Omit<OpsRenewalReferral, 'reasons'> & { reasons: unknown }>(
+    `select ur.id, r.renewal_no as "renewalNo", p.policy_no as "policyNo", py.name as "partyName", p.line, p.is_group as "isGroup", r.status,
+            ur.reasons, ur.raised_at::text as "raisedAt", ur.due_at::text as "dueAt", r.due_date::text as "dueDate"
+       from insure.underwriting_referrals ur
+       join insure.renewals r on r.id = ur.renewal_id
+       join insure.policies p on p.id = r.policy_id
+       join insure.parties py on py.id = p.party_id
+      where ur.status = 'open' and p.line = any($1::text[])
+        and (cardinality($2::text[]) = 0 or py.region is null or py.region = any($2::text[]))
+        and not (py.id::text = any($3::text[]))
+      order by ur.due_at limit 100`,
+    [actor.lines, actor.regions, actor.conflicts],
+  );
+  return rows.map((r) => ({
+    ...r,
+    reasons: Array.isArray(r.reasons)
+      ? (r.reasons as unknown[]).map((x) => (typeof x === 'string' ? x : String((x as { note?: unknown; code?: unknown }).note ?? (x as { code?: unknown }).code ?? ''))).filter(Boolean)
+      : [],
+  }));
 }
 
 // ================================================================ O12 · Manager dashboards
@@ -440,7 +539,7 @@ export async function opsDashboards(db: Db, at: Date): Promise<{
     db.one<{ n: number }>(`select count(*)::int as n from insure.claims where status not in ('draft','closed','closed_awaiting_documents','paid','rejected','withdrawn')`),
     db.one<{ n: number }>(`select count(*)::int as n from insure.payments where status in ('awaiting_release','instructed','failed','returned')`),
     db.one<{ n: number }>(`select count(*)::int as n from insure.fraud_alerts where status = 'open'`),
-    db.query<DashStatusCount>(`select status, count(*)::int as count from insure.claims where status <> 'draft' group by status order by count desc`),
+    db.query<DashStatusCount>(`select status, count(*)::int as count from insure.claims where status not in ('draft','closed','closed_awaiting_documents','paid','rejected','withdrawn') group by status order by count desc`),
     db.query<{ lane: string; count: number }>(`select coalesce(lane, 'unassigned') as lane, count(*)::int as count from insure.claims where status not in ('draft','closed','paid','rejected','withdrawn') group by lane order by count desc`),
     db.query<DashWorkload>(
       `select t.queue_role as "queueRole", u.display_name as assignee,
@@ -500,21 +599,22 @@ export type OpsServiceRequestRow = {
   kind: string;
   holder: string;
   policyNo: string | null;
+  partyNo: string;
   summary: string | null;
   status: string;
   raisedAt: string;
   dueAt: string;
 };
 
-/** Open and recently closed policy-change requests, for the contact centre and renewal operations queue. */
-export function opsServiceRequests(db: Db, open: boolean) {
-  const where = open ? "s.status in ('open','in_progress')" : "s.status not in ('open','in_progress')";
+/** Open policy-change requests, or those closed in the last 30 days, for the contact centre and renewal operations queue. */
+export function opsServiceRequests(db: Db, open: boolean, at: Date) {
+  const where = open ? "s.status in ('open','in_progress')" : "s.status not in ('open','in_progress') and s.completed_at > $1::timestamptz - interval '30 days'";
   return db.query<OpsServiceRequestRow>(
-    `select s.id, s.request_no as "requestNo", s.kind, py.name as holder, p.policy_no as "policyNo",
+    `select s.id, s.request_no as "requestNo", s.kind, py.name as holder, p.policy_no as "policyNo", py.party_no as "partyNo",
             s.details ->> 'summary' as summary, s.status, s.raised_at::text as "raisedAt", s.due_at::text as "dueAt"
        from insure.service_requests s
        join insure.parties py on py.id = s.party_id
        left join insure.policies p on p.id = s.policy_id
       where ${where}
-      order by ${open ? 's.due_at' : 's.completed_at desc nulls last'} limit 100`);
+      order by ${open ? 's.due_at' : 's.completed_at desc nulls last'} limit 100`, open ? [] : [at.toISOString()]);
 }

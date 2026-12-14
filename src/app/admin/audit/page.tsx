@@ -1,5 +1,5 @@
 // A7 Audit explorer: the most recent recorded actions, newest first, with the hash-chain evidence (each event
-// carries the previous event's hash and its own). Append-only and tamper-evident. Read-only this pass.
+// carries the previous event's hash and its own). Append-only and tamper-evident. Read only.
 import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
@@ -8,6 +8,7 @@ import { auditChainIntact } from '@/server/read/audit-chain';
 import { adminAuditInsights } from '@/server/read/admin-overview';
 import { Alert, BarChart, Card, CardBody, CardHeader, EmptyState, PageHeader, StatTile } from '@/ui';
 import { DayBars, RankList } from '../AdminWidgets';
+import { auditActionLabel } from '../labels';
 import { AuditBrowser } from './AuditBrowser';
 
 export const metadata: Metadata = { title: 'Audit explorer' };
@@ -25,8 +26,6 @@ export default async function AdminAuditPage() {
   // Chain check across the page we fetched: hashes recompute, every event links to one on record, and
   // positioned events link to their immediate predecessor.
   const chainOk = auditChainIntact(rows);
-  const actions = new Set(rows.map((r) => r.action)).size;
-  const actors = new Set(rows.map((r) => r.actor)).size;
   const last7 = insights.perDay.slice(-7).reduce((n, d) => n + d.count, 0);
   const today = insights.perDay[insights.perDay.length - 1]?.count ?? 0;
 
@@ -44,8 +43,6 @@ export default async function AdminAuditPage() {
           trend={insights.perDay.slice(-12).map((d) => d.count)}
           trendLabel="Audit events per day, last 12 days"
         />
-        <StatTile label="Distinct actions" value={actions} icon="list" hint={`in the newest ${LIMIT}`} />
-        <StatTile label="Distinct actors" value={actors} icon="users" hint={`in the newest ${LIMIT}`} />
         <StatTile label="Chain integrity" value={chainOk ? 'Intact' : 'Broken'} tone={chainOk ? 'good' : 'critical'} icon="shield-check" />
       </section>
 
@@ -77,7 +74,7 @@ export default async function AdminAuditPage() {
                 <BarChart
                   title="Top actions"
                   description="Most frequent actions in the last 14 days."
-                  data={insights.topActions.map((a) => ({ label: a.label.replace(/_/g, ' '), value: a.count }))}
+                  data={insights.topActions.map((a) => ({ label: auditActionLabel(a.label), value: a.count }))}
                   categoryLabel="Action"
                   valueLabel="Events"
                 />

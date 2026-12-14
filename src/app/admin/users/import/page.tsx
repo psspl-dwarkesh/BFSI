@@ -22,11 +22,10 @@ const NEED: Record<(typeof IMPORT_COLUMNS)[number]['need'], string> = {
 };
 
 export default async function ImportPolicyholdersPage() {
-  const actor = await requirePageRole('admin', ...IMPORT_ROLES);
+  await requirePageRole('admin', ...IMPORT_ROLES);
   const batches = await read((db) => importBatches(db));
   const core = corePolicyConfig();
   const waiting = batches.filter((b) => b.status === 'pending_approval');
-  const forMe = waiting.filter((b) => b.uploadedById !== actor.id).length;
   const imported = batches.filter((b) => b.status === 'approved').reduce((n, b) => n + (b.result.accounts ?? 0), 0);
 
   return (
@@ -39,7 +38,6 @@ export default async function ImportPolicyholdersPage() {
 
       <section aria-label="Import summary" className="pg-grid pg-grid--tiles">
         <StatTile label="Batches waiting for approval" value={waiting.length} icon="clock" tone={waiting.length ? 'info' : 'neutral'} />
-        <StatTile label="Waiting for you" value={forMe} icon="user-check" tone={forMe ? 'info' : 'neutral'} hint="Uploaded by someone else" />
         <StatTile label="Accounts created by recent imports" value={imported} icon="users" />
       </section>
 

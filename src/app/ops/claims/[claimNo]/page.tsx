@@ -31,6 +31,13 @@ import { motorOfferView } from '@/server/domain/claims/motor';
 import { queryDraft } from '@/server/domain/claims/queries';
 
 export const metadata: Metadata = { title: 'Claim 360' };
+
+const REOPEN_ROLES: Partial<Record<string, string[]>> = {
+  closed: ['claims_manager', 'review_committee'],
+  closed_awaiting_documents: ['claims_processor', 'senior_processor', 'claims_manager'],
+  withdrawn: ['claims_manager', 'review_committee'],
+};
+const TERMINAL_STATUSES: string[] = ['paid', 'closed', 'rejected', 'withdrawn', 'closed_awaiting_documents', 'draft'];
 export const dynamic = 'force-dynamic';
 
 export default async function Claim360Page({ params }: { params: Promise<{ claimNo: string }> }) {
@@ -42,6 +49,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
   const canReveal = canRevealContact(actor);
   const canEditBill = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer'].includes(r));
   const canResolveDispute = actor.roles.some((r) => ['senior_processor', 'claims_manager', 'review_committee'].includes(r));
+  const canAdjudicate = actor.roles.some((r) => ['claims_processor', 'senior_processor', 'claims_manager', 'medical_officer', 'motor_assessor'].includes(r));
   const { data, offsetMs, staff, bill, motor, threshold, draft, disputes, nowMs } = await read(async (db, at) => ({
     data: await opsClaim360(db, actor, at, claimNo),
     disputes: await opsClaimDisputes(db, claimNo),
@@ -60,6 +68,10 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
   }));
   if (!data) notFound();
   const { header: h, party, members, timeline, coverage, documents, financials, fraud, communications, relatedClaims } = data;
+  // Who may reopen depends on where the claim stopped (the database transition table checks the same).
+  const reopenRoles = REOPEN_ROLES[h.status] ?? [];
+  const canReopen = actor.roles.some((r) => reopenRoles.includes(r));
+  const canMoveLane = canReassign && !TERMINAL_STATUSES.includes(h.status);
 
   return (
     <div className="pg">
@@ -82,12 +94,13 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
       {h.emergency ? <Alert tone="warning" title="Emergency claim" icon="alert">Treated on the emergency track. Document and verify after care.</Alert> : null}
       {h.priorityFlag ? <Alert tone="critical" title="Priority" icon="alert">{h.priorityReason ?? 'Flagged for priority handling.'}</Alert> : null}
 
-      {canFlag || canQuery || canReassign ? (
+      {canFlag || canQuery || canReassign || canReopen || canMoveLane ? (
         <Card>
           <CardHeader title="Case actions" icon="zap" subtitle="Available to your role" />
           <CardBody>
             <CaseActions claimNo={h.claimNo} canFlag={canFlag} canQuery={canQuery} canReassign={canReassign && staff.length > 0} staff={staff}
-              queryItems={(draft?.items ?? []).map(({ code, label, why }) => ({ code, label, why }))} customerReadsHindi={draft?.customerLanguage === 'hi'} />
+              queryItems={(draft?.items ?? []).map(({ code, label, why }) => ({ code, label, why }))} customerReadsHindi={draft?.customerLanguage === 'hi'}
+              canReopen={canReopen} canMoveLane={canMoveLane} lane={h.lane} />
           </CardBody>
         </Card>
       ) : null}
@@ -369,7 +382,7 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
         </Card>
       </div>
 
-      <p className="pg-sample">Decisions on this claim are recorded in Adjudication.</p>
+      <p className="pg-sample">Decisions on this claim are recorded in {canAdjudicate ? <Link href="/ops/adjudication">Adjudication</Link> : 'Adjudication'}.</p>
     </div>
   );
 }

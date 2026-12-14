@@ -72,37 +72,43 @@ export type AdminUserRow = {
   regions: string[];
   authorityLimitPaise: number;
   active: boolean;
-  mfaEnrolled: boolean;
 };
+
+/** Who the list shows: the team (staff, partners and console accounts, the default), policyholders, or everyone. */
+export type AdminUserShow = 'team' | 'customers' | 'all';
 
 export type AdminUsersPage = {
   users: AdminUserRow[];
-  counts: { total: number; active: number; admins: number; staff: number };
+  /** How many match the filter; the list holds at most `limit` of them. */
+  matching: number;
+  limit: number;
   reviewQueue: { total: number; pending: number; overdue: number };
 };
 
-export async function adminUsersPage(db: Db, nowIso: string): Promise<AdminUsersPage> {
-  const [users, reviewQueue] = await Promise.all([
+export async function adminUsersPage(db: Db, nowIso: string, filter: { q?: string; show?: AdminUserShow; limit?: number } = {}): Promise<AdminUsersPage> {
+  const show = filter.show ?? 'team';
+  const limit = Math.min(Math.max(filter.limit ?? 100, 1), 500);
+  const q = (filter.q ?? '').trim().slice(0, 80);
+  const kinds = show === 'customers' ? ['customer'] : show === 'team' ? ['admin', 'staff', 'partner'] : ['admin', 'staff', 'partner', 'customer'];
+  const where = `u.kind = any($1::text[]) and ($2 = '' or u.display_name ilike '%' || $2 || '%' or u.email ilike '%' || $2 || '%' or coalesce(u.title, '') ilike '%' || $2 || '%')`;
+  const [users, matching, reviewQueue] = await Promise.all([
     db.query<AdminUserRow>(
       `select u.id, u.display_name as "displayName", u.title, u.email, u.kind,
               (select array_agg(r.role order by r.role) from insure.role_assignments r
                 where r.user_id = u.id and r.status = 'active') as roles,
-              u.lines, u.regions, u.authority_limit_paise as "authorityLimitPaise", u.active, u.mfa_enrolled as "mfaEnrolled"
+              u.lines, u.regions, u.authority_limit_paise as "authorityLimitPaise", u.active
          from insure.users u
-        order by u.active desc, array_position(array['admin','staff','partner','customer'], u.kind), u.display_name`),
+        where ${where}
+        order by u.active desc, array_position(array['admin','staff','partner','customer'], u.kind), u.display_name
+        limit $3`, [kinds, q, limit]),
+    db.one<{ n: number }>(`select count(*)::int as n from insure.users u where ${where}`, [kinds, q]),
     db.maybe<{ total: number; pending: number; overdue: number }>(
       `select count(*)::int as total,
               count(*) filter (where decision is null)::int as pending,
               count(*) filter (where decision is null and due_at < $1::timestamptz)::int as overdue
          from insure.access_reviews`, [nowIso]),
   ]);
-  const counts = {
-    total: users.length,
-    active: users.filter((u) => u.active).length,
-    admins: users.filter((u) => u.kind === 'admin').length,
-    staff: users.filter((u) => u.kind === 'staff').length,
-  };
-  return { users, counts, reviewQueue: reviewQueue ?? { total: 0, pending: 0, overdue: 0 } };
+  return { users, matching: matching.n, limit, reviewQueue: reviewQueue ?? { total: 0, pending: 0, overdue: 0 } };
 }
 
 // ------------------------------------------------------------------ A1: access reviews
@@ -113,6 +119,7 @@ export type AdminAccessReviewRow = {
   userName: string;
   userKind: string;
   role: Role;
+  reviewerId: string | null;
   reviewerName: string | null;
   dueAt: string;
   decision: 'confirm' | 'revoke' | null;
@@ -123,7 +130,7 @@ export type AdminAccessReviewRow = {
 export function adminAccessReviews(db: Db): Promise<AdminAccessReviewRow[]> {
   return db.query<AdminAccessReviewRow>(
     `select ar.id, ar.campaign, u.display_name as "userName", u.kind as "userKind", ar.role,
-            rv.display_name as "reviewerName", ar.due_at::text as "dueAt", ar.decision,
+            ar.reviewer_id::text as "reviewerId", rv.display_name as "reviewerName", ar.due_at::text as "dueAt", ar.decision,
             ar.decided_at::text as "decidedAt", ar.note
        from insure.access_reviews ar
        join insure.users u on u.id = ar.user_id
@@ -245,7 +252,11 @@ export type AdminModelRow = {
   purpose: string;
   stage: string;
   riskTier: string;
+  ownerId: string | null;
   ownerName: string | null;
+  /** The latest endorsement of a promotion, by someone other than the owner (see promoteModel). */
+  endorsedBy: string | null;
+  endorsedAt: string | null;
   /** The named business owner, who answers for what the model decides. The model owner above runs it. */
   businessOwnerName: string | null;
   metrics: Record<string, number>;
@@ -259,12 +270,18 @@ export type AdminModelRow = {
 export function adminModels(db: Db): Promise<AdminModelRow[]> {
   return db.query<AdminModelRow>(
     `select m.id, m.model_key as "modelKey", m.version, m.purpose, m.stage, m.risk_tier as "riskTier",
-            u.display_name as "ownerName", bo.display_name as "businessOwnerName", m.metrics, m.drift, m.decision_logging as "decisionLogging",
+            m.owner_id::text as "ownerId", u.display_name as "ownerName", en.actor_label as "endorsedBy", en.at::text as "endorsedAt",
+            bo.display_name as "businessOwnerName", m.metrics, m.drift, m.decision_logging as "decisionLogging",
             m.validation_report as "validationReport", m.registered_at::text as "registeredAt",
             m.promoted_at::text as "promotedAt"
        from insure.models m
        left join insure.users u on u.id = m.owner_id
        left join insure.users bo on bo.id = m.business_owner_id
+       left join lateral (
+         select e.actor_label, e.at from insure.audit_events e
+          where e.action = 'model.promotion_endorsed' and e.record_ref = m.model_key || '@' || m.version and e.actor <> coalesce(m.owner_id::text, '')
+          order by e.at desc limit 1
+       ) en on true
       order by m.model_key, array_position(array['champion','challenger','shadow','retired'], m.stage), m.version`);
 }
 
@@ -333,12 +350,10 @@ export type AdminHealth = {
   killSwitches: KillSwitchView[];
   catastrophes: Array<{ id: string; code: string; name: string; regions: string[]; active: boolean; declaredAt: string; endsAt: string | null }>;
   queues: Array<{ queueRole: string; open: number; inProgress: number }>;
-  domainEventsRecent: number;
-  domainEventsTotal: number;
 };
 
-export async function adminHealth(db: Db, nowIso: string): Promise<AdminHealth> {
-  const [settings, killSwitches, catastrophes, queues, events] = await Promise.all([
+export async function adminHealth(db: Db): Promise<AdminHealth> {
+  const [settings, killSwitches, catastrophes, queues] = await Promise.all([
     db.query<{ key: string; value: unknown; updatedAt: string | null }>(
       `select key, value, updated_at::text as "updatedAt" from insure.settings
         order by array_position(array['demo_mode','clock_offset_seconds','failure_toggles','catastrophe_mode','seeded_at','last_tick'], key) nulls last, key`),
@@ -354,14 +369,37 @@ export async function adminHealth(db: Db, nowIso: string): Promise<AdminHealth> 
               count(*) filter (where status = 'in_progress')::int as "inProgress"
          from insure.tasks where queue_role is not null and status in ('open','in_progress')
         group by queue_role order by queue_role`),
-    db.maybe<{ recent: number; total: number }>(
-      `select count(*) filter (where occurred_at >= $1::timestamptz - interval '7 days')::int as recent,
-              count(*)::int as total
-         from insure.domain_events`, [nowIso]),
   ]);
   return {
     settings, killSwitches: withKnownPoints(killSwitches), catastrophes, queues,
-    domainEventsRecent: events?.recent ?? 0,
-    domainEventsTotal: events?.total ?? 0,
+  };
+}
+
+// ------------------------------------------------------------------ A4: one template, for the edit form
+
+export type AdminTemplateEdit = {
+  key: string;
+  /** What the form starts from: the person's own draft if they have one, otherwise the live version. */
+  base: { id: string; version: number; state: string; reason: string; body: { en: { subject: string; body: string }; hi: { subject: string; body: string } } & Record<string, unknown> };
+  myDraftId: string | null;
+  /** A version someone else (or this person, past the draft stage) is already moving through the lifecycle. */
+  inFlightVersion: number | null;
+};
+
+export async function adminTemplateForEdit(db: Db, key: string, me: string): Promise<AdminTemplateEdit | null> {
+  const rows = await db.query<{ id: string; version: number; state: string; reason: string; author: string; body: AdminTemplateEdit['base']['body'] }>(
+    `select id, version, state, reason, author, body from insure.config_items
+      where kind = 'template' and key = $1 and state in ('live','draft','tested','approved','scheduled')
+      order by version desc`, [key]);
+  const myDraft = rows.find((r) => r.state === 'draft' && r.author === me) ?? null;
+  const live = rows.find((r) => r.state === 'live') ?? null;
+  const base = myDraft ?? live;
+  if (!base) return null;
+  const other = rows.find((r) => r !== myDraft && r.state !== 'live') ?? null;
+  return {
+    key,
+    base: { id: base.id, version: base.version, state: base.state, reason: base.reason, body: base.body },
+    myDraftId: myDraft?.id ?? null,
+    inFlightVersion: other?.version ?? null,
   };
 }
