@@ -52,7 +52,9 @@ There is no partner self-registration in the app, so "when registering" is the n
 hospital or garage" form on `/admin/network`, which also takes a Maps link. New partners start in the pipeline, off the
 map. The current pins stay until the owner sends the real links. No database change: the pending pin and services live
 in `partners.details` (`domain/network.ts`).
-Not yet checked in the browser: this checkout has no `.env.local`, so the dev server cannot reach the database.
+Checked on the live site on 15 Dec: the hospital desk sent a pin from a Maps link (at its current place, so nothing
+moved), the Administrator saw it on `/admin/network` ("Moved by 0 m") and approved it. Short `maps.app.goo.gl` links are
+covered by tests only.
 
 **Today:** Each partner already has an address and a map pin (`lat`, `lng` on `insure.partners`), but the pins only come
 from the seed data. Nobody can add or change a location in the app.
@@ -79,8 +81,8 @@ Long links (`google.com/maps/...@lat,lng`) can be read straight away.
 - [x] Map can filter by those services (15 Dec: "Any service / Cashless / Reimbursement" on `/c/network`)
 
 **Done 15 Dec:** Cashless, Reimbursement or Both, without the "maybe" extras. Partners set up before this offer
-cashless, as the map showed. A partner that does not offer cashless shows no cashless status on the map. Same browser
-caveat as item 1.
+cashless, as the map showed. A partner that does not offer cashless shows no cashless status on the map. The filter
+was checked on the live site at phone width, in Hindi and in the dark theme.
 
 **Today:** The map shows only hospitals and garages, and only one service: cashless (live or suspended).
 
@@ -121,7 +123,8 @@ replay of the last 30 days of claims), approves and schedules it; the author can
 a new claim goes first to the people of the narrowest rule that fits, under every existing check (active, line,
 region, no conflict, not the filer), then to the whole team, then to the manager's queue. The decision record stores
 the rule set version and the matched rule. Rules match on region (for example `west`), not city. Until the first
-version is approved, assignment works as before. Tested in `tests/assignment.test.ts`; not yet checked in the browser.
+version is approved, assignment works as before. Tested in `tests/assignment.test.ts`. On the live site `/ops/team` shows the card (a fix on 15 Dec: it read a region
+from claims, which have none). No draft has been sent and approved on the live site yet.
 
 **Today:** The claims manager adds a team member at `/ops/team` and the administrator approves the role. Claims are
 assigned automatically when they come in.
@@ -161,18 +164,16 @@ claims in Pune go to this group".
   ready, rows with problems, source); customer details stay masked. Rate card approval tasks go to the ops manager
   (there is no rate card screen yet). Champion model promotion is endorsed by the compliance auditor, as before.
   Not tested by approving a real batch: that would create customers on the live database.
-- [ ] 5c. Merge all admin accounts into one admin with every admin function. Keep the compliance auditor as a separate
+- [x] 5c. Merge all admin accounts into one admin with every admin function. Keep the compliance auditor as a separate
   read-only login: it reads every record in every portal, so folding it into the admin would give the admin that too.
   - Code is on `main` (14 Dec): the two separation-of-duties pairs one person now holds are removed, sign-in cards,
     landing link, config catalogue, seed and video scripts point at the one admin. It works before and after the data
     change below.
-  - **15 Dec:** the 14 Dec file was lost before it was committed. It is rewritten as
-    `supabase/pending/20261215000100_one_admin.sql`, outside the migrations folder so `db:migrate` cannot apply it by
-    accident. It is safe to run twice and also moves the Supabase Auth sign-in email. To apply it, move it into
-    `supabase/migrations` and run `npm run db:migrate`.
-  - **Waiting for the owner's approval.** The rewritten file
-    renames the user admin account to Administrator (`admin@abhaya.example`), gives it every admin role, moves open
-    tasks, pending access reviews and model ownership to it, and switches off the other seven admin accounts.
+  - **Applied 15 Dec, with the owner's approval:** `supabase/migrations/20261215000100_one_admin.sql` (the 14 Dec file
+    was lost before it was committed and was rewritten). The user admin account is now Administrator
+    (`admin@abhaya.example`) with every admin role, including its Supabase Auth sign-in email; open tasks, pending
+    access reviews and model ownership moved to it; the other seven admin accounts are switched off. Checked on the
+    live site: the Administrator card signs in and opens `/admin/network`.
 
 **Today:** There are nine admin logins: users, security, rules, thresholds, templates, network, models, integrations and
 the compliance auditor.
