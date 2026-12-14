@@ -1,12 +1,12 @@
-// P8 Assist a customer (agent): start a claim or renewal on the customer's behalf (OTP consent), with the
-// agent's open casework and a read-only commission statement. Read-only this pass (no mutations wired).
+// P8 Assist a customer (agent): the agent's customers' open claims, their commission statement, and a log of service
+// contacts. Starting a claim or renewal for a customer needs OTP consent and appears here once that flow exists.
 import type { Metadata } from 'next';
 import { formatDate, getLocale } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { agentAssist, type AssistItem, type CommissionEntry } from '@/server/read/partner';
 import {
-  Alert, Amount, Badge, Button, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, PageHeader,
+  Amount, Badge, Card, CardBody, CardHeader, ClaimStatusChip, DataTable, EmptyState, PageHeader,
   type DataTableColumn,
 } from '@/ui';
 import { CommissionCard, HelpCard } from '../_components/blocks';
@@ -53,8 +53,7 @@ export default async function AssistPage() {
           </Card>
 
           <Card>
-            <CardHeader title="Commission statement" subtitle="Read-only" icon="percent"
-              actions={<span className="pg-cluster"><Badge tone="outline">Accrued <Amount paise={data.accruedPaise} locale={locale} /></Badge><Badge tone="brand">Paid <Amount paise={data.paidPaise} locale={locale} /></Badge></span>} />
+            <CardHeader title="Commission statement" icon="percent" />
             <CardBody>
               <DataTable caption="Commission entries" captionHidden rowKey={(r, i) => `${r.policyNo}-${i}`} rows={data.commissions} columns={commissionColumns}
                 empty={<EmptyState title="No commission entries" compact icon="percent" />} />
@@ -63,18 +62,6 @@ export default async function AssistPage() {
         </div>
 
         <aside className="pp-side">
-          <Card>
-            <CardHeader title="Act on a customer's behalf" icon="user-check" level={3} />
-            <CardBody className="pg-stack">
-              <p className="pg-muted">Start a claim or renewal for a customer in your book. The customer confirms with a one-time passcode (OTP) sent to their registered mobile before anything is submitted in their name. Their consent is recorded against the action.</p>
-              <Alert tone="info" compact title="Consent required">Assisted actions are disabled in this read-only view.</Alert>
-              <div className="pg-actions">
-                <Button icon="plus" disabled>Start a claim</Button>
-                <Button variant="secondary" icon="refresh" disabled>Start a renewal</Button>
-              </div>
-            </CardBody>
-          </Card>
-
           {contactOptions.length ? (
             <Card>
               <CardHeader title="Log a service contact" subtitle="Record a call or message with a customer in your book" icon="message" level={3} />

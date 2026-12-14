@@ -24,7 +24,7 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | --- | --- | --- | --- | --- |
 | 1 | **Done 14 Dec:** it now starts as the small "Watch overview" button and opens only when clicked. The walkthrough video panel opened over every portal page and covers buttons (it covered **Release** on payments during the run). Its chapters are out of date | All portals (`src/ui/walkthrough/WalkthroughPlayer.tsx`) | Start it minimised, or show it only when presenting | None |
 | 2 | "Platform settings" on admin health shows "demo mode", "seeded at", "last tick", clock offset | `/admin/health` | Remove the block. Hide the clock form unless presenting | Keep the catastrophe switch (A8 needs it) |
-| 3 | Disabled "Start a claim" and "Start a renewal" buttons, and "Read-only" notes | `/p/assist` | Remove | None |
+| 3 | **Done 14 Dec:** removed, with the commission totals that showed twice. Disabled "Start a claim" and "Start a renewal" buttons, and "Read-only" notes | `/p/assist` | Remove | None |
 | 4 | Seeded numbers that look made up: `PA-reg1`, `PA-payproc1`, `PA-preauthrule1`, `PA-appr1`, `PAY-STP1`, `PAY-PAYPROC1`, `PAY-PAID1` | Medical officer, hospital desk, payments | Renumber in the seed (PA-5101…, PAY-88001…) | Needs a re-seed, which wipes the live data. Your call |
 | 5 | "Quick links", "Your desks" and "Quick actions" cards repeat the side menu | `/p`, `/ops`, `/c`, `/c/claims` | Remove | None |
 | 6 | Role switcher and clock chip in every header | All portals | Keep for presenting, switch off (demo mode off) for anyone reviewing it as a live system | None, it is a setting |

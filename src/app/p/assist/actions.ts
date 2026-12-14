@@ -2,8 +2,8 @@
 
 // Partner Hub P8 mutation (agent): log a service contact against a customer in the agent's own book. The party is
 // resolved from one of the agent's claims (scoped by p.agent_user_id = actor.id), so an agent can only log against
-// their own customers. Starting a claim/renewal on a customer's behalf needs an OTP-consent flow that is out of
-// scope here, so those buttons stay disabled ("opens in full demo").
+// their own customers. Starting a claim/renewal on a customer's behalf needs an OTP-consent flow, which is not
+// built yet, so the page does not offer it.
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
