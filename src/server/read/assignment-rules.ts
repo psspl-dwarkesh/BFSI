@@ -60,7 +60,7 @@ export async function assignmentRulesFor(db: Db, actor: UserActor): Promise<Assi
       : db.query<{ region: string }>(
         `select distinct region from (
            select unnest(regions) as region from insure.users where kind = 'staff' and active
-           union select region from insure.claims where region is not null
+           union select region from insure.parties where region is not null
          ) r where region <> '' order by region`),
   ]);
 

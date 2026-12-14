@@ -221,7 +221,10 @@ describe('drafting assignment rules', () => {
       create table insure.users (id uuid primary key, display_name text not null, kind text not null, active boolean not null default true,
         lines text[] not null default '{}', regions text[] not null default '{}');
       create table insure.role_assignments (user_id uuid, role text, status text not null default 'active');
-      create table insure.claims (id serial primary key, line text, region text, claim_type text, lane text, status text, created_at timestamptz default now());
+      -- As in the real schema, a claim has no region of its own: it is the policyholder's.
+      create table insure.parties (id serial primary key, region text);
+      create table insure.policies (id serial primary key, party_id integer references insure.parties(id));
+      create table insure.claims (id serial primary key, policy_id integer references insure.policies(id), line text, claim_type text, lane text, status text, created_at timestamptz default now());
       create table insure.config_items (
         id uuid primary key default gen_random_uuid(), kind text not null, key text not null, version integer not null,
         state text not null default 'draft' check (state in ('draft', 'tested', 'approved', 'scheduled', 'live', 'retired', 'rejected')),
@@ -236,8 +239,10 @@ describe('drafting assignment rules', () => {
       insert into insure.role_assignments(user_id, role) values ('${MANAGER}', 'claims_manager'), ('${OTHER_MANAGER}', 'claims_manager'),
         ('${ADMIN}', 'rules_configurator'), ('${ASHA}', 'claims_processor'), ('${BINA}', 'senior_processor'), ('${NORTH}', 'claims_processor'),
         ('${DOCTOR}', 'motor_assessor');
-      insert into insure.claims(line, region, claim_type, lane, status) values
-        ('motor', 'west', 'own_damage', 'standard', 'registered'), ('motor', 'west', 'theft', 'complex', 'registered'), ('health', 'west', 'cashless', 'fast', 'registered');`);
+      insert into insure.parties(region) values ('west');
+      insert into insure.policies(party_id) values (1);
+      insert into insure.claims(policy_id, line, claim_type, lane, status) values
+        (1, 'motor', 'own_damage', 'standard', 'registered'), (1, 'motor', 'theft', 'complex', 'registered'), (1, 'health', 'cashless', 'fast', 'registered');`);
     const db: Ctx['db'] = {
       query: async <T,>(sql: string, params?: unknown[]) => (await pg.query(sql, params)).rows as T[],
       one: async <T,>(sql: string, params?: unknown[]) => (await pg.query(sql, params)).rows[0] as T,

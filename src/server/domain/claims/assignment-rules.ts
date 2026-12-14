@@ -143,8 +143,10 @@ export async function replayAssignmentRules(ctx: Ctx, body: unknown): Promise<Re
     }
   }
   const claims = await ctx.db.query<{ line: string; region: string | null; claim_type: string; lane: string }>(
-    `select line, region, claim_type, lane from insure.claims
-      where status <> 'draft' and lane is not null and created_at > $1::timestamptz - interval '30 days'`, [ctx.now.toISOString()]);
+    // A claim's region is its policyholder's (as in CLAIM_SELECT); claims carry none of their own.
+    `select c.line, py.region, c.claim_type, c.lane
+       from insure.claims c join insure.policies p on p.id = c.policy_id join insure.parties py on py.id = p.party_id
+      where c.status <> 'draft' and c.lane is not null and c.created_at > $1::timestamptz - interval '30 days'`, [ctx.now.toISOString()]);
   const perRule = new Map<string, number>();
   let covered = 0;
   for (const c of claims) {
