@@ -96,7 +96,9 @@ Those pages should be just the form or list, and the action. Pages to check firs
 ## 4. Operations manager runs the team
 
 - [x] Ops manager can add operations staff (at `/ops/team`; the administrator approves the role)
-- [ ] Work out how a manager assigns claims and people to the team
+- [x] Work out how a manager assigns claims and people to the team (steps 1 to 3 below, plus automatic assignment)
+- [ ] Rules the manager sets for automatic assignment (step 4). Each rule is live configuration: the manager drafts
+  it and the administrator tests and approves it, so it is a feature of its own, not a small change
 
 **Today:** The claims manager adds a team member at `/ops/team` and the administrator approves the role. Claims are
 assigned automatically when they come in.
@@ -168,6 +170,8 @@ Candidates seen so far:
 
 - [x] The walkthrough video panel opened on every portal page and covered half a phone screen. Now it starts as the
   "Watch overview" button (14 Dec).
+- [x] Wording that read unfinished on partner pages and in the menus: "vs AI", "model suggestions", and menu names
+  that did not match their pages (14 Dec).
 - The rest come from `docs/CLEANUP-LIST.md` (the other session's list of what repeats or looks unfinished). This
   session works through its no-risk items and ticks them there.
 

@@ -77,8 +77,8 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 
 | Text | Where | Suggested |
 | --- | --- | --- |
-| "vs AI" badge with a dashed style | `/p/estimates` | "vs assessed estimate" |
-| "model suggestions" | `/p/worklist` | "suggested by the renewal score" |
+| **Done 14 Dec:** "N% over guided estimate", plain badge, and the same words in the assessment note. "vs AI" badge with a dashed style | `/p/estimates` | "vs assessed estimate" |
+| **Done 14 Dec:** "Order and next steps come from the renewal score." "model suggestions" | `/p/worklist` | "suggested by the renewal score" |
 | "weight N" | `/ops/retention` | Remove |
 | Raw keys as titles ("threshold / claims", "Live body keys", "(empty)") | Admin rules, thresholds, templates, overview feed | Plain names |
 | "not computed here yet", "Decision makers in the code" | `/admin/models` | Remove or reword |
@@ -86,7 +86,7 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | Raw reason codes | `/ops/analytics` | Plain labels |
 | "Disclosure health-check" (Hindi says "update health details") | `/c/disclosures` | "Update health details" |
 | Landing hero counts the software ("4 portals", "8 core screens") | `/` | Keep for presenting, replace for anyone else |
-| Nav says "Payments", page says "Payment advice"; nav says "Dashboard", page says "My queue" | `/p/payments`, `/ops` | Make them match |
+| **Done 14 Dec:** both say "Payments" and "My queue". Nav says "Payments", page says "Payment advice"; nav says "Dashboard", page says "My queue" | `/p/payments`, `/ops` | Make them match |
 | The `?policy=` link from requests is ignored | `/ops/requests` to `/ops/claims` | Make it filter, or remove the link |
 
 ## Questions for you (not clutter, but decisions)

@@ -25,7 +25,7 @@ function Variance({ line }: { line: BillLine; locale: 'en' | 'hi' }) {
   const delta = Number(line.claimedPaise) - Number(line.comparePaise);
   if (delta === 0) return <Badge tone="outline">Matches guided estimate</Badge>;
   const pct = Math.round((delta / Number(line.comparePaise)) * 100);
-  return <Badge tone={delta > 0 ? 'sample' : 'accent'} icon={delta > 0 ? 'trend-up' : 'trend-down'}>{delta > 0 ? '+' : ''}{pct}% vs AI</Badge>;
+  return <Badge tone={delta > 0 ? 'neutral' : 'accent'} icon={delta > 0 ? 'trend-up' : 'trend-down'}>{delta > 0 ? `${pct}% over guided estimate` : `${-pct}% under guided estimate`}</Badge>;
 }
 
 export default async function EstimatesPage() {

@@ -70,7 +70,7 @@ const SECTIONS: Record<'customer' | 'partner' | 'ops' | 'admin', (actor: UserAct
   ],
   ops: () => [
     { label: 'Overview', links: [
-      { href: '/ops', label: 'Dashboard', icon: 'home' },
+      { href: '/ops', label: 'My queue', icon: 'home' },
       { href: '/ops/customers', label: 'Customer 360', icon: 'users', roles: ['contact_centre', 'claims_manager', 'retention_specialist', 'grievance_officer', 'renewal_ops'] },
     ] },
     { label: 'Claims', links: [

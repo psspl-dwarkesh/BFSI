@@ -266,7 +266,7 @@ export function compareEstimates(
   const variancePercent = aiTotalPaise > 0 ? round1(((garageTotalPaise - aiTotalPaise) / aiTotalPaise) * 100) : garageTotalPaise > 0 ? 100 : 0;
   const withinTolerance = aiTotalPaise > 0 && Math.abs(variancePercent) <= tolerancePercent && !lineBreach && unmatchedGarage === 0;
 
-  notes.unshift(`Garage ${en(garageTotalPaise)} vs AI ${en(aiTotalPaise)}: ${variancePercent > 0 ? '+' : ''}${variancePercent}% (tolerance ±${tolerancePercent}%). ${withinTolerance ? 'Within tolerance: repair can be authorised.' : 'Outside tolerance: assessor review.'}`);
+  notes.unshift(`Garage ${en(garageTotalPaise)} vs guided estimate ${en(aiTotalPaise)}: ${variancePercent > 0 ? '+' : ''}${variancePercent}% (tolerance ±${tolerancePercent}%). ${withinTolerance ? 'Within tolerance: repair can be authorised.' : 'Outside tolerance: assessor review.'}`);
 
   return { lines, garageTotalPaise, aiTotalPaise, variancePercent, withinTolerance, tolerancePercent, notes };
 }

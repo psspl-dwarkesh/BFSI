@@ -57,7 +57,7 @@ export default async function PaymentsPage() {
 
   return (
     <div className="pg">
-      <PageHeader title="Payment advice" subtitle={actor.partnerName ?? undefined} />
+      <PageHeader title="Payments" subtitle={actor.partnerName ?? undefined} />
 
       <div className="pp-kpis">
         <StatTile label="Payments" value={String(payments.length)} icon="bank" />
