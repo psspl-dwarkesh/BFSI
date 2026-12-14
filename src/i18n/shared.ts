@@ -101,6 +101,30 @@ export function formatRelative(input: DateInput, locale: Locale = DEFAULT_LOCALE
 }
 
 /** Locale-aware integer (Devanagari digits in Hindi). */
+/**
+ * Text stored by the decision engines can be plain, a JSON string, or a JSON object with `en` and `hi`. Returns the
+ * text for the reader's language (English when there is no Hindi), or null when there is none.
+ */
+export function storedText(raw: string | null | undefined, locale: Locale = DEFAULT_LOCALE): string | null {
+  if (raw == null) return null;
+  const text = raw.trim();
+  if (!text) return null;
+  if (text.startsWith('{') || text.startsWith('"')) {
+    try {
+      const value: unknown = JSON.parse(text);
+      if (typeof value === 'string') return value;
+      if (value && typeof value === 'object') {
+        const v = value as { en?: unknown; hi?: unknown };
+        const picked = locale === 'hi' && typeof v.hi === 'string' && v.hi ? v.hi : v.en;
+        if (typeof picked === 'string') return picked;
+      }
+    } catch {
+      // Plain text that happens to start with a brace or quote.
+    }
+  }
+  return text;
+}
+
 export function formatInteger(value: number, locale: Locale = DEFAULT_LOCALE): string {
   return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
 }

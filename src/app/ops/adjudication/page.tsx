@@ -1,7 +1,9 @@
 // O3 · Adjudication — claims in validation and assessment, each with its latest assessment and line grid.
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { storedText } from '@/i18n';
 import { clockOffsetMs } from '@/server/clock';
+import { billCategoryLabel } from '@/server/domain/claims/bill-lines';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { CLAIM_STATUS_LABELS } from '@/server/core/types';
@@ -88,11 +90,11 @@ export default async function OpsAdjudicationPage() {
                       items={c.lines.map((l) => ({
                         id: l.id,
                         description: l.description,
-                        category: l.reviewState === 'flagged' ? `${l.category} · flagged` : l.category,
+                        category: l.reviewState === 'flagged' ? `${billCategoryLabel(l.category)} · flagged` : billCategoryLabel(l.category),
                         claimedPaise: l.claimedPaise,
                         payablePaise: l.payablePaise,
                         deductedPaise: l.deductionPaise,
-                        reason: l.explanation ?? (l.reasonCode ? titleCase(l.reasonCode) : undefined),
+                        reason: storedText(l.explanation) ?? (l.reasonCode ? titleCase(l.reasonCode) : undefined),
                         clause: l.clause ? { label: `Clause ${l.clause}` } : undefined,
                       }))}
                     />

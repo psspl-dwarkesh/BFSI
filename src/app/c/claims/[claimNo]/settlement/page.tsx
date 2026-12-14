@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatDateTime, getLocale } from '@/i18n';
+import { formatDateTime, getLocale, storedText } from '@/i18n';
 import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
+import { billCategoryLabel } from '@/server/domain/claims/bill-lines';
 import { customerSettlement } from '@/server/read/customer';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, KeyValue, LineItemTable, PageHeader, StatTile } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
@@ -58,7 +59,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ cla
             <Card>
               <CardHeader title={bill} icon="receipt" />
               <LineItemTable locale={locale} caption={bill} captionHidden items={record.lines.map((line) => ({
-                ...line, deductedPaise: line.deductionPaise, reason: line.explanation,
+                ...line, category: billCategoryLabel(line.category, locale), deductedPaise: line.deductionPaise, reason: storedText(line.explanation, locale) ?? undefined,
                 clause: line.clause ? { label: line.clause } : undefined,
               }))} />
             </Card>

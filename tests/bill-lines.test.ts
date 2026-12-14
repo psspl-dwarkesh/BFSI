@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
-  billMismatches, checkBillLines, linesTotal, mergeProcessorLines, parseLinesPayload, readBreakup, rupeesToPaise, stpBillCondition,
+  billCategoryLabel, billMismatches, checkBillLines, linesTotal, mergeProcessorLines, parseLinesPayload, readBreakup, rupeesToPaise, stpBillCondition,
   toEngineLines, toEnteredLines, type BillBreakup, type BillLineInput,
 } from '../src/server/domain/claims/bill-lines.ts';
 import { cashOfferIneligibility, cashOfferState } from '../src/server/domain/claims/cash-offer.ts';
@@ -206,5 +206,14 @@ describe('motor cash offer state', () => {
   it('uses no em dashes in customer copy', () => {
     const s = cashOfferState({ ...base, status: 'documents_pending', missingDocuments: 1, draft: { cashOffer: offer } });
     assert.equal(/—/.test(`${s.reason?.en}${s.reason?.hi}`), false);
+  });
+});
+
+describe('billCategoryLabel', () => {
+  it('shows words, never the stored code', () => {
+    assert.equal(billCategoryLabel('non_medical'), 'Non-medical items');
+    assert.equal(billCategoryLabel('investigations', 'hi'), 'जाँच और स्कैन');
+    assert.equal(billCategoryLabel('spare_parts'), 'Spare parts');
+    assert.equal(billCategoryLabel(null), '');
   });
 });

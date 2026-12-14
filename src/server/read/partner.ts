@@ -53,7 +53,7 @@ export type DischargeCase = {
   slaStartedAt: string | null; slaDueAt: string | null; slaPausedAt: string | null; lines: BillLine[];
 };
 
-export async function hospitalDischarge(db: Db, actor: UserActor, at: Date): Promise<{ cases: DischargeCase[]; requests: PreauthRequest[] }> {
+export async function hospitalDischarge(db: Db, actor: UserActor, at: Date): Promise<{ cases: DischargeCase[]; requests: PreauthRequest[]; readyForDischarge: string[] }> {
   const nowIso = at.toISOString();
   const scope = claimScope(actor, 1, nowIso);
   const pendingRequests = hospitalPreauth(db, actor); // independent of the cases below: runs alongside them
@@ -84,10 +84,15 @@ export async function hospitalDischarge(db: Db, actor: UserActor, at: Date): Pro
            from insure.assessment_lines where assessment_id = any($1::uuid[]) order by line_no`,
         [assessmentIds])
     : [];
-  const requests = (await pendingRequests).discharge;
+  const all = await pendingRequests;
+  const requests = all.discharge;
+  // Ready for discharge: an authorised admission with no discharge request raised yet (a withdrawn one can be raised again).
+  const raised = new Set(requests.filter((r) => r.status !== 'withdrawn').map((r) => r.claimNo));
+  const readyForDischarge = [...new Set(all.initial.filter((r) => r.status === 'approved' && r.claimNo && !raised.has(r.claimNo)).map((r) => r.claimNo as string))];
   return {
     cases: cases.map(({ assessmentId, ...c }) => ({ ...c, lines: lines.filter((l) => l.assessmentId === assessmentId) })),
     requests,
+    readyForDischarge,
   };
 }
 

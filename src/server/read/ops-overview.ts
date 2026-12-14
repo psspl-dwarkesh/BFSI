@@ -199,7 +199,7 @@ export async function opsPreauthMix(db: Db, at: Date): Promise<OpsPreauthMix> {
   const [byStatus, totals, topHospitals] = await Promise.all([
     db.query<{ status: string; count: number }>(`select status, count(*)::int as count from insure.preauth_requests group by 1`),
     db.maybe<{ overdue: number; escalated: number; pending: number; approved: number }>(
-      `select count(*) filter (where status in ('requested','queried') and due_at < $1::timestamptz)::int as overdue,
+      `select count(*) filter (where status in ('requested','referred','queried') and due_at < $1::timestamptz)::int as overdue,
               count(*) filter (where escalated and status in ('requested','queried','referred'))::int as escalated,
               coalesce(sum(estimate_paise) filter (where status in ('requested','queried','referred')), 0)::float8 as pending,
               coalesce(sum(approved_paise) filter (where status = 'approved'), 0)::float8 as approved

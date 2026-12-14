@@ -25,6 +25,15 @@ export const BILL_CATEGORIES: ReadonlyArray<{ value: BillCategory; en: string; h
 ];
 
 const CATEGORY_SET = new Set<string>(BILL_CATEGORIES.map((c) => c.value));
+
+/** The words for a bill category code, in the reader's language. Unknown codes are shown as words, not codes. */
+export function billCategoryLabel(code: string | null | undefined, locale: 'en' | 'hi' = 'en'): string {
+  if (!code) return '';
+  const c = BILL_CATEGORIES.find((x) => x.value === code);
+  if (c) return locale === 'hi' ? c.hi : c.en;
+  const words = code.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 export const MAX_BILL_LINES = 60;
 
 export function isBillCategory(value: string): value is BillCategory {

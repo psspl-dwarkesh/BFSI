@@ -26,7 +26,8 @@ export default async function OpsMedicalPage() {
   const statusSegments = mix.byStatus.map((s) => ({ label: PREAUTH_STATUS_LABELS[s.status] ?? titleCase(s.status), value: s.count }));
   const hospitalData = mix.topHospitals.map((h) => ({ label: h.name, value: h.count }));
   const total = mix.byStatus.reduce((n, s) => n + s.count, 0);
-  const pending = rows.filter((r) => r.status === 'requested' || r.status === 'queried');
+  // Waiting on a medical officer: new requests and those the rules referred. A query waits on the hospital.
+  const pending = rows.filter((r) => r.status === 'requested' || r.status === 'referred');
 
   return (
     <div className="pg">
@@ -78,7 +79,7 @@ export default async function OpsMedicalPage() {
                       { label: 'Approved', value: r.approvedPaise != null ? <Amount paise={r.approvedPaise} variant="payable" /> : '—' },
                     ]}
                   />
-                  {(r.status === 'requested' || r.status === 'queried')
+                  {(r.status === 'requested' || r.status === 'referred' || r.status === 'queried')
                     ? <PromiseClock label="Pre-auth response" startedAt={r.requestedAt} dueAt={r.dueAt} serverNowOffsetMs={offsetMs} />
                     : null}
                 </div>

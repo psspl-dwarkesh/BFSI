@@ -5,7 +5,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatDate, formatDateTime } from '@/i18n';
+import { formatDate, formatDateTime, storedText } from '@/i18n';
+import { billCategoryLabel } from '@/server/domain/claims/bill-lines';
 import { CLAIM_STATUS_LABELS } from '@/server/core/types';
 import { clockOffsetMs } from '@/server/clock';
 import { read } from '@/server/command';
@@ -194,11 +195,11 @@ export default async function Claim360Page({ params }: { params: Promise<{ claim
                 items={financials.lines.map((l) => ({
                   id: l.id,
                   description: l.description,
-                  category: l.category,
+                  category: billCategoryLabel(l.category),
                   claimedPaise: l.claimedPaise,
                   payablePaise: l.payablePaise,
                   deductedPaise: l.deductionPaise,
-                  reason: l.explanation ?? (l.reasonCode ? titleCase(l.reasonCode) : undefined),
+                  reason: storedText(l.explanation) ?? (l.reasonCode ? titleCase(l.reasonCode) : undefined),
                   clause: l.clause ? { label: `Clause ${l.clause}` } : undefined,
                 }))}
               />
