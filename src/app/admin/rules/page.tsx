@@ -4,10 +4,10 @@ import type { Metadata } from 'next';
 import { read } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { adminRules, configStateTone, type AdminConfigVersion, type AdminRuleGroup } from '@/server/read/admin';
-import { Badge, Card, CardBody, CardHeader, EmptyState, PageHeader, StatusChip, Timeline, type TimelineItem } from '@/ui';
+import { Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, StatusChip, Timeline, type TimelineItem } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
 import { ownerCandidates } from '@/server/domain/ownership';
-import { ChangeFeed } from '../AdminWidgets';
+import { ChangeFeed, configTitle } from '../AdminWidgets';
 import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
@@ -38,7 +38,7 @@ export default async function AdminRulesPage() {
             <Card key={g.key} aria-labelledby={`rule-${g.key}`}>
               <CardHeader
                 id={`rule-${g.key}`}
-                title={g.key}
+                title={configTitle('rule_set', g.key)}
                 icon="sliders"
                 subtitle={g.live ? `Live: version ${g.live.version}` : 'No live version'}
                 actions={g.live ? <StatusChip tone="good" size="sm">v{g.live.version} live</StatusChip> : <StatusChip tone="warning" size="sm">no live version</StatusChip>}
@@ -52,7 +52,7 @@ export default async function AdminRulesPage() {
                 </div>
                 <div className="pg-stack ad-rule__history">
                   <h3 className="pg-section-title">Version history</h3>
-                  <Timeline label={`Version history for ${g.key}`} items={g.versions.map(toTimelineItem)} />
+                  <Timeline label={`Version history for ${configTitle('rule_set', g.key)}`} items={g.versions.map(toTimelineItem)} />
                 </div>
               </CardBody>
             </Card>
@@ -82,7 +82,7 @@ export default async function AdminRulesPage() {
           <CardHeader title="Recent changes" subtitle="Latest version activity across all rule sets." icon="history" />
           <CardBody>
             {activity.recent.length
-              ? <ChangeFeed label="Recent rule set changes" rows={activity.recent.map((r) => ({ id: r.id, title: r.key, version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
+              ? <ChangeFeed label="Recent rule set changes" rows={activity.recent.map((r) => ({ id: r.id, title: configTitle('rule_set', r.key), version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
               : <EmptyState title="No changes yet" compact />}
           </CardBody>
         </Card>
@@ -116,14 +116,20 @@ function InFlight({ group, kind }: { group: AdminRuleGroup; kind: 'rule_set' | '
   );
 }
 
+/** What the live version holds, in words: "Plans: 6", "Quote validity days: 30". */
 function LiveBody({ live }: { live: AdminConfigVersion }) {
-  const keys = Object.keys(live.body);
+  const items = Object.entries(live.body)
+    .filter(([k]) => k !== 'version')
+    .map(([k, v]) => ({
+      label: k.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().replace(/^./, (c) => c.toUpperCase()),
+      value: Array.isArray(v) ? `${v.length} ${v.length === 1 ? 'entry' : 'entries'}`
+        : v && typeof v === 'object' ? `${Object.keys(v).length} ${Object.keys(v).length === 1 ? 'entry' : 'entries'}`
+        : String(v),
+    }));
   return (
     <div className="pg-stack pg-stack--tight">
-      <span className="pg-small pg-muted">Live body keys</span>
-      <span className="pg-actions">
-        {keys.length ? keys.map((k) => <Badge key={k} tone="outline">{k}</Badge>) : <span className="pg-muted">(empty)</span>}
-      </span>
+      <h3 className="pg-section-title">Live version {live.version} holds</h3>
+      {items.length ? <KeyValueList columns={2} items={items} /> : <span className="pg-muted">Nothing yet</span>}
     </div>
   );
 }

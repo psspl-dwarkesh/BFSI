@@ -8,7 +8,7 @@ import { adminThresholds, configStateTone, type AdminConfigVersion, type AdminRu
 import { Alert, Amount, Badge, Card, CardBody, CardHeader, EmptyState, KeyValueList, PageHeader, StatusChip, Timeline, type KeyValueItem, type TimelineItem } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
 import { ownerCandidates, type OwnerCandidate } from '@/server/domain/ownership';
-import { ChangeFeed } from '../AdminWidgets';
+import { ChangeFeed, configTitle } from '../AdminWidgets';
 import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
@@ -46,7 +46,7 @@ export default async function AdminThresholdsPage() {
           <CardHeader title="Recent changes" subtitle="Latest version activity across all threshold sets." icon="history" />
           <CardBody>
             {activity.recent.length
-              ? <ChangeFeed label="Recent threshold changes" rows={activity.recent.map((r) => ({ id: r.id, title: r.key, version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
+              ? <ChangeFeed label="Recent threshold changes" rows={activity.recent.map((r) => ({ id: r.id, title: configTitle('threshold', r.key), version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
               : <EmptyState title="No changes yet" compact />}
           </CardBody>
         </Card>
@@ -71,7 +71,7 @@ function ThresholdCard({ group, people }: { group: AdminRuleGroup; people: Owner
     <Card aria-labelledby={`thr-${key}`}>
       <CardHeader
         id={`thr-${key}`}
-        title={`threshold / ${key}`}
+        title={configTitle('threshold', key)}
         icon="sliders"
         actions={live ? <StatusChip tone="good" size="sm">v{live.version} live</StatusChip> : <StatusChip tone="warning" size="sm">no live version</StatusChip>}
       />

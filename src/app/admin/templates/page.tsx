@@ -7,7 +7,7 @@ import { adminTemplates, configStateTone } from '@/server/read/admin';
 import { Badge, Card, CardBody, CardHeader, DataTable, EmptyState, PageHeader, StatusChip, type DataTableColumn } from '@/ui';
 import { adminConfigActivity } from '@/server/read/admin-overview';
 import { ownerCandidates } from '@/server/domain/ownership';
-import { ChangeFeed } from '../AdminWidgets';
+import { ChangeFeed, configTitle } from '../AdminWidgets';
 import { OwnerChange } from '../ownership/OwnerChange';
 import { ConfigLifecycle } from '../ConfigLifecycle';
 
@@ -110,7 +110,7 @@ export default async function AdminTemplatesPage() {
           <CardHeader title="Recent changes" subtitle="Latest template version activity." icon="history" />
           <CardBody>
             {activity.recent.length
-              ? <ChangeFeed label="Recent template changes" rows={activity.recent.map((r) => ({ id: r.id, title: r.key, version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
+              ? <ChangeFeed label="Recent template changes" rows={activity.recent.map((r) => ({ id: r.id, title: configTitle('template', r.key), version: r.version, state: r.state, reason: r.reason, authorName: r.authorName, at: r.at }))} />
               : <EmptyState title="No changes yet" compact />}
           </CardBody>
         </Card>

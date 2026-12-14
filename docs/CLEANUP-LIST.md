@@ -79,8 +79,8 @@ Sources: a read of every page in the four portals, plus a full run of one claim 
 | --- | --- | --- |
 | **Done 14 Dec:** "N% over guided estimate", plain badge, and the same words in the assessment note. "vs AI" badge with a dashed style | `/p/estimates` | "vs assessed estimate" |
 | **Done 14 Dec:** "Order and next steps come from the renewal score." "model suggestions" | `/p/worklist` | "suggested by the renewal score" |
-| "weight N" | `/ops/retention` | Remove |
-| Raw keys as titles ("threshold / claims", "Live body keys", "(empty)") | Admin rules, thresholds, templates, overview feed | Plain names |
+| **Done 14 Dec.** "weight N" | `/ops/retention` | Remove |
+| **Done 14 Dec:** "Claim thresholds", "Plan catalogue", "Live version 1 holds: Plans, 5 entries", template keys as "Account · bank changed". Raw keys as titles ("threshold / claims", "Live body keys", "(empty)") | Admin rules, thresholds, templates, overview feed | Plain names |
 | "not computed here yet", "Decision makers in the code" | `/admin/models` | Remove or reword |
 | "rule:PREAUTH" and raw version strings | Scorecard, ops claim page | "Pre-authorisation rules, version …" |
 | Raw reason codes | `/ops/analytics` | Plain labels |

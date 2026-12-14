@@ -172,6 +172,8 @@ Candidates seen so far:
   "Watch overview" button (14 Dec).
 - [x] Wording that read unfinished on partner pages and in the menus: "vs AI", "model suggestions", and menu names
   that did not match their pages (14 Dec).
+- [x] Raw configuration keys as titles in the admin console ("threshold / claims", "Live body keys") and "weight N"
+  on retention (14 Dec).
 - The rest come from `docs/CLEANUP-LIST.md` (the other session's list of what repeats or looks unfinished). This
   session works through its no-risk items and ticks them there.
 

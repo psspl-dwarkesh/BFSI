@@ -7,7 +7,7 @@ import { requirePortal } from '@/server/portal';
 import { adminHomeOverview } from '@/server/read/admin-overview';
 import { adminHomeTasks } from '@/server/read/portal-home';
 import { Card, CardBody, CardHeader, DataTable, Donut, EmptyState, Meter, PageHeader, StatTile, StatusChip, type DataTableColumn } from '@/ui';
-import { ChangeFeed, DayBars, sentence } from './AdminWidgets';
+import { ChangeFeed, DayBars, configTitle, sentence } from './AdminWidgets';
 
 export const metadata: Metadata = { title: 'Control console overview' };
 
@@ -96,7 +96,7 @@ export default async function AdminHome() {
               {overview.inFlight.length ? (
                 <ChangeFeed
                   label="Configuration changes in flight"
-                  rows={overview.inFlight.map((c) => ({ id: c.id, title: `${sentence(c.kind)}: ${c.key}`, version: c.version, state: c.state, reason: c.reason, authorName: c.authorName, at: c.at }))}
+                  rows={overview.inFlight.map((c) => ({ id: c.id, title: c.kind === 'template' ? `Message template: ${configTitle(c.kind, c.key)}` : c.kind === 'rule_set' || c.kind === 'threshold' ? configTitle(c.kind, c.key) : `${sentence(c.kind)}: ${configTitle(c.kind, c.key)}`, version: c.version, state: c.state, reason: c.reason, authorName: c.authorName, at: c.at }))}
                 />
               ) : <EmptyState title="Nothing in flight" body="Every configuration change is either live or retired." compact />}
             </CardBody>

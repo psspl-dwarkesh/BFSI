@@ -82,7 +82,6 @@ export default async function OpsRetentionPage() {
                   <span>{s.partyName} <span className="pg-muted pg-small">· {s.detail ?? titleCase(s.code)}</span></span>
                   <span className="pg-cluster">
                     <StatusChip tone={EFFECT_TONE[s.effect] ?? 'neutral'} size="sm">{titleCase(s.effect)}</StatusChip>
-                    <Badge tone="outline">weight {s.weight}</Badge>
                   </span>
                 </li>
               ))}
