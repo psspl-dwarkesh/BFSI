@@ -36,6 +36,8 @@ const dateOff = (n: number) => {
 const rupees = (n: number) => Math.round(n * 100); // → paise
 const lakh = (n: number) => rupees(n * 100_000);
 
+/** Pre-auth, payment and bank instruction numbers follow the claim number (CLM-104209 → PA-104209, PAY-104209). */
+const recordNo = (c: { claimNo: string | null; key: string }) => (c.claimNo ? c.claimNo.replace(/^CLM-/, '') : c.key);
 /** Deterministic uuid from a label, so FKs are stable and reseeds are repeatable. */
 const uid = (label: string) => {
   const h = createHash('sha1').update(label).digest('hex');
@@ -271,9 +273,9 @@ async function seedProducts() {
 async function seedPartners() {
   const common = { empanelment_status: 'active', agreement_accepted_at: dayAgo(400), created_at: dayAgo(400), updated_at: dayAgo(10) };
   await ins('partners', { id: P.hospA, partner_no: 'HOSP-9001', type: 'hospital', name: 'Sunrise Multispecialty Hospital', city: 'Pune', region: 'west', address: '12 MG Road, Pune', lat: 18.5204, lng: 73.8567, phone_masked: '+91 98••• ••210', cashless_status: 'live', category: 'A', risk_score: 18, scorecard: { tat_hours: 2.4, dispute_rate: 0.03 }, ...common });
-  await ins('partners', { id: P.hospB, partner_no: 'HOSP-9002', type: 'hospital', name: 'CityCare Hospital', city: 'Mumbai', region: 'west', address: '5 Hill Road, Bandra', lat: 19.0544, lng: 72.8402, phone_masked: '+91 98••• ••455', cashless_status: 'suspended', category: 'B', risk_score: 62, scorecard: { tat_hours: 5.1, dispute_rate: 0.11 }, ...common });
+  await ins('partners', { id: P.hospB, partner_no: 'HOSP-9002', type: 'hospital', name: 'CityCare Hospital', city: 'Mumbai', region: 'west', address: '5 Hill Road, Bandra', lat: 19.0544, lng: 72.8402, phone_masked: '+91 98••• ••455', cashless_status: 'suspended', category: 'B', risk_score: 62, scorecard: { tat_hours: 5.1, dispute_rate: 0.11 }, details: { services: ['cashless', 'reimbursement'] }, ...common });
   await ins('partners', { id: P.garA, partner_no: 'GAR-7001', type: 'garage', name: 'AutoFix Garage', city: 'Pune', region: 'west', address: '88 Nagar Road', lat: 18.55, lng: 73.9, phone_masked: '+91 99••• ••771', cashless_status: 'live', category: 'preferred', risk_score: 22, ...common });
-  await ins('partners', { id: P.garB, partner_no: 'GAR-7002', type: 'garage', name: 'SpeedWorks Motors', city: 'Mumbai', region: 'west', address: '14 Link Road', lat: 19.1, lng: 72.83, phone_masked: '+91 99••• ••902', cashless_status: 'live', category: 'standard', risk_score: 30, ...common });
+  await ins('partners', { id: P.garB, partner_no: 'GAR-7002', type: 'garage', name: 'SpeedWorks Motors', city: 'Mumbai', region: 'west', address: '14 Link Road', lat: 19.1, lng: 72.83, phone_masked: '+91 99••• ••902', cashless_status: 'live', category: 'standard', risk_score: 30, details: { services: ['cashless', 'reimbursement'] }, ...common });
   await ins('partners', { id: P.surv, partner_no: 'SURV-5001', type: 'surveyor', name: 'R. Deshpande Surveyors', city: 'Pune', region: 'west', phone_masked: '+91 98••• ••330', cashless_status: 'not_applicable', risk_score: 15, ...common });
   await ins('partners', { id: P.invest, partner_no: 'INV-4001', type: 'investigator', name: 'SecureCheck Investigations', city: 'Mumbai', region: 'west', phone_masked: '+91 98••• ••640', cashless_status: 'not_applicable', risk_score: 12, ...common });
   await ins('partners', { id: P.agency, partner_no: 'AGY-3001', type: 'agency', name: 'Kumar Insurance Advisors', city: 'Pune', region: 'west', phone_masked: '+91 90••• ••120', cashless_status: 'not_applicable', risk_score: 10, ...common });
@@ -559,13 +561,13 @@ async function claim(c: ClaimSpec) {
     const txn = randomUUID();
     await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'payable', amount_paise: c.payment.amount, reason: 'Approved payable', posted_by: U.finance, posted_at: onDay(5) });
     if (c.payment.status === 'confirmed') await ins('ledger_entries', { txn_id: txn, claim_id: id, account: 'paid', amount_paise: c.payment.amount, reason: 'Settlement paid', posted_by: U.finance, posted_at: onDay(6) });
-    await ins('payments', { payment_no: `PAY-${c.key.toUpperCase()}`, claim_id: id, purpose: 'claim_settlement', payee_account_id: payeeId, payee_label: c.payment.to === 'hospA' ? 'Sunrise Multispecialty Hospital' : 'Customer bank a/c ••••', amount_paise: c.payment.amount, rail: 'imps', instruction_id: `INSTR-${c.key}`, status: c.payment.status, bank_ref: c.payment.status === 'confirmed' ? `UTR${Math.floor(Math.random() * 1e9)}` : null, created_by: U.finance, created_at: onDay(5), instructed_at: onDay(5), settled_at: c.payment.status === 'confirmed' ? onDay(6) : null });
+    await ins('payments', { payment_no: `PAY-${recordNo(c)}`, claim_id: id, purpose: 'claim_settlement', payee_account_id: payeeId, payee_label: c.payment.to === 'hospA' ? 'Sunrise Multispecialty Hospital' : 'Customer bank a/c ••••', amount_paise: c.payment.amount, rail: 'imps', instruction_id: `INSTR-${recordNo(c)}`, status: c.payment.status, bank_ref: c.payment.status === 'confirmed' ? `UTR${recordNo(c)}${String(c.payment.amount).slice(-4)}` : null, created_by: U.finance, created_at: onDay(5), instructed_at: onDay(5), settled_at: c.payment.status === 'confirmed' ? onDay(6) : null });
   }
   if (c.settlement && c.status === 'partly_approved') {
     await ins('disputes', { claim_id: id, raised_by: c.party, raised_by_kind: 'customer', reason: 'Room-rent deduction disputed', raised_at: onDay(6), due_at: ahead(days(10)), status: 'open' });
   }
   if (c.hospital && (c.type === 'cashless')) {
-    await ins('preauth_requests', { request_no: `PA-${c.key}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: 'Acute condition', procedure_name: 'Inpatient treatment', room_category: 'general', expected_days: 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: onDay(0), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : onDay(0) });
+    await ins('preauth_requests', { request_no: `PA-${recordNo(c)}`, claim_id: id, hospital_id: c.hospital, kind: 'initial', diagnosis: 'Acute condition', procedure_name: 'Inpatient treatment', room_category: 'general', expected_days: 3, estimate_paise: c.claimed, status: c.status === 'registered' ? 'requested' : 'approved', approved_paise: c.status === 'registered' ? null : Math.round(c.claimed * 0.9), requested_by: U.hospDesk, requested_at: onDay(0), due_at: ahead(hours(1)), escalate_at: ahead(mins(45)), decided_at: c.status === 'registered' ? null : onDay(0) });
   }
 }
 
