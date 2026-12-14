@@ -83,11 +83,11 @@ Maybe also (to decide): 24x7 emergency, ambulance, pick-up and drop for garages.
 
 ## 3. Clean up the create, update and delete pages
 
-- [ ] Remove metrics that do not help on pages where people add, change or remove things
+- [x] Remove metrics that do not help on pages where people add, change or remove things (done 14 Dec, all pages below)
 
 Those pages should be just the form or list, and the action. Pages to check first:
 
-- Admin: ~~users~~, ~~rules~~, ~~thresholds~~, ~~templates~~ (done 14 Dec: tiles and donuts removed; rules keeps its lifecycle card, all keep recent changes), network, plans
+- Admin: ~~users~~, ~~rules~~, ~~thresholds~~, ~~templates~~ ~~network~~, ~~plans~~ (done 14 Dec: tiles and donuts removed; rules keeps its lifecycle card, the config pages keep recent changes)
 - Ops: ~~team~~, ~~approvals~~, ~~payments~~ (done 14 Dec: tiles and charts removed; team copy now names the one administrator)
 - Partner: ~~pre-authorisation~~, ~~discharge~~, ~~estimates~~, ~~repairs~~, ~~surveys~~ (done 14 Dec: tiles and side charts removed; discharge keeps its billing summary)
 
