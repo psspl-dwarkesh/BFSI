@@ -219,31 +219,6 @@ export async function opsPreauthMix(db: Db, at: Date): Promise<OpsPreauthMix> {
   };
 }
 
-// ================================================================ Payments
-export type OpsPaymentMix = {
-  byStatus: Array<{ status: string; count: number; paise: number }>;
-  byRail: Array<{ rail: string; count: number; paise: number }>;
-  byBatchStatus: Array<{ status: string; count: number }>;
-  settledPaise: number;
-  interestPaise: number;
-  breakPaise: number;
-};
-
-export async function opsPaymentMix(db: Db): Promise<OpsPaymentMix> {
-  const [byStatus, byRail, byBatchStatus, totals] = await Promise.all([
-    db.query<{ status: string; count: number; paise: number }>(
-      `select status, count(*)::int as count, coalesce(sum(amount_paise), 0)::float8 as paise from insure.payments group by 1 order by 2 desc`),
-    db.query<{ rail: string; count: number; paise: number }>(
-      `select rail, count(*)::int as count, coalesce(sum(amount_paise), 0)::float8 as paise from insure.payments group by 1 order by 2 desc`),
-    db.query<{ status: string; count: number }>(`select status, count(*)::int as count from insure.payment_batches group by 1`),
-    db.maybe<{ settled: number; interest: number; breaks: number }>(
-      `select (select coalesce(sum(amount_paise), 0) from insure.payments where status = 'confirmed')::float8 as settled,
-              (select coalesce(sum(interest_paise), 0) from insure.payments)::float8 as interest,
-              (select coalesce(sum(amount_paise), 0) from insure.recon_breaks where status <> 'resolved')::float8 as breaks`),
-  ]);
-  return { byStatus, byRail, byBatchStatus, settledPaise: totals?.settled ?? 0, interestPaise: totals?.interest ?? 0, breakPaise: totals?.breaks ?? 0 };
-}
-
 // ================================================================ Grievances
 export type OpsGrievanceMix = {
   openByCategory: Array<{ category: string; count: number }>;

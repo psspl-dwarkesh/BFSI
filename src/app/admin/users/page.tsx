@@ -157,7 +157,7 @@ export default async function AdminUsersPage() {
                 lines={['health', 'motor']}
                 regionsHint="Comma separated, for example west, north. Blank means every region."
                 submitLabel="Add user and request role"
-                approvalNote="A security administrator other than you approves the role in Access reviews. Clashing roles are blocked."
+                approvalNote="The operations manager approves the role in Approvals. Clashing roles are blocked."
               />
             </CardBody>
           </Card>

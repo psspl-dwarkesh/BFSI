@@ -28,7 +28,7 @@ export function AddPersonForm({ action, roles, lines, regionsHint, regionsDefaul
   const done = state?.ok ? state : null;
 
   if (!roles.length) {
-    return <p className="pg-muted">Your role cannot add people. Ask a user administrator.</p>;
+    return <p className="pg-muted">Your role cannot add people. Ask the administrator.</p>;
   }
 
   return (

@@ -26,7 +26,7 @@ export default async function AdminAssistantPage() {
     }
     : {
       kind: 'help',
-      text: 'Your roles do not open any data area of the control console yet, so there is nothing I can look up for you. Ask a user administrator to review your access.',
+      text: 'Your roles do not open any data area of the control console yet, so there is nothing I can look up for you. Ask the administrator to review your access.',
       suggestions: [],
     };
 
