@@ -7,7 +7,7 @@ import { requirePortal } from '@/server/portal';
 import { customerPayments } from '@/server/read/customer';
 import { renewalReceipts, type RenewalReceipt } from '@/server/domain/renewals/checkout';
 import Link from 'next/link';
-import { Card, CardBody, CardHeader, PageHeader, StatusChip, StatTile, EmptyState, Amount, DataTable, VerifiedBadge, CoolingOffBadge, KeyValueList, Icon, type StatusTone } from '@/ui';
+import { Card, CardBody, CardHeader, PageHeader, StatusChip, EmptyState, Amount, DataTable, VerifiedBadge, CoolingOffBadge, KeyValueList, Icon, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 import { methodLabel } from '../renew/copy';
 
@@ -28,20 +28,10 @@ export default async function PaymentsPage() {
   const now = (await clockNow()).getTime();
   const confirmed = data.received.filter((r) => r.status === 'confirmed');
   const total = confirmed.reduce((n, r) => n + r.amountPaise + r.interestPaise, 0);
-  const lastPaid = confirmed.map((r) => r.settledAt).filter((d): d is string => Boolean(d)).sort().at(-1);
-  const activeMandates = data.mandates.filter((m) => m.status === 'active').length;
-  const nextDebit = data.mandates.filter((m) => m.status === 'active' && m.nextDebitAt).map((m) => m.nextDebitAt as string).sort()[0];
 
   return (
     <div className="pg">
       <PageHeader title={hi ? 'भुगतान और मैंडेट' : 'Payments & mandates'} subtitle={hi ? 'रिन्यूअल की रसीदें, आपको मिले भुगतान, आपके सत्यापित बैंक खाते और ऑटो-डेबिट मैंडेट।' : 'Your renewal receipts, money we have paid you, your verified bank accounts, and any auto-debit mandates.'} />
-
-      <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-        <StatTile icon="rupee" tone={total > 0 ? 'good' : undefined} label={hi ? 'अब तक मिला भुगतान' : 'Paid to you so far'} value={<Amount paise={total} locale={locale} size="lg" />}
-          hint={lastPaid ? `${hi ? 'अंतिम' : 'Last'} ${formatDate(lastPaid, locale)}` : (hi ? 'अभी कोई भुगतान नहीं' : 'No payments yet')} />
-        <StatTile icon="refresh" label={hi ? 'सक्रिय मैंडेट' : 'Active mandates'} value={activeMandates}
-          hint={nextDebit ? `${hi ? 'अगला डेबिट' : 'Next debit'} ${formatDate(nextDebit, locale)}` : undefined} />
-      </section>
 
       <div className="cp-cols">
         <div className="pg-stack pg-stack--loose">
@@ -60,6 +50,13 @@ export default async function PaymentsPage() {
                     { key: 'status', header: hi ? 'स्थिति' : 'Status', render: (r) => <StatusChip tone={PAY_TONE[r.status] ?? 'neutral'} size="sm">{payStatus(r.status, hi)}</StatusChip> },
                     { key: 'when', header: hi ? 'तारीख' : 'Date', render: (r) => r.settledAt ? formatDate(r.settledAt, locale) : '-' },
                   ]}
+                  footer={data.received.length > 1 ? (
+                    <tr className="cp-total">
+                      <th scope="row" colSpan={2}>{hi ? 'अब तक मिला कुल भुगतान' : 'Paid to you so far'}</th>
+                      <td className="ui-align-end"><Amount paise={total} locale={locale} strong /></td>
+                      <td colSpan={2} />
+                    </tr>
+                  ) : undefined}
                 />
               ) : <EmptyState compact title={hi ? 'अभी कोई भुगतान नहीं' : 'No payments yet'} body={hi ? 'क्लेम निपटने पर भुगतान यहाँ दिखेगा।' : 'When a claim is settled, the payment shows here.'} icon="receipt" headingLevel={4} />}
             </CardBody>

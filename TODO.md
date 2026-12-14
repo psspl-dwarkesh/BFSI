@@ -207,6 +207,9 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 - [x] Consumables add-on: a health plan lists hospital items (gloves, syringes, PPE kits) and a motor plan lists repair
   items (nuts, bolts, oils, coolant), instead of both seeing "nuts, bolts, oils, gloves and syringes". Same on the
   compare page, the policy page and the policy schedule PDF (15 Dec).
+- [x] Payments and mandates: the two tiles (paid so far, active mandates) repeated the table and the mandates section
+  right below them. They are gone; with two or more payments the table ends in a "Paid to you so far" total row
+  (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the

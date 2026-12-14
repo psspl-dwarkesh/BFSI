@@ -5,6 +5,9 @@
 .cp-kpis { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); margin: 0; padding: 0; list-style: none; }
 .cp-kpis > * { min-width: 0; }
 
+/* A table's total row. */
+.cp-total th, .cp-total td { font-weight: 600; border-top: var(--border-width) solid var(--border-default); }
+
 /* Main column + side column. Wider main column than pg-split so dashboards use the full width. */
 .cp-cols { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .cp-cols > * { min-width: 0; }
