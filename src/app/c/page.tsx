@@ -179,8 +179,9 @@ export default async function CustomerHome() {
             <CardHeader title={t.activity} icon="history" level={3} actions={<Link className="pg-small" href="/c/notifications">{t.allMessages}</Link>} />
             <CardBody>
               {overview.activity.length ? (
-                <Timeline label={t.activity} locale={locale} items={overview.activity.map((a, i) => ({
-                  id: a.id, at: a.at, state: i === 0 ? 'current' : 'done',
+                // Past events, newest first: each has happened, so none is marked as the current step.
+                <Timeline label={t.activity} locale={locale} items={overview.activity.map((a) => ({
+                  id: a.id, at: a.at, state: 'done',
                   title: a.kind === 'claim'
                     ? <Link href={`/c/claims/${a.ref}`}>{a.ref}: {labels[a.label as ClaimStatus] ?? t.claimUpdated}</Link>
                     : (a.label || t.newMessage),

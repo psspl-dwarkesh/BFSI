@@ -217,6 +217,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 - [x] Help and guides: the motor step no longer says "from the app (guided capture)", there being no app; it says the
   customer marks the damaged parts when starting the claim. The Hindi cashless step says "go to the insurance desk",
   as the English does (15 Dec).
+- [x] Home: "Recent activity" drew the newest message as an unfinished step (a hollow ring, read out as "Current
+  step"), so "CLM-104218: Closed" looked in progress. Every item is a past event and is drawn as one (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
