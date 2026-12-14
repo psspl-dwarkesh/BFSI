@@ -2,7 +2,7 @@
 import { getLocale } from '@/i18n';
 import { requirePortal } from '@/server/portal';
 import Link from 'next/link';
-import { PageHeader, Card, CardBody, CardHeader, ButtonLink, Icon, Alert, type IconName } from '@/ui';
+import { PageHeader, Card, CardBody, CardHeader, ButtonLink, Icon, type IconName } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 
 export const generateMetadata = () => localTitle('Help & guides', 'मदद और गाइड');
@@ -47,10 +47,6 @@ export default async function HelpPage() {
   return (
     <div className="pg">
       <PageHeader title={hi ? 'मदद और गाइड' : 'Help & guides'} subtitle={hi ? 'कुछ होने पर क्या करें, आसान शब्दों में।' : 'What to do when something happens, in plain words.'} />
-
-      <Alert tone="info" icon="shield" title={hi ? 'हम कभी OTP नहीं माँगते' : 'We never ask for your OTP'}>
-        {hi ? 'फ़ोन, ईमेल या व्हाट्सऐप पर हम आपका OTP, PIN या कार्ड नंबर कभी नहीं माँगते।' : 'We will never ask for your OTP, PIN or card number by phone, email or WhatsApp.'}
-      </Alert>
 
       <ul className="cp-trio" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {guides.map((g) => (

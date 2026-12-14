@@ -38,7 +38,7 @@ export default async function RequestsPage() {
   return (
     <div className="pg">
       <PageHeader title={hi ? 'पॉलिसी में बदलाव' : 'Policy changes'} subtitle={hi ? 'कोई जानकारी ठीक कराएँ, सदस्य या वाहन जोड़ें, या पॉलिसी रद्द या दोबारा चालू कराएँ। हर अनुरोध पर एक व्यक्ति काम करता है।' : 'Fix a detail, add a member or vehicle, or cancel or reinstate a policy. A person handles every request.'} />
-      <Alert tone="info" compact icon="shield">{hi ? 'पॉलिसी में कोई बदलाव तब तक नहीं होता जब तक हमारी टीम उसे पूरा न कर दे। हम कभी OTP या कार्ड नंबर नहीं माँगते।' : 'Nothing on the policy changes until our team completes the request. We never ask for an OTP or card number.'}</Alert>
+      <Alert tone="info" compact icon="shield">{hi ? 'पॉलिसी में कोई बदलाव तब तक नहीं होता जब तक हमारी टीम उसे पूरा न कर दे।' : 'Nothing on the policy changes until our team completes the request.'}</Alert>
       <div className="cp-cols cp-cols--wide-side cp-cols--stack">
         <Card>
           <CardHeader title={hi ? 'नया अनुरोध' : 'Raise a request'} icon="plus" level={2} />

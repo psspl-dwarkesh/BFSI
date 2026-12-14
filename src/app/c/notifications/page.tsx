@@ -2,7 +2,7 @@ import { formatDateTime, getLocale } from '@/i18n';
 import { readDb } from '@/server/db';
 import { requirePortal } from '@/server/portal';
 import { customerNotifications } from '@/server/read/customer';
-import { BarChart, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip } from '@/ui';
+import { BarChart, ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, StatTile, StatusChip } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 
 export const generateMetadata = () => localTitle('Notifications', 'सूचनाएँ');
@@ -57,12 +57,6 @@ export default async function NotificationsPage() {
             <CardBody className="pg-stack">
               <p className="pg-muted">{hi ? 'अपनी पसंद का चैनल और सहमतियाँ प्रोफ़ाइल में बदलें।' : 'Change your preferred channel and consents in your profile.'}</p>
               <div><ButtonLink href="/c/profile" size="sm" variant="secondary" icon="user">{hi ? 'प्रोफ़ाइल खोलें' : 'Open profile'}</ButtonLink></div>
-            </CardBody>
-          </Card>
-          <Card>
-            <CardBody className="pg-actions">
-              <Icon name="shield" size={18} className="cp-points__icon" />
-              <span className="pg-small pg-muted">{hi ? 'हम OTP, PIN या कार्ड नंबर कभी नहीं माँगते।' : 'We never ask for an OTP, PIN or card number.'}</span>
             </CardBody>
           </Card>
         </aside>
