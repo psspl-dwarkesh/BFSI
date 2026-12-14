@@ -24,7 +24,7 @@ export type PreauthRequest = {
 
 export async function hospitalPreauth(db: Db, actor: UserActor): Promise<{ initial: PreauthRequest[]; enhancement: PreauthRequest[]; discharge: PreauthRequest[] }> {
   const rows = await db.query<PreauthRequest>(
-    `select pr.request_no as "requestNo", c.claim_no as "claimNo", py.name as patient, pr.kind,
+    `select pr.request_no as "requestNo", c.claim_no as "claimNo", coalesce(m.name, py.name) as patient, pr.kind,
             pr.diagnosis, pr.diagnosis_code as "diagnosisCode", pr.procedure_name as "procedureName",
             pr.room_category as "roomCategory", pr.expected_days as "expectedDays", pr.estimate_paise as "estimatePaise",
             pr.approved_paise as "approvedPaise", pr.customer_share_paise as "customerSharePaise", pr.status,
@@ -34,6 +34,7 @@ export async function hospitalPreauth(db: Db, actor: UserActor): Promise<{ initi
        join insure.claims c on c.id = pr.claim_id
        join insure.policies p on p.id = c.policy_id
        join insure.parties py on py.id = p.party_id
+       left join insure.insured_members m on m.id = c.member_id
       where pr.hospital_id = $1::uuid
       order by pr.requested_at desc, pr.request_no desc`,
     [actor.partnerId],
@@ -58,13 +59,14 @@ export async function hospitalDischarge(db: Db, actor: UserActor, at: Date): Pro
   const pendingRequests = hospitalPreauth(db, actor); // independent of the cases below: runs alongside them
   pendingRequests.catch(() => undefined);
   const cases = await db.query<Omit<DischargeCase, 'lines'> & { assessmentId: string | null }>(
-    `select c.claim_no as "claimNo", py.name as patient, c.status, c.claimed_paise as "claimedPaise",
+    `select c.claim_no as "claimNo", coalesce(m.name, py.name) as patient, c.status, c.claimed_paise as "claimedPaise",
             a.total_payable_paise as "payablePaise", c.reported_at::text as "reportedAt", c.sla_code as "slaCode",
             c.sla_started_at::text as "slaStartedAt", c.sla_due_at::text as "slaDueAt", c.sla_paused_at::text as "slaPausedAt",
             a.id as "assessmentId"
        from insure.claims c
        join insure.policies p on p.id = c.policy_id
        join insure.parties py on py.id = p.party_id
+       left join insure.insured_members m on m.id = c.member_id
        left join lateral (select id, total_payable_paise from insure.assessments a
           where a.claim_id = c.id and a.kind in ('bill', 'settlement') order by version desc limit 1) a on true
       where ${scope.sql}

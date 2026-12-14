@@ -74,7 +74,80 @@ export async function requestPreauth(ctx: Ctx, input: {
   const { claimNo } = await submitClaim(ctx, claimId);
   const req = await insertRequest(ctx, claimId, actor.partnerId, 'initial', input);
   const decision = await autoAdjudicate(ctx, req.id);
-  return { claimId, claimNo, requestNo: req.requestNo, ...decision };
+  return { claimId, claimNo, requestNo: req.requestNo, dueAt: req.dueAt.toISOString(), ...decision };
+}
+
+export type InsuredLookup = {
+  ref: string; policyNo: string; planName: string; holder: string; matchedMemberId: string | null;
+  members: Array<{ id: string; name: string; relation: string; age: number }>;
+  packages: Array<{ code: string; name: string; ratePaise: number; normalStayDays: number }>;
+};
+
+function ageOn(dob: string, at: Date): number {
+  const [y, m, d] = dob.slice(0, 10).split('-').map(Number);
+  const month = at.getUTCMonth() + 1;
+  return at.getUTCFullYear() - y - (month < m || (month === m && at.getUTCDate() < d) ? 1 : 0);
+}
+
+/**
+ * Resolves the patient's e-card (member or policy) or policy number to an active health policy. Exact match only:
+ * a hospital desk cannot browse or search members. Possession of the number on the patient's card is the authority.
+ */
+async function lookupInsured(ctx: Ctx, ref: string): Promise<InsuredLookup & { policyId: string }> {
+  const actor = requireRole(ctx.actor, 'hospital_desk', 'tpa');
+  if (!actor.partnerId) throw new ForbiddenError('Your login is not linked to a hospital');
+  const hospital = await ctx.db.one<{ cashless_status: string; empanelment_status: string }>(
+    'select cashless_status, empanelment_status from insure.partners where id = $1', [actor.partnerId]);
+  if (hospital.empanelment_status !== 'active' || hospital.cashless_status !== 'live') {
+    throw new DomainError('network', 'Cashless is suspended for this hospital. The patient can still claim reimbursement.');
+  }
+  const key = ref.trim().toUpperCase();
+  if (key.length < 4) throw new DomainError('invalid', "Enter the e-card or policy number on the patient's card.");
+  const member = await ctx.db.maybe<{ id: string; policy_id: string }>(
+    'select id, policy_id from insure.insured_members where upper(e_card_no) = $1 and active limit 1', [key]);
+  const policy = await ctx.db.maybe<{ id: string; policy_no: string; plan_name: string; product_code: string; line: string; status: string; holder: string }>(
+    `select p.id, p.policy_no, p.plan_name, p.product_code, p.line, p.status, pa.name as holder
+       from insure.policies p join insure.parties pa on pa.id = p.party_id
+      where ${member ? 'p.id = $1' : '(upper(p.policy_no) = $1 or upper(p.e_card_no) = $1)'} limit 1`,
+    [member ? member.policy_id : key]);
+  if (!policy) throw new DomainError('not_found', 'No policy matches that number. Check the e-card and try again.');
+  if (policy.line !== 'health') throw new DomainError('invalid', 'That is not a health policy. Cashless here covers hospital treatment only.');
+  if (policy.status !== 'active') {
+    throw new DomainError('state', 'This policy is not in force, so cashless cannot be authorised. The patient can still claim reimbursement.');
+  }
+  const members = await ctx.db.query<{ id: string; name: string; relation: string; dob: string }>(
+    'select id, name, relation, dob::text as dob from insure.insured_members where policy_id = $1 and active order by member_no', [policy.id]);
+  if (!members.length) throw new DomainError('not_found', 'No insured members are recorded on this policy. Ask the patient to call us, or claim reimbursement after discharge.');
+  const product = await ctx.db.one<{ rules: unknown }>('select rules from insure.products where code = $1', [policy.product_code]);
+  const rules = withDefaultRules('health', product.rules) as HealthProductRules;
+  return {
+    ref: key, policyId: policy.id, policyNo: policy.policy_no, planName: policy.plan_name, holder: policy.holder, matchedMemberId: member?.id ?? null,
+    members: members.map((m) => ({ id: m.id, name: m.name, relation: m.relation, age: ageOn(m.dob, ctx.now) })),
+    packages: Object.entries(rules.packages ?? {}).map(([code, p]) => ({ code, name: p.name, ratePaise: p.ratePaise, normalStayDays: p.normalStayDays })),
+  };
+}
+
+/** P2: the hospital desk finds the patient from their card before raising a cashless request. Every look-up is recorded. */
+export async function findInsuredForCashless(ctx: Ctx, ref: string): Promise<InsuredLookup> {
+  const f = await lookupInsured(ctx, ref);
+  audit(ctx, 'preauth.member_lookup', 'policy', f.policyNo, { by: f.matchedMemberId ? 'member_e_card' : 'policy_number' });
+  return { ref: f.ref, policyNo: f.policyNo, planName: f.planName, holder: f.holder, matchedMemberId: f.matchedMemberId, members: f.members, packages: f.packages };
+}
+
+/** P2: raise a cashless request for a patient identified by the number on their card. The patient must be on that policy. */
+export async function requestPreauthForCard(ctx: Ctx, input: {
+  ref: string; memberId: string; diagnosis: string; procedureCode?: string; treatmentPlan: string; roomCategory: string;
+  expectedDays: number; estimatePaise: number; emergency?: boolean;
+}) {
+  const found = await lookupInsured(ctx, input.ref);
+  if (!found.members.some((m) => m.id === input.memberId)) throw new DomainError('invalid', 'Choose the patient from this policy.');
+  const pkg = input.procedureCode ? found.packages.find((p) => p.code === input.procedureCode) : undefined;
+  if (input.procedureCode && !pkg) throw new DomainError('invalid', 'Choose a procedure from the list, or choose other treatment.');
+  return requestPreauth(ctx, {
+    policyId: found.policyId, memberId: input.memberId, diagnosis: input.diagnosis, procedureCode: pkg?.code, procedureName: pkg?.name,
+    treatmentPlan: input.treatmentPlan, roomCategory: input.roomCategory, expectedDays: input.expectedDays, estimatePaise: input.estimatePaise,
+    emergency: input.emergency,
+  });
 }
 
 async function insertRequest(ctx: Ctx, claimId: string, hospitalId: string, kind: 'initial' | 'enhancement' | 'discharge', input: { diagnosis: string; diagnosisCode?: string; procedureCode?: string; procedureName?: string; treatmentPlan?: string; roomCategory?: string; expectedDays?: number; estimatePaise: number; packagePaise?: number | null; note?: string }) {

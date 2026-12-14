@@ -1,10 +1,10 @@
 'use server';
 
-// Partner Hub P2 mutations (hospital_desk, tpa): answer a medical-officer query on a pre-auth request, and raise
-// an enhancement against an approved admission. Scope is enforced in the domain layer (answerPreauthQuery /
-// requestEnhancement both reject a request or claim that is not on the signed-in hospital's desk); the request-id
-// lookup here is additionally scoped to the actor's partnerId. requestPreauth (a brand-new admission) needs a
-// policy + member picker that this desk view does not carry, so that button stays disabled ("opens in full demo").
+// Partner Hub P2 mutations (hospital_desk, tpa): find the patient from the number on their card, raise a new
+// cashless request, answer a medical-officer query on a pre-auth request, and raise an enhancement against an
+// approved admission. Scope is enforced in the domain layer: the look-up is an exact match on the card number
+// (no browsing), the patient must be on that policy, and answerPreauthQuery / requestEnhancement reject a request
+// or claim that is not on the signed-in hospital's desk. The request-id lookup here is also scoped to partnerId.
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -12,9 +12,64 @@ import { command } from '@/server/command';
 import { requirePageRole } from '@/server/portal';
 import { DomainError } from '@/server/db';
 import { loadClaimByNo } from '@/server/domain/claims/common';
-import { answerPreauthQuery, requestEnhancement } from '@/server/domain/claims/cashless';
+import { answerPreauthQuery, findInsuredForCashless, requestEnhancement, requestPreauthForCard, type InsuredLookup } from '@/server/domain/claims/cashless';
+import { rupeesToPaise } from '@/server/domain/claims/bill-lines';
 
 const optionalInt = z.preprocess((v) => (v === '' || v == null ? undefined : Number(v)), z.number().int().positive().max(120).optional());
+
+export type LookupState = { error: string | null; found: InsuredLookup | null };
+
+/** Step 1 of a new cashless request: the desk enters the e-card or policy number printed on the patient's card. */
+export async function findInsuredAction(_previous: LookupState, form: FormData): Promise<LookupState> {
+  await requirePageRole('partner', 'hospital_desk', 'tpa');
+  const ref = String(form.get('ref') ?? '').trim();
+  if (ref.length < 4 || ref.length > 40) return { error: "Enter the e-card or policy number on the patient's card.", found: null };
+  const result = await command('partner.preauth.lookup', (ctx) => findInsuredForCashless(ctx, ref));
+  if (!result.ok) return { error: result.error, found: null };
+  return { error: null, found: result.data };
+}
+
+export type NewPreauthState = {
+  error: string | null;
+  done: { claimNo: string; requestNo: string; status: 'approved' | 'referred'; approvedPaise: number | null; reasons: string[] } | null;
+};
+
+/** Step 2: raise the cashless request. The rules authorise it at once or send it to a medical officer with the reasons. */
+export async function requestPreauthAction(_previous: NewPreauthState, form: FormData): Promise<NewPreauthState> {
+  await requirePageRole('partner', 'hospital_desk', 'tpa');
+  const parsed = z.object({
+    ref: z.string().trim().min(4, "Enter the e-card or policy number on the patient's card.").max(40),
+    memberId: z.string().trim().min(1, 'Choose the patient.').max(64),
+    procedureCode: z.string().trim().max(20).optional(),
+    diagnosis: z.string().trim().min(3, 'Enter the diagnosis.').max(200),
+    treatmentPlan: z.string().trim().min(5, 'Describe the planned treatment in a sentence.').max(2000),
+    roomCategory: z.enum(['general', 'twin_sharing', 'single_private', 'deluxe', 'icu'], { error: 'Choose the room category.' }),
+    expectedDays: z.coerce.number().int('Enter whole days.').min(1, 'Enter the expected days in hospital.').max(90, 'Enter 90 days or fewer.'),
+    estimateRupees: z.string().trim().min(1, 'Enter the estimate in rupees.').max(20),
+    emergency: z.string().optional(),
+  }).safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the request details.', done: null };
+  const v = parsed.data;
+  const estimatePaise = rupeesToPaise(v.estimateRupees);
+  if (!estimatePaise) return { error: 'Enter the estimate in rupees, for example 45000.', done: null };
+  const result = await command('partner.preauth.request', (ctx) => requestPreauthForCard(ctx, {
+    ref: v.ref, memberId: v.memberId, procedureCode: v.procedureCode || undefined, diagnosis: v.diagnosis, treatmentPlan: v.treatmentPlan,
+    roomCategory: v.roomCategory, expectedDays: v.expectedDays, estimatePaise, emergency: v.emergency === 'on',
+  }));
+  if (!result.ok) return { error: result.error, done: null };
+  revalidatePath('/p/preauth');
+  revalidatePath('/p');
+  const r = result.data;
+  return {
+    error: null,
+    done: {
+      claimNo: r.claimNo, requestNo: r.requestNo, status: r.status,
+      approvedPaise: r.status === 'approved' ? r.approvedPaise : null,
+      reasons: r.status === 'referred' ? r.reasons.map((x) => x.text) : [],
+    },
+  };
+}
+
 
 export async function answerPreauthQueryAction(_previous: string | null, form: FormData): Promise<string | null> {
   const actor = await requirePageRole('partner', 'hospital_desk', 'tpa');
