@@ -4,7 +4,7 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { visionConfigured } from '@/server/adapters/vision';
 import { customerPolicies } from '@/server/read/customer';
-import { Alert, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatusChip, type IconName } from '@/ui';
+import { Alert, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, type IconName } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 import { ClaimForm, type NetworkOption } from './ClaimForm';
 
@@ -55,21 +55,6 @@ export default async function NewClaimPage({ searchParams }: { searchParams: Pro
               </ul>
             </CardBody>
           </Card>
-          {policies.length ? (
-            <Card>
-              <CardHeader title={hi ? 'आपकी पॉलिसियाँ' : 'Your policies'} icon="umbrella" level={3} />
-              <CardBody>
-                <ul className="pg-list pg-list--divided" role="list">
-                  {policies.map((p) => (
-                    <li key={p.id} className="pg-cluster pg-cluster--between">
-                      <span className="pg-stack pg-stack--tight"><strong>{p.plan}</strong><span className="pg-small pg-muted pg-num">{p.policyNo}</span></span>
-                      <StatusChip tone={p.status === 'active' ? 'good' : 'neutral'} size="sm">{p.status === 'active' ? (hi ? 'सक्रिय' : 'Active') : p.status}</StatusChip>
-                    </li>
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
-          ) : null}
         </aside>
       </div>
     </div>

@@ -107,6 +107,8 @@ Those pages should be just the form or list, and the action. Pages to check firs
 - Admin: ~~users~~, ~~rules~~, ~~thresholds~~, ~~templates~~, ~~network~~, ~~plans~~ (done 14 Dec: tiles and donuts removed; rules keeps its lifecycle card, the config pages keep recent changes)
 - Ops: ~~team~~, ~~approvals~~, ~~payments~~ (done 14 Dec: tiles and charts removed; team copy now names the one administrator)
 - Partner: ~~pre-authorisation~~, ~~discharge~~, ~~estimates~~, ~~repairs~~, ~~surveys~~ (done 14 Dec: tiles and side charts removed; discharge keeps its billing summary)
+- Customer: ~~start a claim~~ (done 15 Dec: the "Your policies" card beside the form repeated the policy chosen in the
+  form, and showed any status other than active as a raw code; "What happens next" stays)
 
 ---
 
