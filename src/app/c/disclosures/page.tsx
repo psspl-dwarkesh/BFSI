@@ -1,4 +1,4 @@
-import { now as clockNow } from '@/server/clock';
+import { isoDate, now as clockNow } from '@/server/clock';
 // C16 Update health details: declare conditions mid-term, see waiting-period clocks and moratorium status.
 import { getLocale, formatDate, formatRelative } from '@/i18n';
 import { read } from '@/server/command';
@@ -18,7 +18,8 @@ export default async function DisclosuresPage() {
   const actor = await requirePortal('customer');
   const [locale, data] = await Promise.all([getLocale(), read((db) => customerDisclosures(db, actor))]);
   const hi = locale === 'hi';
-  const now = (await clockNow()).getTime();
+  const at = await clockNow();
+  const now = at.getTime();
 
   return (
     <div className="pg">
@@ -66,7 +67,7 @@ export default async function DisclosuresPage() {
           <aside className="cp-side">
             <Card className="cp-sticky">
               <CardHeader title={hi ? 'नई स्थिति बताएँ' : 'Declare a condition'} icon="plus" level={3} />
-              <CardBody><DeclareForm locale={locale} members={data.members.map((m) => ({ id: m.id, name: m.name, policyNo: m.policyNo }))} /></CardBody>
+              <CardBody><DeclareForm locale={locale} today={isoDate(at)} members={data.members.map((m) => ({ id: m.id, name: m.name, policyNo: m.policyNo }))} /></CardBody>
             </Card>
             <Card tone="muted">
               <CardHeader title={hi ? 'क्यों बताना ज़रूरी है' : 'Why this matters'} icon="info" level={3} />

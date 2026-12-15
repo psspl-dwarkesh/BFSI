@@ -234,6 +234,10 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   language, as the customer pages already did (15 Dec).
 - [x] Report an accident (public form): an error no longer wipes what the person typed. The browser now stops a
   mobile number that is not 10 digits and a date after today, and the server refuses a future date too (15 Dec).
+- [x] Update health details: an error keeps the member, condition and date instead of clearing them. The form asked
+  for 2 letters while the server needs 3, so "BP" always failed; both now ask for 3. A diagnosis date after today
+  is stopped in the browser and refused by the server. Start a claim was already safe: its fields are kept in
+  state (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
