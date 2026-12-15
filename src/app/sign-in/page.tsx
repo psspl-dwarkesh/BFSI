@@ -12,7 +12,10 @@ import { ROLE_LABELS } from '@/server/core/types';
 import { SignInPanel } from './SignInPanel';
 import './sign-in.css';
 
-export const metadata: Metadata = { title: 'Sign in' };
+// Browser tab title in the reader's language (WCAG 2.2 success criterion 2.4.2); the root layout adds the brand.
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getLocale()) === 'hi' ? 'साइन इन' : 'Sign in' };
+}
 export const dynamic = 'force-dynamic';
 
 const COPY = {

@@ -17,7 +17,10 @@ import { SCREENS } from './_shell/landing/screens';
 import './_shell/entry.css';
 import './landing.css';
 
-export const metadata: Metadata = { title: { absolute: 'Abhaya Insurance · Claims and renewals' } };
+// Browser tab title in the reader's language (WCAG 2.2 success criterion 2.4.2).
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: { absolute: (await getLocale()) === 'hi' ? 'Abhaya Insurance · क्लेम और रिन्यूअल' : 'Abhaya Insurance · Claims and renewals' } };
+}
 
 type Copy = { en: string; hi: string };
 

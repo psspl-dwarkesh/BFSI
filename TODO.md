@@ -230,6 +230,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 - [x] Service record (public): complaints resolved reads "50%" in a tile like the other figures, not a score bar
   saying "50 Medium" (in English on the Hindi page too). "Approved or settled" is gone: it missed claims closed after
   payment, so it said 3 beside a settlement ratio of 7 of 8 (15 Dec).
+- [x] Public pages (home, sign in, report an accident, service record): the browser tab title follows the page
+  language, as the customer pages already did (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the

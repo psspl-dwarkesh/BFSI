@@ -9,7 +9,10 @@ import { EntryBrand } from '../_shell/EntryBrand';
 import '../_shell/entry.css';
 import '../_shell/page.css';
 
-export const metadata: Metadata = { title: 'Service record' };
+// Browser tab title in the reader's language (WCAG 2.2 success criterion 2.4.2); the root layout adds the brand.
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getLocale()) === 'hi' ? 'सेवा रिकॉर्ड' : 'Service record' };
+}
 export const dynamic = 'force-dynamic';
 
 type ByStatus = { label: string; n: number };

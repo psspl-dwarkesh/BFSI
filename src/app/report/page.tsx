@@ -7,7 +7,10 @@ import { ReportForm } from './ReportForm';
 import '../_shell/entry.css';
 import '../_shell/page.css';
 
-export const metadata: Metadata = { title: 'Report an accident involving our customer' };
+// Browser tab title in the reader's language (WCAG 2.2 success criterion 2.4.2); the root layout adds the brand.
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getLocale()) === 'hi' ? 'हमारे ग्राहक से जुड़ी दुर्घटना की सूचना दें' : 'Report an accident involving our customer' };
+}
 
 export default async function ReportPage() {
   const locale = await getLocale();
