@@ -7,6 +7,7 @@ import type { Locale } from '@/i18n/shared';
 import { read } from '@/server/command';
 import { formatINR } from '@/server/core/money';
 import type { HealthFacts, MotorFacts } from '@/server/domain/sales/compare';
+import type { Bilingual } from '@/server/engines/types';
 import { requirePortal } from '@/server/portal';
 import { planComparison, type ComparisonColumn } from '@/server/read/plans';
 import { Amount, Badge, ButtonLink, Card, CardBody, CardHeader, PageHeader, TableScroll } from '@/ui';
@@ -111,6 +112,18 @@ function healthRows(locale: Locale): Row[] {
   ];
 }
 
+/**
+ * The first four perils as one phrase: "Accident, collision, fire, explosion and more". The names are written to
+ * stand alone in lists, so after the first one English drops the capital.
+ */
+function perilSentence(perils: Bilingual[], hi: boolean): string {
+  const names = perils.slice(0, 4).map((p, i) => {
+    const name = t(p, hi);
+    return hi || i === 0 ? name : name.charAt(0).toLowerCase() + name.slice(1);
+  });
+  return names.join(', ') + (perils.length > 4 ? (hi ? ' और अधिक' : ' and more') : '');
+}
+
 function motorRows(locale: Locale): Row[] {
   const hi = locale === 'hi';
   const inr = (p: number) => formatINR(p, { locale });
@@ -118,7 +131,7 @@ function motorRows(locale: Locale): Row[] {
   return [
     { label: hi ? 'कवर' : 'Cover', cell: (c) => f(c).ownDamage ? (hi ? 'आपकी कार और दूसरे लोग' : 'Your car and other people') : (hi ? 'केवल दूसरे लोग (कानूनी न्यूनतम)' : 'Other people only (the legal minimum)') },
     { label: hi ? 'आपकी कार का नुकसान' : 'Damage to your car', cell: (c) => f(c).ownDamage
-      ? <>{hi ? 'कवर' : 'Covered'}<span className="pl-why">{f(c).perils.slice(0, 4).map((p) => t(p, hi)).join(', ')}{f(c).perils.length > 4 ? (hi ? ' और अधिक' : ' and more') : ''}</span></>
+      ? <>{hi ? 'कवर' : 'Covered'}<span className="pl-why">{perilSentence(f(c).perils, hi)}</span></>
       : (hi ? 'कवर नहीं' : 'Not covered') },
     { label: hi ? 'दूसरों की संपत्ति का नुकसान' : 'Damage to others\' property', cell: (c) => hi ? `${inr(f(c).thirdPartyPropertyLimitPaise)} तक` : `Up to ${inr(f(c).thirdPartyPropertyLimitPaise)}` },
     { label: hi ? 'दूसरों को चोट' : 'Injury to others', cell: () => hi ? 'बिना सीमा, कानून के अनुसार' : 'No limit, as the law sets' },

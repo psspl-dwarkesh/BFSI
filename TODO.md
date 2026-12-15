@@ -243,6 +243,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
 - [x] Plan application: the health questions and cover choices forms keep the answers, condition details and
   agreements after an error, with the same guard. Not run in the browser: no sign-in account has an open
   application, and creating one would add data to the shared database (15 Dec).
+- [x] Compare plans: the car damage row reads "Accident, collision, fire, explosion and more" instead of capitalising
+  every word mid-sentence. The peril names keep their capitals where they stand alone in lists (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
