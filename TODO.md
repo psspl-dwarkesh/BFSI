@@ -329,10 +329,10 @@ anything.
 - [x] The hospital account's reconciliation break is cleared (you said yes on 15 Dec). Finance confirmed PAY-104209
   under the bank's own reference (IMPS331172548) and resolved the break, so CLM-104209 is Paid. A fast-path run after
   that (CLM-104303, ECARD-1, Meena Nair) went from pre-auth to Paid with nobody releasing the payment (PAY-88106).
-- [ ] **Ask the bank** (2504da2: finance asks the bank for its record of a sent payment, which confirms it and closes
-  the break), rule names in words on My queue, and the partner label "Sent, awaiting bank confirmation" are on `main`
-  but not live: Vercel refused 2504da2 and the two commits before it (rate limit), so the live site still runs
-  e8a1fbd. Any later deploy of `main` carries them.
+- [x] **Ask the bank** (2504da2: finance asks the bank for its record of a sent payment, which confirms it and closes
+  the break), rule names in words on My queue, and the partner label "Sent, awaiting bank confirmation" are live.
+  Vercel refused 2504da2 and the two commits before it (rate limit); 0dfc361 deployed all of them. Checked live: My
+  queue reads "by Pre-authorisation rules, version 2026.11".
 - Presenter material for the 15 Dec demo: `docs/DEMO-SCRIPT.md` (60-minute script, fact-checked against the code), a
   4-slide deck (claude.ai artifact) and a narrated rehearsal video (kept outside git in `demo-video/`).
 

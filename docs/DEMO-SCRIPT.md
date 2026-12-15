@@ -227,8 +227,9 @@ demo.
 - Say: "Anything we sent that is not in the bank's file after 2 hours becomes a break owned by finance, and
   automation stops paying that account until it is resolved. Finance confirms it against the bank's own reference,
   and the break closes."
-- **Ask the bank** (a one-click check with the bank) was pushed on 15 Dec but has not deployed yet (Vercel rate
-  limit). Don't look for it; describe it in one sentence if asked.
+- **Ask the bank** (a one-click check with the bank) is live since 15 Dec. It appears under **Reconcile** on a payment
+  that was sent but not confirmed. None is open today, so describe it in one sentence if asked: "Finance asks the bank
+  for its record, and the bank's own reference confirms the payment and closes the break."
 
 Also say, without clicking: "Bank accounts are checked by penny drop with a name match; a new or changed account has a
 cooling-off period of 2 days, as configured. Late settlement interest at bank rate plus 2% is added without the
@@ -389,7 +390,7 @@ insurer's accounts and approvals. If asked, say exactly that.
 | "Possible duplicate" | Say "two cashless claims on one policy within 24 hours: correct", use the next e-card |
 | A number came out wrong because a field was pre-filled | Do not submit again. Open CLM-104301 or CLM-104302 and tell the same story from the finished record |
 | Payment stays "Waiting for release" | Release it as Pooja (`/sign-in?as=ops-finance`) |
-| "Ask the bank" not on screen | The deploy did not land yet. Describe it in one sentence and move on |
+| "Ask the bank" not on screen | It only shows on a payment sent but not confirmed, and none is open today. Describe it in one sentence and move on |
 | Signed in as the wrong person | Switch role in the header, or `/sign-in?as=...` |
 | Sign-in fails | Use the other browser; the cards need no password |
 | Site down | Switch to the walkthrough: DEMO-BRIEF.md and PORTAL-WALKTHROUGH.md, and talk through CLM-104301 from this script |
