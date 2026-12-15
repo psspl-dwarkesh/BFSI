@@ -56,14 +56,9 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
   const first = actor.roles[0];
   const role = first ? nameOfRole(first, locale) : (hi ? 'साइन इन' : 'Signed in');
 
-  // The switcher offers the same five people as the sign-in cards, in the same order.
+  // The switcher offers the same five people as the sign-in cards, in the same order, and nobody else. Other accounts
+  // open from a sign-in link (`/sign-in?as=ops-finance`).
   const quickPeople = QUICK_ROLES.flatMap((key) => demo.personas.filter((x) => x.persona === key));
-  // Everyone else (finance, the review committee, garages, surveyors, agents...) below, by portal, so every step of a
-  // claim or renewal can be shown by the person who does it.
-  const portalOrder = ['customer', 'partner', 'ops', 'admin'];
-  const otherPeople = demo.personas
-    .filter((x) => !quickPeople.some((q) => q.id === x.id))
-    .sort((a, b) => portalOrder.indexOf(a.portal) - portalOrder.indexOf(b.portal) || a.name.localeCompare(b.name));
   const personRow = (x: (typeof quickPeople)[number], i: number) => (
     <li key={x.id}>
       <form action={switchPersona}>
@@ -85,12 +80,6 @@ export async function PortalFrame({ portal, actor, sections, topbarSlot, childre
     >
       <p className="ui-roles__title">{hi ? 'किसी दूसरी भूमिका से देखें' : 'View the portal as another role'}</p>
       <ul className="ui-roles__list">{quickPeople.map(personRow)}</ul>
-      {otherPeople.length ? (
-        <>
-          <p className="ui-roles__title ui-roles__title--more">{hi ? 'सभी भूमिकाएँ' : 'Every other role'}</p>
-          <ul className="ui-roles__list">{otherPeople.map((x, i) => personRow(x, i + quickPeople.length))}</ul>
-        </>
-      ) : null}
     </HeaderPopover>
   ) : null;
 
