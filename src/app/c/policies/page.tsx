@@ -8,8 +8,9 @@ import { addOnLabel } from '@/server/domain/sales/pricing';
 import { Amount, ButtonLink, Card, CardBody, CardHeader, EmptyState, Icon, PageHeader, StatTile, StatusChip, type StatusTone } from '@/ui';
 import { localTitle } from '@/app/c/_components/page-title';
 
-// Active policies and total cover are on the home page (/c); how much cover is used is on each policy's page. This
-// list keeps the yearly premium and the people covered, which show nowhere else as totals.
+// Active policies and total cover are on the home page (/c); how much cover is used is on each policy's page. With two
+// or more policies this list adds the yearly premium and the people covered, which show nowhere else as totals; with
+// one, the policy's own card already says both.
 
 const TONE: Record<string, StatusTone> = { active: 'good', grace: 'warning', lapsed: 'critical', renewed: 'info', expired: 'neutral', cancelled: 'neutral', ported_out: 'neutral' };
 
@@ -30,7 +31,6 @@ export default async function PoliciesPage() {
     : { active: 'Active', grace: 'In grace period', lapsed: 'Lapsed', renewed: 'Renewed', expired: 'Expired', cancelled: 'Cancelled', ported_out: 'Moved to another insurer' };
   const members = policies.reduce((n, p) => n + (extras[p.policyNo]?.memberCount ?? 0), 0);
   const healthCount = policies.filter((p) => p.line === 'health').length;
-  const motorCount = policies.length - healthCount;
   return (
     <div className="pg">
       <PageHeader
@@ -40,10 +40,12 @@ export default async function PoliciesPage() {
       />
       {policies.length ? (
         <>
+          {policies.length > 1 ? (
           <section className="cp-kpis" aria-label={hi ? 'सारांश' : 'Summary'}>
-            <StatTile icon="rupee" label={hi ? 'वार्षिक प्रीमियम' : 'Yearly premium'} value={<Amount paise={overview.totals.activePremiumPaise} locale={locale} size="lg" />} hint={hi ? 'सक्रिय पॉलिसियाँ' : 'Active policies'} />
-            <StatTile icon="users" label={hi ? 'कवर किए गए सदस्य' : 'People covered'} value={members} hint={hi ? `${healthCount} स्वास्थ्य, ${motorCount} मोटर` : `${healthCount} health, ${motorCount} motor`} />
+            <StatTile icon="rupee" label={hi ? 'वार्षिक प्रीमियम' : 'Yearly premium'} value={<Amount paise={overview.totals.activePremiumPaise} locale={locale} size="lg" />} hint={hi ? 'सभी सक्रिय पॉलिसियों का कुल' : 'Across your active policies'} />
+            {healthCount ? <StatTile icon="users" label={hi ? 'कवर किए गए सदस्य' : 'People covered'} value={members} hint={hi ? `${healthCount} स्वास्थ्य पॉलिसी में` : `On ${healthCount} health ${healthCount === 1 ? 'policy' : 'policies'}`} /> : null}
           </section>
+          ) : null}
 
           <ul className="cp-grid cp-grid--lg" role="list">
             {policies.map((policy) => {
