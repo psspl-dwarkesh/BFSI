@@ -1,0 +1,126 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap"><style>
+section { padding: 128px; background: #F5F7F4; color: #3F4B52; font-family: 'Inter', Arial, sans-serif; display: flex; flex-direction: column; }
+section.light { background: #F5F7F4; }
+section.tint { background: #E9F0EC; }
+section.dark { background: #0F2A2C; color: #C4D6D3; }
+section.accent { background: #0B7A6B; color: #E3F1EC; }
+
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; }
+h1 { font-size: 112px; line-height: 1.02; font-weight: 700; letter-spacing: -0.02em; color: #0F2A2C; margin: 0; }
+h2 { font-size: 64px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; color: #0F2A2C; margin: 0 0 48px; max-width: 1560px; }
+h3 { font-size: 30px; line-height: 1.2; font-weight: 600; color: #0F2A2C; margin: 0 0 14px; }
+.dark h1, .dark h2, .dark h3, .accent h1, .accent h2 { color: #F5F7F4; }
+
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #0B7A6B; margin: 0 0 24px; }
+.dark .eyebrow { color: #F2B35A; }
+.accent .eyebrow { color: #F5F7F4; }
+.lead { font-size: 40px; line-height: 1.3; color: #3F4B52; margin: 0; max-width: 1400px; }
+.dark .lead { color: #C4D6D3; }
+.accent .lead { color: #E3F1EC; }
+.meta { font-size: 24px; color: #9FB8B4; margin: 56px 0 0; }
+.note { font-size: 24px; line-height: 1.45; color: #5A676E; margin: 28px 0 0; max-width: 1560px; }
+.dark .note { color: #9FB8B4; }
+.spacer { flex: 1; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+
+.card { background: #E3ECE8; border-radius: 16px; padding: 36px 36px 40px; border-top: 6px solid #0B7A6B; animation: rise 0.5s ease both; }
+.tint .card { background: #F8FAF8; }
+.dark .card { background: #183D40; border-top-color: #F2B35A; }
+.card .txt { font-size: 24px; line-height: 1.45; margin: 0; color: #3F4B52; }
+.dark .card h3 { color: #F5F7F4; }
+.dark .card .txt { color: #C4D6D3; }
+.card .tag { font-size: 24px; font-weight: 600; color: #0B7A6B; margin: 0 0 12px; }
+.card .who { font-size: 24px; line-height: 1.4; color: #0F2A2C; font-weight: 600; margin: 0 0 14px; }
+.card .stepno { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 40px; font-weight: 700; color: #0B7A6B; margin: 0 0 6px; }
+.card .clock { font-size: 24px; font-weight: 600; color: #8A4F00; margin: 14px 0 0; }
+.card:nth-child(2) { animation-delay: 0.08s; }
+.card:nth-child(3) { animation-delay: 0.16s; }
+.card:nth-child(4) { animation-delay: 0.24s; }
+.card:nth-child(5) { animation-delay: 0.32s; }
+.card:nth-child(6) { animation-delay: 0.4s; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+
+.flowrow { display: flex; align-items: stretch; gap: 20px; margin: 0 0 28px; }
+.flowrow .card { flex: 1; padding: 30px 30px 32px; }
+.flowrow .arrow { flex: none; align-self: center; width: 40px; height: 40px; background: #0B7A6B; }
+
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { font-size: 24px; text-align: left; font-weight: 600; color: #0F2A2C; padding: 12px 20px; border-bottom: 3px solid #0B7A6B; }
+.tbl td { font-size: 24px; line-height: 1.35; padding: 12px 20px; border-bottom: 1px solid #C8D5D0; color: #3F4B52; }
+.tbl .r { text-align: right; }
+.tbl .strong { font-weight: 600; color: #0F2A2C; }
+.tbl .ded { font-weight: 600; color: #8A4F00; }
+.tbl .total td { font-weight: 600; color: #0F2A2C; border-bottom: none; border-top: 3px solid #0F2A2C; }
+
+.list { margin: 0; padding: 0 0 0 36px; }
+.list li { font-size: 30px; line-height: 1.4; margin: 0 0 18px; color: #3F4B52; }
+.dark .list li { color: #C4D6D3; }
+.colhead { font-size: 24px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 20px; }
+.colhead.yes { color: #0B7A6B; }
+.colhead.no { color: #8A4F00; }
+.card .list { padding-left: 30px; }
+.card .list li { font-size: 24px; line-height: 1.4; margin: 0 0 14px; color: #3F4B52; }
+.accent h1 { max-width: 1500px; }
+.tbl.tight th, .tbl.tight td { padding: 8px 20px; }
+.flow6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; }
+.flow6 .card { padding: 28px 26px 30px; }
+.flow6 .card h3 { font-size: 30px; }
+body{margin:0;background:#888} section{width:1920px;height:1080px;box-sizing:border-box;position:relative;overflow:hidden;margin:0} aside{display:none} x-shape{display:block}
+</style></head><body>
+<section id="cover" class="dark" data-transition="fade">
+<p class="eyebrow">Health and motor insurance portal</p>
+<div class="spacer"></div>
+<h1>One record from claim to renewal</h1>
+<p class="lead" style="margin-top:40px">Abhaya Insurance: claims intake to settlement, renewal outreach to policy issuance, and the link between the two.</p>
+<p class="meta">Live walkthrough · 15 December 2026</p>
+<aside>Open with the promise, not the technology. One record follows the customer from the hospital desk to the renewal letter, and every handoff is timed, explained and auditable. Everything you will see today runs live on the portal, on real records.</aside>
+</section>
+<section id="how" class="light">
+<p class="eyebrow">Four doors, one record</p>
+<h2>Each party works its own part of the same claim</h2>
+<div class="grid4">
+<div class="card"><p class="tag">/c · Customer</p><p class="who">Policyholders, on web and phone, in English and Hindi</p></div>
+<div class="card"><p class="tag">/p · Partner</p><p class="who">Hospitals, garages, surveyors and agents, each seeing only its own cases</p></div>
+<div class="card"><p class="tag">/ops · Operations</p><p class="who">Claims, medical, finance and renewal teams, and their managers</p></div>
+<div class="card"><p class="tag">/admin · Control console</p><p class="who">Rules, limits, templates, users and audit, with a second approver</p></div>
+</div>
+<p class="colhead yes" style="margin-top:56px">The cashless journey you will see live</p>
+<div class="flow6">
+<div class="card"><p class="stepno">1</p><h3>Pre-auth from the e-card</h3><p class="clock">Clock: 1 hour</p></div>
+<div class="card"><p class="stepno">2</p><h3>Rules or a named doctor</h3><p class="clock">A machine never refuses</p></div>
+<div class="card"><p class="stepno">3</p><h3>Final bill, line by line</h3><p class="clock">Clock: 3 hours</p></div>
+<div class="card"><p class="stepno">4</p><h3>Deductions name the clause</h3><p class="clock">Same sheet for everyone</p></div>
+<div class="card"><p class="stepno">5</p><h3>Two people release money</h3><p class="clock">Checked on the server</p></div>
+<div class="card"><p class="stepno">6</p><h3>Customer sees why</h3><p class="clock">Questions answered in 48 hours</p></div>
+</div>
+<aside>Four doors into one record. Customer: policyholders on web and phone, English and Hindi. Partner: hospitals, garages, surveyors and agents, each sees only its own cases, checked on the server. Operations: claims, medical, finance and renewal teams. Control console: rules, limits, templates and audit; nothing goes live without a second person. The bottom row is the cashless journey you run live: 1-hour pre-auth clock with a manager alert at 45 minutes, 3-hour discharge clock, deductions with clauses, two-person payment release, and a 48-hour answer when a customer questions a line.</aside>
+</section>
+<section id="guardrails" class="dark" data-transition="fade">
+<p class="eyebrow">Rules the system cannot break</p>
+<h2>Automation may approve or pay. Only a named person can refuse or reduce.</h2>
+<div class="grid3">
+<div class="card"><h3>Decisions carry their source</h3><p class="txt">Every automated decision stores its rule or model, its version and its inputs.</p></div>
+<div class="card"><h3>Two people for money and rules</h3><p class="txt">Maker and checker differ for payments, payee changes, configuration and rejections.</p></div>
+<div class="card"><h3>History cannot be rewritten</h3><p class="txt">Money, decisions, status history and audit are append-only, enforced in the database.</p></div>
+<div class="card"><h3>Sensitive fields stay masked</h3><p class="txt">Medical, ID and bank details are hidden by default. Every reveal is logged with a reason.</p></div>
+<div class="card"><h3>Partners see only their own</h3><p class="txt">A hospital or garage sees only the records assigned to it, checked on the server.</p></div>
+<div class="card"><h3>AI explains, never decides</h3><p class="txt">It reads, explains and drafts. It never produces an amount or a decision.</p></div>
+</div>
+<aside>This is the slide claims heads care about most. An adverse outcome, a rejection or a reduction, always has a named person with the authority for that amount. Authority limits sit on each user, for example ₹3 lakh for the medical officer and ₹10 lakh for the claims manager.</aside>
+</section>
+<section id="stack" class="tint">
+<p class="eyebrow">Stack, integrations and a pilot</p>
+<h2>Built to plug into your systems</h2>
+<div class="grid3">
+<div class="card"><h3>The build</h3><p class="txt">Next.js 16, React 19 and TypeScript, on PostgreSQL 17. Decision logic in versioned engines. Every write goes through one path, in one transaction, with its audit.</p></div>
+<div class="card"><h3>Integrations</h3><p class="txt"><b>Working today:</b> document and photo reading, all four portals, clocks, audit.</p><p class="txt" style="margin-top:14px"><b>Built, needs your keys:</b> core policy system, SMS, WhatsApp, email.</p><p class="txt" style="margin-top:14px"><b>Ready for your providers:</b> bank checks and payouts, payment gateway, VAHAN.</p></div>
+<div class="card"><h3>A pilot needs</h3><p class="txt">Your environment and customer sign-in, your bank and gateway accounts, messaging keys, a penetration test and a DPDP Act review.</p></div>
+</div>
+<div class="spacer"></div>
+<p class="lead">Questions? And where would you start: cashless health, motor or renewals?</p>
+<aside>Be straight with an expert audience: bank, gateway and registry connections need the insurer’s own accounts and approvals, so they run on stand-ins that behave like the real services today. Messaging and the core policy connector are built; without keys, messages are recorded but not sent, and policies come from the portal’s own records. Leave this slide up during questions.</aside>
+</section>
+</body></html>

@@ -5,6 +5,10 @@ things: do you speak their language, and does the portal do what a real desk nee
 
 Live site: https://abhaya-insurance-prakash-infotech.vercel.app. Short guide: [DEMO-BRIEF.md](DEMO-BRIEF.md).
 
+Rehearsal: [demo-video/abhaya-demo-rehearsal.mp4](../demo-video/abhaya-demo-rehearsal.mp4) runs the whole demo in about
+25 minutes, slides first, then every screen with where to click and what to say. The same words, screen by screen, are
+in [demo-video/NARRATION.md](../demo-video/NARRATION.md).
+
 Figures quoted below as "configured" are the live configuration values in this portal (thresholds, clocks, authority
 limits). Say "as configured" when you use them. Do not quote a regulation number you are not sure of; say "as the IRDAI
 master circular requires" instead.

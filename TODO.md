@@ -334,7 +334,8 @@ anything.
   Vercel refused 2504da2 and the two commits before it (rate limit); 0dfc361 deployed all of them. Checked live: My
   queue reads "by Pre-authorisation rules, version 2026.11".
 - Presenter material for the 15 Dec demo: `docs/DEMO-SCRIPT.md` (60-minute script, fact-checked against the code), a
-  4-slide deck (claude.ai artifact) and a narrated rehearsal video (kept outside git in `demo-video/`).
+  4-slide deck (claude.ai artifact, and `demo-video/slides.html` as a fallback), and a narrated rehearsal video of
+  about 25 minutes (`demo-video/abhaya-demo-rehearsal.mp4`, words per screen in `demo-video/NARRATION.md`).
 
 Question for you:
 

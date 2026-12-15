@@ -1,0 +1,951 @@
+1
+00:00:00,500 --> 00:00:07,552
+Good morning, everyone, and thank you for making the time. Most of you have spent years on
+
+2
+00:00:07,552 --> 00:00:13,774
+claims desks, cashless counters and renewal books, so I will not explain insurance to you.
+
+3
+00:00:13,774 --> 00:00:21,240
+I will show you how this portal handles the moments you already know are hard. Here is the
+
+4
+00:00:21,240 --> 00:00:27,048
+plan for the hour. About five minutes on four slides. Then around forty-five minutes
+
+5
+00:00:27,048 --> 00:00:34,100
+inside the live portal, where I will run a real cashless claim from the hospital desk to
+
+6
+00:00:34,100 --> 00:00:40,322
+the payment, and show what the customer, the doctor, finance, the claims manager and the
+
+7
+00:00:40,322 --> 00:00:46,959
+administrator each see. And the last ten minutes are for your questions. The idea, in one
+
+8
+00:00:46,959 --> 00:00:52,766
+line: Abhaya is one record from claim to renewal. Claims intake to settlement, renewal
+
+9
+00:00:52,766 --> 00:00:56,914
+outreach to policy issuance, and the link between the two.
+
+10
+00:00:58,414 --> 00:01:05,313
+Let me ground this in how a cashless claim really runs. A policyholder walks into a
+
+11
+00:01:05,313 --> 00:01:12,212
+network hospital. The hospital's insurance desk, very often called the T P A desk, sends a
+
+12
+00:01:12,212 --> 00:01:17,387
+pre-authorisation request with the diagnosis, the treatment plan and the estimate. The
+
+13
+00:01:17,387 --> 00:01:24,286
+insurer has to answer within one hour. If the treatment changes, the desk asks for an
+
+14
+00:01:24,286 --> 00:01:30,323
+enhancement. At discharge, the hospital sends the final bill, and final approval has to
+
+15
+00:01:30,323 --> 00:01:38,084
+come within three hours, so the patient is not kept waiting in a bed. Then the hospital is
+
+16
+00:01:38,084 --> 00:01:44,552
+paid, and the customer should be told exactly what was paid and why. Reimbursement claims
+
+17
+00:01:44,552 --> 00:01:51,020
+run on the same record, with the customer paying first and claiming later. This portal
+
+18
+00:01:51,020 --> 00:01:57,488
+puts four doors on that one record. Policyholders use the customer portal, on web and
+
+19
+00:01:57,488 --> 00:02:03,094
+phone, in English and Hindi. Hospitals, garages, surveyors and agents use the partner
+
+20
+00:02:03,094 --> 00:02:09,562
+portal, and each one sees only its own cases. Claims, medical, finance and renewal teams
+
+21
+00:02:09,562 --> 00:02:15,598
+work in operations. And rules, limits, templates and audit sit in the control console,
+
+22
+00:02:15,598 --> 00:02:22,498
+where nothing goes live without a second person. Along the bottom is the journey I will
+
+23
+00:02:22,498 --> 00:02:29,397
+run live. Pre-auth from the e-card, on a one-hour clock. Rules or a named doctor decide,
+
+24
+00:02:29,397 --> 00:02:36,296
+and a machine never refuses. The final bill is checked line by line, on a three-hour
+
+25
+00:02:36,296 --> 00:02:42,764
+clock. Every deduction names its clause, on the same sheet for everyone. Payments that a
+
+26
+00:02:42,764 --> 00:02:49,232
+person decided are released by a second person, in finance. And the customer sees exactly
+
+27
+00:02:49,232 --> 00:02:53,975
+why, with any question on a deduction answered within forty-eight hours.
+
+28
+00:02:55,481 --> 00:03:02,585
+Before the screens, the rules this system cannot break. Each one comes from how claims go
+
+29
+00:03:02,585 --> 00:03:09,689
+wrong in real life. First, automation may approve or pay. It never refuses or reduces a
+
+30
+00:03:09,689 --> 00:03:16,349
+claim. An adverse outcome always needs a named person with the authority for that amount,
+
+31
+00:03:16,349 --> 00:03:23,453
+for example three lakh rupees for the medical officer and ten lakh for the claims manager.
+
+32
+00:03:23,453 --> 00:03:29,669
+A rejection goes to the review committee. Second, every automated decision stores its rule
+
+33
+00:03:29,669 --> 00:03:36,774
+or model, its version and its inputs. When a customer complains a year later, or an
+
+34
+00:03:36,774 --> 00:03:42,990
+inspector asks, you can show exactly why. Third, two different people for anything risky:
+
+35
+00:03:42,990 --> 00:03:48,318
+payments, payee changes, rule changes and rejections. Fourth, money, decisions and audit
+
+36
+00:03:48,318 --> 00:03:54,534
+are append-only, enforced in the database. Nobody edits history. Fifth, medical, I D and
+
+37
+00:03:54,534 --> 00:04:02,082
+bank details stay masked, and every reveal is logged with a reason. Sixth, a hospital or a
+
+38
+00:04:02,082 --> 00:04:10,074
+garage sees only the records assigned to it, and all of this is checked on the server, not
+
+39
+00:04:10,074 --> 00:04:17,623
+just hidden on the screen. And AI reads and explains. It never produces an amount or a
+
+40
+00:04:17,623 --> 00:04:18,067
+decision.
+
+41
+00:04:19,581 --> 00:04:27,290
+Quickly, the build, for the technology people in the room. It is Next J S and React, in
+
+42
+00:04:27,290 --> 00:04:33,286
+TypeScript, on Postgres. Decision logic sits in versioned engines with no side effects, so
+
+43
+00:04:33,286 --> 00:04:40,139
+the same inputs always give the same answer. Every write goes through one path, in one
+
+44
+00:04:40,139 --> 00:04:46,135
+transaction, with its audit. Each outside system sits behind its own adapter. Document and
+
+45
+00:04:46,135 --> 00:04:52,987
+photo reading works today. The core policy system and the S M S, WhatsApp and email
+
+46
+00:04:52,987 --> 00:04:58,984
+connectors are built and need your keys. Bank checks, payouts, the payment gateway and
+
+47
+00:04:58,984 --> 00:05:05,408
+Vaahan need your own accounts and approvals, so today they run on stand-ins that behave
+
+48
+00:05:05,408 --> 00:05:13,545
+like the real services. I will come back to what a pilot needs at the end. Now, let me
+
+49
+00:05:13,545 --> 00:05:15,259
+show you the portal.
+
+50
+00:05:16,759 --> 00:05:24,038
+This is the public welcome page of the live portal. Everything you will see today runs on
+
+51
+00:05:24,038 --> 00:05:31,317
+real records, in one database. The four doors are here. Before I sign anyone in, one page
+
+52
+00:05:31,317 --> 00:05:33,030
+that matters for intimation.
+
+53
+00:05:34,530 --> 00:05:41,074
+One more public page. Someone who was in an accident with one of our insured vehicles can
+
+54
+00:05:41,074 --> 00:05:47,234
+report it here, without an account, and our team gets in touch. A policyholder signs in
+
+55
+00:05:47,234 --> 00:05:49,544
+and starts their own claim instead.
+
+56
+00:05:51,044 --> 00:05:58,053
+For today, each person is one click away on the sign-in page. I will sign in as Priya, a
+
+57
+00:05:58,053 --> 00:06:03,586
+policyholder with a family health policy, in a second browser, so she stays signed in
+
+58
+00:06:03,586 --> 00:06:05,062
+beside the staff view.
+
+59
+00:06:06,577 --> 00:06:12,748
+Priya's home shows her policies, her open claims, her next renewal and her messages, in
+
+60
+00:06:12,748 --> 00:06:19,331
+one place. This is the page that cuts calls to the contact centre. The most common
+
+61
+00:06:19,331 --> 00:06:26,325
+question in health insurance is: where is my claim. Here she never has to ask. Every claim
+
+62
+00:06:26,325 --> 00:06:32,496
+shows its status in plain words, and the key steps also reach her as messages.
+
+63
+00:06:34,010 --> 00:06:40,195
+Her policy page explains the cover the way the policy wording means it. Look at the
+
+64
+00:06:40,195 --> 00:06:46,379
+waiting periods: thirty days for any illness, two years for a list of illnesses such as
+
+65
+00:06:46,379 --> 00:06:52,177
+cataract or hernia, and three years for conditions she had before joining. Each one is
+
+66
+00:06:52,177 --> 00:06:57,975
+marked served or not, for each person on the policy. Sub-limits, co-pay and exclusions are
+
+67
+00:06:57,975 --> 00:07:04,160
+written the same way. The point is that the customer knows before admission what will and
+
+68
+00:07:04,160 --> 00:07:09,958
+will not be paid. Many deduction disputes start with a customer who never understood a
+
+69
+00:07:09,958 --> 00:07:10,344
+sub-limit.
+
+70
+00:07:11,844 --> 00:07:19,505
+Here are her claims. This one was settled this morning, and the list says it in plain
+
+71
+00:07:19,505 --> 00:07:25,364
+words: we paid forty-three thousand of forty-five thousand rupees. No codes, and no
+
+72
+00:07:25,364 --> 00:07:29,870
+'adjudicated as per terms and conditions'. Let me open it.
+
+73
+00:07:31,378 --> 00:07:38,129
+The claim page has the timeline, every step with its time, and the settlement sheet. Each
+
+74
+00:07:38,129 --> 00:07:44,881
+bill line shows what the hospital billed, what we paid, what we deducted, and why. Room
+
+75
+00:07:44,881 --> 00:07:50,788
+rent and medicines are paid in full. Attendant food and toiletries, two thousand rupees,
+
+76
+00:07:50,788 --> 00:07:58,805
+are not payable, under section seven point one of the policy wording, the I R D A I list
+
+77
+00:07:58,805 --> 00:08:04,713
+of non-payable items. And just below: does a deduction look wrong? The customer can
+
+78
+00:08:04,713 --> 00:08:11,042
+question any single line, and someone who did not decide the claim must answer within
+
+79
+00:08:11,042 --> 00:08:17,372
+forty-eight hours. That one sentence, we paid this much, and here is why, removes most
+
+80
+00:08:17,372 --> 00:08:18,216
+grievance calls.
+
+81
+00:08:19,716 --> 00:08:25,991
+Before an admission, she can find a network hospital or garage near her, on a map, and
+
+82
+00:08:25,991 --> 00:08:31,529
+filter to the ones that offer cashless. The same partner records drive the hospital desk
+
+83
+00:08:31,529 --> 00:08:36,697
+you will see next, so the network list and the cashless desk never disagree.
+
+84
+00:08:38,197 --> 00:08:45,751
+And the same pages in Hindi, at one click. The customer and partner portals work in both
+
+85
+00:08:45,751 --> 00:08:50,639
+languages, including the settlement sheet. Staff screens are in English today.
+
+86
+00:08:52,139 --> 00:08:58,308
+There is also an assistant. It answers only from Priya's own records: her cover, claims,
+
+87
+00:08:58,308 --> 00:09:05,300
+documents, payments and renewals, and it names the record it used. It never asks for an O
+
+88
+00:09:05,300 --> 00:09:13,525
+T P, a PIN or a card number. And if she would rather talk to someone, one click hands the
+
+89
+00:09:13,525 --> 00:09:20,106
+conversation to a person. When an AI model is connected, it only rewrites the answer in
+
+90
+00:09:20,106 --> 00:09:26,687
+plain words. If the rewrite quotes any amount, date or reference that is not in her
+
+91
+00:09:26,687 --> 00:09:31,211
+records, the plain answer is shown instead. It never decides anything.
+
+92
+00:09:32,711 --> 00:09:38,716
+Her renewal is due on the fourteenth of January. The offer explains any change in premium
+
+93
+00:09:38,716 --> 00:09:45,097
+before she pays, for example a lost bonus after a claim. Keep this in mind, because Priya
+
+94
+00:09:45,097 --> 00:09:51,478
+had a difficult claim this year. I will come back to what that does to her renewal.
+
+95
+00:09:52,978 --> 00:09:58,401
+Now the hospital side. Anita runs the insurance desk at Sunrise Multispecialty Hospital.
+
+96
+00:09:58,401 --> 00:10:06,744
+Think of her as the T P A desk. She sees only the patients, claims and payments of her own
+
+97
+00:10:06,744 --> 00:10:14,252
+hospital, and that is checked on the server, not just hidden on the screen. Let me raise a
+
+98
+00:10:14,252 --> 00:10:15,087
+cashless request.
+
+99
+00:10:16,587 --> 00:10:22,654
+A patient arrives with dengue. Anita types the e-card number from the patient's health
+
+100
+00:10:22,654 --> 00:10:29,155
+card and presses find. The policy, the plan and the insured members appear. She never
+
+101
+00:10:29,155 --> 00:10:35,655
+types policy details, and she can only pick someone who is actually insured. That removes
+
+102
+00:10:35,655 --> 00:10:39,556
+a whole class of queries about wrong member details.
+
+103
+00:10:41,056 --> 00:10:47,066
+She picks the agreed package for dengue medical management. The expected stay and the
+
+104
+00:10:47,066 --> 00:10:53,506
+estimate fill from the package rate the hospital agreed with us: four days, and forty-five
+
+105
+00:10:53,506 --> 00:10:57,799
+thousand rupees. She adds the diagnosis and the treatment plan.
+
+106
+00:10:59,299 --> 00:11:05,195
+She sends the request, and the one-hour clock starts, with escalation at forty-five
+
+107
+00:11:05,195 --> 00:11:11,999
+minutes. Below the form is her list: every request with its estimate, the approved amount,
+
+108
+00:11:11,999 --> 00:11:14,721
+the status, and its decision clock.
+
+109
+00:11:16,232 --> 00:11:21,902
+And within seconds: cashless authorised. The rules checked that the treatment is an agreed
+
+110
+00:11:21,902 --> 00:11:28,787
+package within its rate, that the risk score is low, and that the amount is within the
+
+111
+00:11:28,787 --> 00:11:34,052
+straight-through cap of one lakh rupees. Everything passed, so the rules authorised it,
+
+112
+00:11:34,052 --> 00:11:40,936
+and the decision stores the rule set, its version and its inputs. If any one check fails,
+
+113
+00:11:40,936 --> 00:11:46,201
+a doctor sees it, with the reasons listed. Straight-through claim approvals are also
+
+114
+00:11:46,201 --> 00:11:52,681
+sampled for audit afterwards, ten percent as configured, and capped per day, so a bad rule
+
+115
+00:11:52,681 --> 00:11:54,706
+cannot run away with money.
+
+116
+00:11:56,206 --> 00:12:02,615
+This is the medical officer's queue, sorted by the nearest promise. Each request shows its
+
+117
+00:12:02,615 --> 00:12:09,023
+countdown. This one, a request for one lakh forty thousand rupees, is past its one-hour
+
+118
+00:12:09,023 --> 00:12:16,286
+promise. It shows as breached, in red, and the claims manager sees it too. Red is used
+
+119
+00:12:16,286 --> 00:12:23,122
+only for breaches and failures in this portal, so when you see red, something really is
+
+120
+00:12:23,122 --> 00:12:23,549
+late.
+
+121
+00:12:25,049 --> 00:12:31,918
+The doctor opens the request and decides. She can authorise an amount, raise a query to
+
+122
+00:12:31,918 --> 00:12:38,786
+the hospital, or recommend denial. A denial is only ever a recommendation. It goes to the
+
+123
+00:12:38,786 --> 00:12:44,796
+claims manager, and then to the three-member review committee. The doctor also has an
+
+124
+00:12:44,796 --> 00:12:51,235
+authority limit: three lakh rupees for Doctor Kavita Shah. Approve above that, and it goes
+
+125
+00:12:51,235 --> 00:12:57,245
+to Approvals for the claims manager. The machine never refuses, and every adverse decision
+
+126
+00:12:57,245 --> 00:12:59,821
+has a named person behind it.
+
+127
+00:13:01,321 --> 00:13:07,425
+At discharge, Anita enters the final bill line by line: room rent, medicines, tests, and
+
+128
+00:13:07,425 --> 00:13:14,344
+any non-medical items. The lines must add up to the bill total before she can submit, and
+
+129
+00:13:14,344 --> 00:13:20,448
+the three-hour discharge clock starts when she does, with escalation at two and a half
+
+130
+00:13:20,448 --> 00:13:27,366
+hours. Depending on the bill, the rules authorise it at once, or it goes to the medical
+
+131
+00:13:27,366 --> 00:13:27,773
+officer.
+
+132
+00:13:29,288 --> 00:13:35,681
+Here is the result on this morning's claim. Each line is checked against the policy and
+
+133
+00:13:35,681 --> 00:13:41,274
+the package in a fixed order: non-payable items first, then consumables, the package cap,
+
+134
+00:13:41,274 --> 00:13:47,268
+room and I C U limits, and only then any proportionate deduction, which applies to
+
+135
+00:13:47,268 --> 00:13:52,861
+room-linked charges and never to medicines or implants. Here, room rent and medicines are
+
+136
+00:13:52,861 --> 00:13:59,254
+paid in full. The two thousand rupees of non-medical items are not payable, and the same
+
+137
+00:13:59,254 --> 00:14:03,250
+clause is shown to the hospital and to the customer.
+
+138
+00:14:04,754 --> 00:14:12,268
+This is Sanjay, a claims processor, and his queue, sorted by the nearest promise. Look at
+
+139
+00:14:12,268 --> 00:14:21,191
+the recent activity. Each step says who took it: a person by name, or a rule set and its
+
+140
+00:14:21,191 --> 00:14:25,887
+version, like the pre-authorisation rules, version twenty twenty-six point eleven.
+
+141
+00:14:25,887 --> 00:14:32,461
+Sanjay's own authority is fifty thousand rupees. Above that, he can recommend, but someone
+
+142
+00:14:32,461 --> 00:14:33,400
+senior decides.
+
+143
+00:14:34,900 --> 00:14:41,233
+Money moves here, in payment operations. Pooja is a finance officer. Anything a person
+
+144
+00:14:41,233 --> 00:14:47,565
+decided waits here for finance. Whoever creates a payment can never release it, and
+
+145
+00:14:47,565 --> 00:14:54,349
+finance is kept apart from the claims team. The server checks it, not the screen.
+
+146
+00:14:55,849 --> 00:15:00,258
+Here are today's payments, with their bank references. Straight-through payments within
+
+147
+00:15:00,258 --> 00:15:07,071
+the auto-release ceiling of one lakh rupees go to the bank by themselves, but only to a
+
+148
+00:15:07,071 --> 00:15:13,483
+verified account in the payee's own name. Accounts are checked by penny drop with a name
+
+149
+00:15:13,483 --> 00:15:19,093
+match, and a new or changed account waits through a two-day cooling-off. Every release
+
+150
+00:15:19,093 --> 00:15:24,303
+also sits inside limits per transaction, per payee and per releaser, as configured.
+
+151
+00:15:25,816 --> 00:15:32,071
+Anything we sent that is not in the bank's file after two hours becomes a reconciliation
+
+152
+00:15:32,071 --> 00:15:37,545
+break, owned by finance, and automation stops paying that account until it is resolved.
+
+153
+00:15:37,545 --> 00:15:43,018
+Finance asks the bank for its record, confirms the payment against the bank's own
+
+154
+00:15:43,018 --> 00:15:49,273
+reference, and closes the break. Each payment instruction has a unique I D, so a retry
+
+155
+00:15:49,273 --> 00:15:55,919
+never pays twice. And if we settle late, interest at the bank rate plus two percent is
+
+156
+00:15:55,919 --> 00:15:57,874
+added without the customer asking.
+
+157
+00:15:59,383 --> 00:16:05,286
+Now Arjun, the claims manager, on the same claim. Priya questioned the two thousand rupee
+
+158
+00:16:05,286 --> 00:16:11,977
+line from her own page. She wrote that the attendant meals were for the patient, on a
+
+159
+00:16:11,977 --> 00:16:18,275
+liquid diet, as the doctor advised. A manager who did not decide the claim answered within
+
+160
+00:16:18,275 --> 00:16:24,178
+the forty-eight hour promise: these items are on the non-payable list even on a doctor's
+
+161
+00:16:24,178 --> 00:16:30,869
+advice, so the deduction stands. The outcome could also have been a full or a part refund.
+
+162
+00:16:30,869 --> 00:16:35,199
+A refund becomes a new payment, through the same two-person control.
+
+163
+00:16:36,699 --> 00:16:42,310
+Approvals is where decisions above someone's authority wait. Fifty thousand rupees for a
+
+164
+00:16:42,310 --> 00:16:48,786
+processor, two lakh for a senior processor, ten lakh for the claims manager, and above
+
+165
+00:16:48,786 --> 00:16:55,261
+that the committee. The limits are configuration, not code, so they change with a second
+
+166
+00:16:55,261 --> 00:16:57,851
+person's approval, not a software release.
+
+167
+00:16:59,365 --> 00:17:05,150
+Here is one waiting now, on another of Priya's claims. A senior processor recommended
+
+168
+00:17:05,150 --> 00:17:10,109
+repudiation, because the waiting period for a pre-existing condition was not served,
+
+169
+00:17:10,109 --> 00:17:17,134
+clause four point two. The system will never reject this on its own, and neither can the
+
+170
+00:17:17,134 --> 00:17:22,506
+person who recommended it. The review committee decides. Whatever they decide is stored
+
+171
+00:17:22,506 --> 00:17:27,877
+with who decided and why. That is what an ombudsman asks to see.
+
+172
+00:17:29,377 --> 00:17:35,583
+Fraud alerts. The fraud model scores claims and shows the reasons behind each score: a
+
+173
+00:17:35,583 --> 00:17:41,789
+bill above the typical package, a provider on a watchlist, a bill image reused across
+
+174
+00:17:41,789 --> 00:17:49,236
+claims, a third claim in a hundred and twenty days. A score never rejects a claim on its
+
+175
+00:17:49,236 --> 00:17:55,028
+own. The fraud team opens an investigation, and can send fieldwork to an investigation
+
+176
+00:17:55,028 --> 00:18:00,406
+agency through the partner portal. The outcome needs the claims manager's approval. And
+
+177
+00:18:00,406 --> 00:18:04,129
+the model is versioned and registered, like every rule.
+
+178
+00:18:05,644 --> 00:18:11,081
+Customer three sixty brings one customer together: every policy, claim, payment, message
+
+179
+00:18:11,081 --> 00:18:18,330
+and complaint, on one page. When a customer calls, the person who answers sees the whole
+
+180
+00:18:18,330 --> 00:18:25,126
+history before saying a word. Contact details are masked by default. The full number can
+
+181
+00:18:25,126 --> 00:18:31,016
+be revealed on a claim, with a reason, and every reveal is logged.
+
+182
+00:18:32,516 --> 00:18:39,534
+The grievance desk runs on its own clock: fourteen days. The customer sees the ladder at
+
+183
+00:18:39,534 --> 00:18:45,236
+every point: our grievance officer first, then Bima Bharosa, then the Insurance Ombudsman.
+
+184
+00:18:45,236 --> 00:18:51,816
+And because grievances sit on the same record, an open complaint also feeds the renewal
+
+185
+00:18:51,816 --> 00:18:54,009
+risk you will see next.
+
+186
+00:18:55,516 --> 00:19:02,343
+Now the part most insurers miss. The biggest predictor of a lapse is a bad claim
+
+187
+00:19:02,343 --> 00:19:08,743
+experience. On retention, every at-risk customer has a score and the signals behind it: a
+
+188
+00:19:08,743 --> 00:19:15,143
+claim still open near renewal, a claim rejected or settled well below the amount claimed,
+
+189
+00:19:15,143 --> 00:19:22,396
+more than one query, a late settlement, or an open complaint. Priya is here, in red. This
+
+190
+00:19:22,396 --> 00:19:28,370
+year she had a deduction she disputed, a recommended repudiation and a breached pre-auth,
+
+191
+00:19:28,370 --> 00:19:35,623
+and her renewal is a month away. That is exactly the customer a generic reminder loses. A
+
+192
+00:19:35,623 --> 00:19:41,597
+red case stops generic reminders and gets a named retention specialist, who explains the
+
+193
+00:19:41,597 --> 00:19:47,570
+claim before anyone asks for the renewal. Only service signals are used, never the
+
+194
+00:19:47,570 --> 00:19:50,557
+diagnosis. Medical data does not drive marketing.
+
+195
+00:19:52,057 --> 00:19:57,352
+Renewal campaigns run within a budget and caps, as configured. Discounts of fifteen
+
+196
+00:19:57,352 --> 00:20:03,869
+percent at most, ten for senior citizens, no more than three contacts a week to any
+
+197
+00:20:03,869 --> 00:20:10,386
+customer, and a ten percent control group that gets no offer, so we can prove what
+
+198
+00:20:10,386 --> 00:20:15,681
+actually worked. The next-best action behind each offer is versioned, like any rule.
+
+199
+00:20:17,190 --> 00:20:23,322
+The regulatory report is built from the same records, not from a separate spreadsheet: the
+
+200
+00:20:23,322 --> 00:20:28,636
+claim settlement ratio, settlement time, and grievances. When the returns are due, the
+
+201
+00:20:28,636 --> 00:20:34,358
+numbers are already there, and they come from the same claims you just saw.
+
+202
+00:20:35,858 --> 00:20:41,428
+Finally, the control console, as the administrator. Thresholds, clocks, checklists,
+
+203
+00:20:41,428 --> 00:20:48,668
+templates and rules are live configuration. Each one is versioned, and nothing changes
+
+204
+00:20:48,668 --> 00:20:55,351
+without a second person. Business changes do not need a code release.
+
+205
+00:20:56,858 --> 00:21:03,738
+Here is how a change goes live. It is drafted, then replayed on recent decisions to show
+
+206
+00:21:03,738 --> 00:21:10,212
+what would have changed. A second person approves it, here the claims manager, and it goes
+
+207
+00:21:10,212 --> 00:21:16,687
+live at a scheduled time. The old versions are kept. The author can never approve their
+
+208
+00:21:16,687 --> 00:21:22,757
+own change, and an emergency change needs a third person. Nobody changes how claims are
+
+209
+00:21:22,757 --> 00:21:24,375
+decided on their own.
+
+210
+00:21:25,892 --> 00:21:32,323
+In the rules studio, every rule set has versions, and you can see which one is live. Each
+
+211
+00:21:32,323 --> 00:21:38,040
+automated decision records the version it used, so an old claim is always explained by the
+
+212
+00:21:38,040 --> 00:21:39,469
+rules of its day.
+
+213
+00:21:40,969 --> 00:21:46,791
+Message templates: every message the customer receives, in English and Hindi, each with a
+
+214
+00:21:46,791 --> 00:21:53,446
+named business owner. Changing the wording of a claim letter is a reviewed change, not a
+
+215
+00:21:53,446 --> 00:21:54,278
+developer ticket.
+
+216
+00:21:55,778 --> 00:22:01,939
+The model registry lists every model, such as fraud and renewal propensity. Each has a
+
+217
+00:22:01,939 --> 00:22:08,510
+stage, such as shadow or champion, a model owner, a business owner and its metrics. A
+
+218
+00:22:08,510 --> 00:22:14,260
+model in shadow runs alongside the champion without deciding anything, so you can compare
+
+219
+00:22:14,260 --> 00:22:15,493
+before you switch.
+
+220
+00:22:16,993 --> 00:22:23,449
+Users and access. A role the administrator grants is approved by the operations manager,
+
+221
+00:22:23,449 --> 00:22:29,444
+and a manager's grant by the administrator. Nobody approves their own. Access reviews
+
+222
+00:22:29,444 --> 00:22:36,823
+recertify everyone on a schedule. And medical, I D and bank fields are masked by default,
+
+223
+00:22:36,823 --> 00:22:40,513
+with every reveal logged with the reason given.
+
+224
+00:22:42,026 --> 00:22:48,433
+And the audit explorer. Every action, by a person or a rule, newest first, including
+
+225
+00:22:48,433 --> 00:22:54,840
+today's claim step by step. The log is append-only and hash-chained. Each event stores the
+
+226
+00:22:54,840 --> 00:23:01,247
+previous event's hash, so changing any past event breaks the chain from that point, and
+
+227
+00:23:01,247 --> 00:23:08,935
+this check would show it. Today it says intact. It also exports to C S V for an
+
+228
+00:23:08,935 --> 00:23:09,362
+inspection.
+
+229
+00:23:10,862 --> 00:23:17,148
+Last, the safety net. If an automated step ever misbehaves, the claims manager switches it
+
+230
+00:23:17,148 --> 00:23:25,110
+off here, at once. Its work falls back to people, and nothing is lost. You do not need a
+
+231
+00:23:25,110 --> 00:23:28,462
+developer at midnight to stop a bad rule.
+
+232
+00:23:29,962 --> 00:23:37,317
+So, to sum up. One record from claim to renewal. Clocks that match the regulation, with
+
+233
+00:23:37,317 --> 00:23:43,294
+escalation before a breach. Automation that only ever approves or pays. Every rupee
+
+234
+00:23:43,294 --> 00:23:49,730
+explained to the customer. And a control console that an inspector would be comfortable
+
+235
+00:23:49,730 --> 00:23:57,085
+with. To run this on your own book, a pilot needs your environment and customer sign-in,
+
+236
+00:23:57,085 --> 00:24:04,900
+your bank and gateway accounts, messaging keys, a penetration test and a D P D P Act
+
+237
+00:24:04,900 --> 00:24:12,256
+review. Thank you. I would love to hear where you would start: cashless health, motor, or
+
+238
+00:24:12,256 --> 00:24:15,014
+renewals. Happy to take your questions.
