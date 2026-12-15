@@ -238,6 +238,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   for 2 letters while the server needs 3, so "BP" always failed; both now ask for 3. A diagnosis date after today
   is stopped in the browser and refused by the server. Start a claim was already safe: its fields are kept in
   state (15 Dec).
+- [x] Buy a plan: a pricing error no longer resets the cover, add-ons, members, vehicle and nominee to their
+  starting values. The form cancels React's reset, since success always moves on to the application (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the

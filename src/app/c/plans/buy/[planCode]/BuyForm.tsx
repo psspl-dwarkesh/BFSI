@@ -32,7 +32,9 @@ export function BuyForm({ plan, addOns, prefill, today, requestKey, locale }: {
   useEffect(() => { if (error) errorRef.current?.focus(); }, [error, state]);
 
   return (
-    <form action={submit} className="pg-stack pg-stack--loose">
+    // React resets a form after its action. Success moves on to the application, so the only reset that ever lands
+    // is after an error, where it would wipe every member, vehicle and nominee detail. Cancelling it keeps them.
+    <form action={submit} onReset={(event) => event.preventDefault()} className="pg-stack pg-stack--loose">
       <input type="hidden" name="planCode" value={plan.code} />
       <input type="hidden" name="line" value={plan.line} />
       <input type="hidden" name="key" value={key} />
