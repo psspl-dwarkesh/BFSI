@@ -137,10 +137,10 @@ Switch to **हिन्दी** at the top (in the menu on a phone) to show the
 
 ## Know before you present
 
-- **Payments need finance.** No card person can release a payment: finance is kept apart from claims by design. Even a
-  fast-path claim waits for release today because the hospital's bank account has an open reconciliation break
-  (PAY-104209, ₹66,000, "sent, not in the bank's file"). While that break is open, automation will not pay that
-  account on its own.
+- **Payments.** No card person can release a payment: finance is kept apart from claims by design. A fast-path
+  payment up to ₹1 lakh to a verified account releases itself: on 15 Dec, CLM-104303 went from pre-auth to Paid with
+  nobody touching it (PAY-88106). A payment that needs a person waits for Pooja (`/sign-in?as=ops-finance`). The
+  old reconciliation break on the hospital account (PAY-104209) was confirmed with the bank's reference and resolved.
 - **One red row on the hospital desk.** PA-104201 (Priya, ₹1,40,000) shows "Breached". It is a seeded example of a
   missed 1-hour promise. Point at it as the breach view, or decide it as the medical officer before the demo.
 - **Pre-filled fields.** Picking a package fills stay and estimate. Typing into those boxes adds to the number already

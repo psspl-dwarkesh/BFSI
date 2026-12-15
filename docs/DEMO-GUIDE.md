@@ -78,7 +78,7 @@ Tell it as **one customer's story**, then show who works behind the scenes.
 
 ### Part A. The customer (Priya), 8 minutes
 1. **Dashboard** (`/c`): her policies, open claims and what she needs to do next, in one place.
-2. **Claims → CLM-104209**: a cashless hospital claim with payment in progress. Show the timeline and the settlement sheet: "We paid ₹X of ₹Y. Here is why." If a deduction looks wrong, **Question this line** sends it to an independent reviewer who did not decide the claim.
+2. **Claims → CLM-104301**: a cashless hospital claim paid on 15 Dec with one deduction. Show the timeline and the settlement sheet: "We paid ₹43,000 of ₹45,000. Here is why." The ₹2,000 non-medical line was questioned with **Question this line** and answered by a manager who did not decide the claim.
 3. **Claims → CLM-104218**: a small day-care claim that was **approved and paid automatically** (STP).
 4. **Start a claim** (`/c/claims/new`): upload a photo of a hospital bill. The portal **reads the photo** and fills the form: dates, hospital, amount and diagnosis. Keep one clear bill photo ready on your desktop.
 5. **AI insights** (`/c/assistant`): click "What is the status of my claim?". It answers only from her own records and names the record it used. **Talk to a person** hands the chat to a human.
