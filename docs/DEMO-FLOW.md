@@ -111,9 +111,9 @@ Sign in: `/sign-in?as=ops-manager` (Arjun Reddy). Open the claim (`/ops/claims/C
 
 A refund creates a new payment that goes back to step 5. Arjun made it, so someone else (Pooja) must release it.
 
-### 8. Auditor sees the whole trail (Admin)
+### 8. The Administrator sees the whole trail (Admin)
 
-Sign in: `/sign-in?as=admin-audit` (Compliance Auditor). Go to **Audit explorer** and type the claim number in the
+Sign in: `/sign-in?as=admin` (Administrator). Go to **Audit explorer** and type the claim number in the
 filter.
 
 Every step appears in order with who did it: hospital, rules, doctor, finance, customer, manager. The chain check says

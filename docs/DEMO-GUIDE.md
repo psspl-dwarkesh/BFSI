@@ -66,9 +66,9 @@ Main people to use:
 | Anita Rao (Hospital insurance desk) | Partner | A hospital raising a cashless claim |
 | Sanjay Gupta (Claims processor) | Operations | Working a claim |
 | Arjun Reddy (Claims manager) | Operations | Approvals, dashboards, team scorecard |
-| Underwriter (Manish Jain) | Operations | Reviewing a new policy application (PRP-4001) |
-| Admin: Rules | Control console | Rules, thresholds, templates |
-| Compliance Auditor | Any (read only) | The audit trail |
+| Administrator | Control console | Rules, thresholds, templates, users, network and the audit trail |
+
+These five are the only cards and the only people in **Switch role**. Specialists open from a link: medical officer `/sign-in?as=ops-medical`, finance `/sign-in?as=ops-finance`, underwriter `/sign-in?as=ops-underwriter`.
 
 ---
 

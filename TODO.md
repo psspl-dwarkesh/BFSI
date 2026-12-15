@@ -305,3 +305,28 @@ The idea: this is how the real system works inside the company, shown in a form 
 
 Go portal by portal (customer, partner, operations, admin) and list what to keep and what to cut before removing
 anything.
+
+---
+
+## 7. Five people on the cards and in Switch role (15 Dec)
+
+- [x] Sign-in cards and the header's **Switch role** list only Priya, Anita, Sanjay, Arjun and the Administrator. The
+  compliance auditor card and the "Every other role" list (added on 15 Dec in 28d742f) are gone. Specialists still open
+  from a link, for example `/sign-in?as=ops-medical` or `/sign-in?as=ops-finance`.
+- Live check on 15 Dec: claims CLM-104301 (medical officer path, deduction disputed and answered) and CLM-104302 (rules
+  authorised pre-auth and discharge) both reached Paid. Every menu page of the five people loads. See
+  `docs/DEMO-BRIEF.md`.
+- CLM-104301's first request (PA-5113) carries a mistyped estimate (₹4,50,00,45,000, 43 days) from that test. The
+  medical officer authorised ₹45,000 with a note and the discharge bill replaced the claimed amount, so only the request
+  row shows the typo.
+- Vercel refused the deploy of 9a3f1b0 ("Deployment rate limited, retry in 24 hours"). Vercel does not retry by itself:
+  after the limit clears, push again or press Redeploy on the latest `main` deployment. Pushing every change to both
+  `main` and a second branch builds twice and uses the daily limit twice as fast.
+
+Questions for you:
+
+- No card person can release a payment (finance is kept apart from claims). Fast-path payments would pay themselves,
+  but the hospital account has an open reconciliation break (PAY-104209, ₹66,000), and automation never pays an account
+  with an open break. Resolve that break as finance before the demo?
+- PA-104201 (Priya, ₹1,40,000) sits "Breached" on the hospital desk and the medical officer queue. Keep it as the breach
+  example, or decide it?
