@@ -32,7 +32,9 @@ export function ChoicesForm({ proposalNo, line, sumInsuredOptions, deductibleOpt
   const hi = locale === 'hi';
   const [state, submit] = useActionState<ActionState, FormData>(requoteAction, null);
   return (
-    <form action={submit} className="pg-stack">
+    // React resets a form after its action; after an error that would undo the change the customer just made.
+    // After a save the defaults are the saved choice anyway, so cancelling the reset loses nothing.
+    <form action={submit} onReset={(event) => event.preventDefault()} className="pg-stack">
       <input type="hidden" name="proposalNo" value={proposalNo} />
       <ErrorBox state={state} hi={hi} />
       {state?.ok ? <Alert tone="success" role="status" compact>{hi ? 'नई कीमत ऊपर दिख रही है।' : 'The new price is shown above.'}</Alert> : null}
@@ -89,7 +91,9 @@ export function DeclareForm({ proposalNo, quoteId, line, questions, members, loc
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const needsDetail = line === 'health' && ['conditions', 'hospitalised', 'medicines'].some((k) => answers[k] === 'yes');
   return (
-    <form action={submit} className="pg-stack pg-stack--loose"
+    // React resets a form after its action. After an error that would clear every answer, the condition details and
+    // the three agreements, while `answers` still shows the details box. Cancelling the reset keeps them in step.
+    <form action={submit} className="pg-stack pg-stack--loose" onReset={(event) => event.preventDefault()}
       onChange={(e) => {
         const el = e.target;
         if (el instanceof HTMLInputElement && el.type === 'radio' && questions.some((q) => q.key === el.name)) setAnswers((a) => ({ ...a, [el.name]: el.value }));

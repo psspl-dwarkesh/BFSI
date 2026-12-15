@@ -240,6 +240,9 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   state (15 Dec).
 - [x] Buy a plan: a pricing error no longer resets the cover, add-ons, members, vehicle and nominee to their
   starting values. The form cancels React's reset, since success always moves on to the application (15 Dec).
+- [x] Plan application: the health questions and cover choices forms keep the answers, condition details and
+  agreements after an error, with the same guard. Not run in the browser: no sign-in account has an open
+  application, and creating one would add data to the shared database (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
