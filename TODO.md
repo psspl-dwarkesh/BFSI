@@ -223,6 +223,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   as the English does (15 Dec).
 - [x] Home: "Recent activity" drew the newest message as an unfinished step (a hollow ring, read out as "Current
   step"), so "CLM-104218: Closed" looked in progress. Every item is a past event and is drawn as one (15 Dec).
+- [x] Side menu: a page the menu does not list (health details, admin plans, admin assistant) lit up "Dashboard". A
+  portal's home link now matches only the home page (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
