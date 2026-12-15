@@ -319,9 +319,10 @@ anything.
 - CLM-104301's first request (PA-5113) carries a mistyped estimate (₹4,50,00,45,000, 43 days) from that test. The
   medical officer authorised ₹45,000 with a note and the discharge bill replaced the claimed amount, so only the request
   row shows the typo.
-- Vercel refused the deploy of 9a3f1b0 ("Deployment rate limited, retry in 24 hours"). Vercel does not retry by itself:
-  after the limit clears, push again or press Redeploy on the latest `main` deployment. Pushing every change to both
-  `main` and a second branch builds twice and uses the daily limit twice as fast.
+- Vercel refused the deploy of 9a3f1b0 ("Deployment rate limited, retry in 24 hours"). The next push (e8a1fbd)
+  deployed, and the live site shows the five people. Vercel does not retry a refused deploy by itself: push again or
+  press Redeploy. Pushing every change to both `main` and a second branch builds twice and uses the daily limit twice
+  as fast.
 
 Questions for you:
 
