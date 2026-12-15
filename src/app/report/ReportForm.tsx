@@ -22,9 +22,12 @@ const COPY = {
   },
 } as const;
 
-export function ReportForm({ locale = 'en' }: { locale?: Locale }) {
+/** `today` is the IST calendar date from the server, so the date picker stops at today. */
+export function ReportForm({ locale = 'en', today }: { locale?: Locale; today: string }) {
   const [state, submit] = useActionState(submitThirdPartyReport, null);
   const t = COPY[locale === 'hi' ? 'hi' : 'en'];
+  // After an error the form resets to these defaults, so what the person typed stays in place.
+  const v = state && !state.ok ? state.values : undefined;
 
   if (state?.ok) {
     return (
@@ -40,18 +43,18 @@ export function ReportForm({ locale = 'en' }: { locale?: Locale }) {
         <form action={submit} className="pg-stack">
           {state && !state.ok ? <Alert tone="critical" role="alert">{state.error}</Alert> : null}
           <div className="pg-grid">
-            <Input name="name" label={t.name} required minLength={2} maxLength={120} autoComplete="name" />
-            <Input name="mobile" label={t.mobile} required inputMode="numeric" placeholder={t.mobileHint} autoComplete="tel-national" />
-            <Input name="vehicleNo" label={t.vehicle} required placeholder={t.vehicleHint} />
-            <Input type="date" name="incidentDate" label={t.date} required />
-            <Input name="place" label={t.place} required minLength={2} maxLength={160} />
+            <Input name="name" label={t.name} required minLength={2} maxLength={120} autoComplete="name" defaultValue={v?.name} />
+            <Input name="mobile" label={t.mobile} required inputMode="numeric" pattern="[0-9]{10}" maxLength={10} title={t.mobileHint} placeholder={t.mobileHint} autoComplete="tel-national" defaultValue={v?.mobile} />
+            <Input name="vehicleNo" label={t.vehicle} required minLength={4} maxLength={20} placeholder={t.vehicleHint} defaultValue={v?.vehicleNo} />
+            <Input type="date" name="incidentDate" label={t.date} required max={today} defaultValue={v?.incidentDate} />
+            <Input name="place" label={t.place} required minLength={2} maxLength={160} defaultValue={v?.place} />
           </div>
-          <Textarea name="description" label={t.what} rows={4} required minLength={10} maxLength={2000} />
+          <Textarea name="description" label={t.what} rows={4} required minLength={10} maxLength={2000} defaultValue={v?.description} />
           <RadioGroup
             name="injury"
             legend={t.injured}
             options={[{ value: 'no', label: t.no }, { value: 'yes', label: t.yes }]}
-            defaultValue="no"
+            defaultValue={v?.injury === 'yes' ? 'yes' : 'no'}
           />
           <div className="pg-actions">
             <SubmitButton variant="primary" pendingLabel={t.submitting}>{t.submit}</SubmitButton>

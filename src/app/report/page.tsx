@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getLocale } from '@/i18n';
+import { isoDate, now } from '@/server/clock';
 import { LanguageSwitch } from '@/ui';
 import { EntryBrand } from '../_shell/EntryBrand';
 import { ReportForm } from './ReportForm';
@@ -33,7 +34,7 @@ export default async function ReportPage() {
               : 'If you were in an accident with one of our insured vehicles, tell us here. No account needed. Our team will get in touch.'}</p>
             <p className="pg-small">{hi ? 'क्या आपकी पॉलिसी हमारे पास है?' : 'Do you hold a policy with us?'} <Link href="/sign-in?portal=c&next=%2Fc%2Fclaims%2Fnew">{hi ? 'साइन इन करके अपना क्लेम दर्ज करें।' : 'Sign in to start your own claim.'}</Link></p>
           </header>
-          <ReportForm locale={locale} />
+          <ReportForm locale={locale} today={isoDate(await now())} />
           <p className="pg-sample">{hi ? 'OTP, PIN या कार्ड नंबर कभी किसी को न दें।' : 'Never share an OTP, PIN or card number.'}</p>
         </div>
       </main>

@@ -232,6 +232,8 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   payment, so it said 3 beside a settlement ratio of 7 of 8 (15 Dec).
 - [x] Public pages (home, sign in, report an accident, service record): the browser tab title follows the page
   language, as the customer pages already did (15 Dec).
+- [x] Report an accident (public form): an error no longer wipes what the person typed. The browser now stops a
+  mobile number that is not 10 digits and a date after today, and the server refuses a future date too (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the
