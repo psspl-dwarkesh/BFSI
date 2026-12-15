@@ -52,10 +52,18 @@ export function pennyDrop(input: { accountNo: string; ifsc: string; expectedName
   return { ref: `PD${(seed % 1_000_000).toString().padStart(6, '0')}`, nameAtBank, score: nameMatchScore(nameAtBank, input.expectedName) };
 }
 
+function payoutRef(instructionId: string, rail: string): string {
+  return `${rail.toUpperCase()}${(hashInt(instructionId) % 1_000_000_000).toString().padStart(9, '0')}`;
+}
+
 export function payoutInstruct(input: { instructionId: string; amountPaise: number; rail: string; fail: boolean }): { status: 'confirmed' | 'failed'; bankRef: string | null; reason: string | null } {
   if (input.fail) return { status: 'failed', bankRef: null, reason: 'R03: Account closed or transferred (bank return)' };
-  const seed = hashInt(input.instructionId);
-  return { status: 'confirmed', bankRef: `${input.rail.toUpperCase()}${(seed % 1_000_000_000).toString().padStart(9, '0')}`, reason: null };
+  return { status: 'confirmed', bankRef: payoutRef(input.instructionId, input.rail), reason: null };
+}
+
+/** The bank's own record of an instruction we sent: the reference it paid under, the same one the payout returns. */
+export function payoutStatus(input: { instructionId: string; rail: string }): { status: 'confirmed'; bankRef: string } {
+  return { status: 'confirmed', bankRef: payoutRef(input.instructionId, input.rail) };
 }
 
 // ---------------------------------------------------------------- premium collection (hosted fields, §12.3)

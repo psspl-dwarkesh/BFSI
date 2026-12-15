@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { Alert } from '@/ui/Alert';
 import { Input, Textarea } from '@/ui/Form';
 import { SubmitButton } from '@/ui/SubmitButton';
-import { confirmPaymentAction, failPaymentAction, reissuePaymentAction, releasePaymentAction, resolveBreakAction } from './actions';
+import { checkWithBankAction, confirmPaymentAction, failPaymentAction, reissuePaymentAction, releasePaymentAction, resolveBreakAction } from './actions';
 
 /** Release, confirm, fail or reissue a payment from the O8 queue, chosen by its status. */
 export function PaymentRowActions({ paymentNo, status, createdByMe }: { paymentNo: string; status: string; createdByMe: boolean }) {
@@ -12,6 +12,7 @@ export function PaymentRowActions({ paymentNo, status, createdByMe }: { paymentN
   const [confirmError, confirm] = useActionState(confirmPaymentAction, null);
   const [failError, fail] = useActionState(failPaymentAction, null);
   const [reissueError, reissue] = useActionState(reissuePaymentAction, null);
+  const [bankError, askBank] = useActionState(checkWithBankAction, null);
 
   if (status === 'awaiting_release' && createdByMe) {
     return <span className="pg-small pg-muted">You created it. Another finance officer releases it.</span>;
@@ -47,11 +48,17 @@ export function PaymentRowActions({ paymentNo, status, createdByMe }: { paymentN
       <details>
         <summary className="pg-small">Reconcile</summary>
         <div className="pg-stack pg-stack--tight" style={{ marginTop: 'var(--space-2)', minWidth: '16rem' }}>
+          <form action={askBank} className="pg-stack pg-stack--tight">
+            <input type="hidden" name="paymentNo" value={paymentNo} />
+            {bankError ? <Alert tone="critical" role="alert" compact>{bankError}</Alert> : null}
+            <p className="pg-small pg-muted">Ask the bank for its record of this payment. If it was paid, its reference confirms the payment and closes the break.</p>
+            <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Asking the bank…">Ask the bank</SubmitButton></div>
+          </form>
           <form action={confirm} className="pg-stack pg-stack--tight">
             <input type="hidden" name="paymentNo" value={paymentNo} />
             {confirmError ? <Alert tone="critical" role="alert" compact>{confirmError}</Alert> : null}
             <Input name="bankRef" label="Bank reference" required minLength={3} maxLength={60} placeholder="UTR / bank ref" />
-            <div className="pg-actions"><SubmitButton variant="primary" pendingLabel="Saving…">Confirm paid</SubmitButton></div>
+            <div className="pg-actions"><SubmitButton variant="secondary" pendingLabel="Saving…">Confirm paid</SubmitButton></div>
           </form>
           <form action={fail} className="pg-stack pg-stack--tight">
             <input type="hidden" name="paymentNo" value={paymentNo} />

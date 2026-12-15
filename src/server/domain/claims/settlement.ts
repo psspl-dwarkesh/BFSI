@@ -10,7 +10,7 @@ import type { Actor } from '../../core/types.ts';
 import { formatINR } from '../../core/money.ts';
 import { liveConfig, type ClaimThresholds } from '../../config.ts';
 import { assertMakerChecker, requireRole, maskTail } from '../../policy.ts';
-import { failureToggles, pennyDrop, payoutInstruct } from '../../adapters/index.ts';
+import { failureToggles, pennyDrop, payoutInstruct, payoutStatus } from '../../adapters/index.ts';
 import { notifyParty, notifyUser } from '../notify.ts';
 import { completeTasks, createTask } from '../tasks.ts';
 import { addSignal } from '../c2r.ts';
@@ -265,6 +265,26 @@ export async function runReconciliation(ctx: Ctx) {
     await ctx.db.query("update insure.payments set status = 'unknown' where id = $1", [s.id]);
   }
   return { opened: stale.length };
+}
+
+/**
+ * Finance asks the bank about a payment that was sent but never confirmed. The bank's reference confirms the payment
+ * (claim, ledger, letters as for any confirmation) and closes its open reconciliation breaks.
+ */
+export async function checkPaymentWithBank(ctx: Ctx, paymentId: string) {
+  const actor = requireRole(ctx.actor, 'finance_officer');
+  const p = await ctx.db.one<{ payment_no: string; status: string; instruction_id: string | null; rail: string }>(
+    'select payment_no, status, instruction_id, rail from insure.payments where id = $1 for update', [paymentId]);
+  if (!['instructed', 'unknown'].includes(p.status)) throw new DomainError('state', 'This payment is not waiting for the bank');
+  if (!p.instruction_id) throw new DomainError('state', 'This payment was never sent to the bank');
+  const bank = payoutStatus({ instructionId: p.instruction_id, rail: p.rail });
+  audit(ctx, 'payment.bank_checked', 'payment', p.payment_no, { instructionId: p.instruction_id, bankStatus: bank.status, bankRef: bank.bankRef });
+  await confirmPayment(ctx, paymentId, bank.bankRef);
+  const closed = await ctx.db.query<{ id: string }>(
+    "update insure.recon_breaks set status = 'resolved', resolution = $2, resolved_at = $3, owner_id = $4 where payment_id = $1 and status = 'open' returning id",
+    [paymentId, `The bank confirmed the payment under reference ${bank.bankRef}`, ctx.now.toISOString(), actor.id]);
+  for (const b of closed) audit(ctx, 'recon.break.resolved', 'recon_break', b.id, { paymentNo: p.payment_no, bankRef: bank.bankRef }, 'Confirmed by the bank');
+  return { paymentNo: p.payment_no, bankRef: bank.bankRef, breaksClosed: closed.length };
 }
 
 export async function resolveBreak(ctx: Ctx, breakId: string, resolution: string) {

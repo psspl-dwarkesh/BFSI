@@ -20,7 +20,7 @@ const TONE: Record<string, StatusTone> = {
   confirmed: 'good', instructed: 'info', awaiting_release: 'warning', unknown: 'neutral', reissued: 'warning', failed: 'critical', returned: 'critical',
 };
 const LABEL: Record<string, string> = {
-  confirmed: 'Confirmed', instructed: 'Instructed', awaiting_release: 'Awaiting release', unknown: 'Unknown', reissued: 'Reissued', failed: 'Failed', returned: 'Returned',
+  confirmed: 'Confirmed', instructed: 'Instructed', awaiting_release: 'Awaiting release', unknown: 'Sent, awaiting bank confirmation', reissued: 'Reissued', failed: 'Failed', returned: 'Returned',
 };
 const PURPOSE: Record<string, string> = {
   claim_settlement: 'Claim settlement', interest: 'Interest', refund: 'Refund', ombudsman_award: 'Ombudsman award', premium_refund: 'Premium refund',

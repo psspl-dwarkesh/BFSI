@@ -7,6 +7,7 @@ import { read } from '@/server/command';
 import { requirePortal } from '@/server/portal';
 import { homeClaims } from '@/server/read/portal-home';
 import { opsMyTasks, opsRecentActivity, type OpsTask } from '@/server/read/ops-overview';
+import { refLabel } from '@/server/read/decision-refs';
 import { ButtonLink, Card, CardBody, CardHeader, EmptyState, PageHeader, Timeline } from '@/ui';
 import { HomeClaimQueue } from '../_shell/HomeClaimQueue';
 import { roleLabel } from '../_shell/PortalFrame';
@@ -69,8 +70,8 @@ export default async function OpsHome() {
                     id: a.id,
                     at: a.at,
                     title: <><Link href={`/ops/claims/${a.claimNo}`} className="pg-num">{a.claimNo}</Link> moved to {CLAIM_STATUS_LABELS[a.to]?.toLowerCase() ?? a.to}</>,
-                    actorLabel: `by ${a.actor}`,
-                    detail: a.reason ?? undefined,
+                    actorLabel: `by ${refLabel(a.actor)}`,
+                    detail: a.reason ? a.reason.replace(/\b(?:rule|model):[A-Za-z_]+@[\d.]+/g, (ref) => refLabel(ref)) : undefined,
                     state: 'done' as const,
                   }))}
                 />
