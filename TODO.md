@@ -245,6 +245,9 @@ Also decide whether the compliance auditor stays as a separate read-only login.
   application, and creating one would add data to the shared database (15 Dec).
 - [x] Compare plans: the car damage row reads "Accident, collision, fire, explosion and more" instead of capitalising
   every word mid-sentence. The peril names keep their capitals where they stand alone in lists (15 Dec).
+- [x] Policy page, Cover used: "Cover remaining" left out the bonus, so it said ₹4,57,000 under a total cover of
+  ₹5,50,000, while the claim's own coverage check counts the bonus ("Cover left this year, including your bonus"). It
+  now says ₹5,07,000, and the bar reads "Out of ₹5,50,000 cover, including your ₹50,000 bonus" (15 Dec).
 
 Left open on purpose, for the owner: "Claims in progress" stays on `/c` (the C2 blueprint asks for the open-claim
 tracker there), renumbering seeded records (needs a re-seed, which wipes the live data), the landing hero counts, the

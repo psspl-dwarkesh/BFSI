@@ -38,7 +38,10 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
     : { active: 'Active', grace: 'In grace period', lapsed: 'Lapsed', renewed: 'Renewed', expired: 'Expired', cancelled: 'Cancelled', ported_out: 'Moved to another insurer' };
   const relation: Record<string, string> = hi ? { self: 'स्वयं', spouse: 'जीवनसाथी', son: 'पुत्र', daughter: 'पुत्री', father: 'पिता', mother: 'माता' } : { self: 'Self', spouse: 'Spouse', son: 'Son', daughter: 'Daughter', father: 'Father', mother: 'Mother' };
   const labels = getDictionary(locale).claimStatus;
-  const pct = policy.sumInsuredPaise > 0 ? Math.min(100, Math.round((activity.paidPaise / policy.sumInsuredPaise) * 100)) : 0;
+  // Claims can use the sum insured plus the bonus earned, as the claim's own coverage check counts it ("Cover left
+  // this year, including your bonus"). Cover used is drawn only for health.
+  const cover = policy.sumInsuredPaise + (policy.line === 'health' ? policy.bonusPaise : 0);
+  const pct = cover > 0 ? Math.min(100, Math.round((activity.paidPaise / cover) * 100)) : 0;
   const active = policy.status === 'active' || policy.status === 'grace';
 
   return (
@@ -118,10 +121,11 @@ export default async function PolicyPage({ params }: { params: Promise<{ policyN
             <Card>
               <CardHeader title={hi ? 'कवर का उपयोग' : 'Cover used'} icon="chart" level={3} />
               <CardBody className="pg-stack">
-                <Meter value={pct} label={hi ? 'कवर के मुकाबले भुगतान' : 'Paid out against cover'} tone="good" bands={[{ upTo: 100, label: '%' }]} locale={locale} />
+                <Meter value={pct} label={hi ? 'कवर के मुकाबले भुगतान' : 'Paid out against cover'} tone="good" bands={[{ upTo: 100, label: '%' }]} locale={locale}
+                  hint={policy.bonusPaise > 0 ? (hi ? <>{money(cover)} का कवर, {money(policy.bonusPaise)} बोनस सहित</> : <>Out of {money(cover)} cover, including your {money(policy.bonusPaise)} bonus</>) : undefined} />
                 <dl className="cp-facts">
                   <div><dt>{hi ? 'अब तक भुगतान' : 'Paid so far'}</dt><dd>{money(activity.paidPaise)}</dd></div>
-                  <div><dt>{hi ? 'बची बीमा राशि' : 'Cover remaining'}</dt><dd>{money(Math.max(0, policy.sumInsuredPaise - activity.paidPaise))}</dd></div>
+                  <div><dt>{hi ? 'बचा हुआ कवर' : 'Cover remaining'}</dt><dd>{money(Math.max(0, cover - activity.paidPaise))}</dd></div>
                 </dl>
               </CardBody>
             </Card>
